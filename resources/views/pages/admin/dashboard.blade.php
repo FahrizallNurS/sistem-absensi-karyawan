@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -6,6 +5,7 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
+use App\Support\Mock\EmployeeData;
 
 new #[Layout('layouts::admin', [
     'title' => 'Beranda | Presensi Pintar'
@@ -15,7 +15,11 @@ new #[Layout('layouts::admin', [
 
     private const PER_PAGE = 5;
 
-    public int $activeEmployees = 48;
+    #[Computed]
+    public function activeEmployees(): int
+    {
+        return EmployeeData::activeCount();
+    }
 
     // Sumber data dummy seluruh pengajuan pending.
     #[Computed]
@@ -221,7 +225,7 @@ new #[Layout('layouts::admin', [
 
             <x-ui.summary-card
                 label="Karyawan Aktif"
-                :value="$activeEmployees"
+                :value="$this->activeEmployees"
                 description="Karyawan aktif terdaftar"
                 icon="users"
                 tone="white"

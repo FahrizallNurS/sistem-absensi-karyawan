@@ -1,30 +1,34 @@
-
 @php
     $menus = [
         [
             'label' => 'Beranda',
             'icon' => 'dashboard',
-            'available' => true,
+            'route' => 'admin.dashboard',
+            'match' => 'admin.dashboard',
         ],
         [
             'label' => 'Karyawan',
             'icon' => 'users',
-            'available' => false,
+            'route' => 'admin.karyawan.index',
+            'match' => 'admin.karyawan.*',
         ],
         [
             'label' => 'Pengajuan',
             'icon' => 'file-text',
-            'available' => false,
+            'route' => 'admin.pengajuan.index',
+            'match' => 'admin.pengajuan.*',
         ],
         [
             'label' => 'Presensi',
             'icon' => 'calendar-check',
-            'available' => false,
+            'route' => 'admin.presensi.index',
+            'match' => 'admin.presensi.*',
         ],
         [
             'label' => 'Profil',
             'icon' => 'user',
-            'available' => false,
+            'route' => 'admin.profil.index',
+            'match' => 'admin.profil.*',
         ],
     ];
 @endphp
@@ -40,15 +44,10 @@
             LOGO
         </div>
 
-        <div
-            x-show="sidebarExpanded"
-            x-cloak
-            class="min-w-0"
-        >
+        <div x-show="sidebarExpanded" x-cloak class="min-w-0">
             <p class="truncate text-sm font-bold text-slate-900">
                 Presensi Pintar
             </p>
-
             <p class="text-xs text-slate-400">
                 Panel Admin
             </p>
@@ -56,40 +55,52 @@
     </div>
 
     {{-- Navigasi --}}
-    <nav
-        aria-label="Navigasi Admin"
-        class="flex-1 space-y-1 px-3 py-5"
-    >
+    <nav aria-label="Navigasi Admin" class="flex-1 space-y-1 px-3 py-5">
+
         @foreach ($menus as $menu)
-            <a
-                @if ($menu['available'])
-                    href="{{ route('admin.dashboard') }}"
-                    aria-current="page"
-                @else
-                    aria-disabled="true"
-                    title="Halaman sedang dikembangkan"
-                @endif
+            @php
+                $available = \Illuminate\Support\Facades\Route::has($menu['route']);
+                $active = request()->routeIs($menu['match']);
 
-                class="flex h-11 items-center gap-3 rounded-lg text-sm font-medium transition-colors
-                    {{ $menu['available']
-                        ? 'bg-blue-600 text-white'
-                        : 'cursor-not-allowed text-slate-400' }}"
+                $baseClass = 'flex h-11 items-center gap-3 rounded-lg text-sm font-medium transition-colors';
 
-                x-bind:class="sidebarExpanded
-                    ? 'justify-start px-3'
-                    : 'justify-center px-2'"
-            >
-                <x-ui.icon :name="$menu['icon']" />
+                $stateClass = $active
+                    ? 'bg-blue-600 text-white'
+                    : ($available
+                        ? 'text-slate-600 hover:bg-slate-100'
+                        : 'cursor-not-allowed text-slate-400');
+            @endphp
 
-                <span
-                    x-show="sidebarExpanded"
-                    x-cloak
-                    class="truncate"
+            @if ($available)
+                <a
+                    href="{{ route($menu['route']) }}"
+                    @if ($active) aria-current="page" @endif
+                    aria-label="{{ $menu['label'] }}"
+                    class="{{ $baseClass }} {{ $stateClass }}"
+                    x-bind:class="sidebarExpanded ? 'justify-start px-3' : 'justify-center px-2'"
                 >
-                    {{ $menu['label'] }}
+                    <x-ui.icon :name="$menu['icon']" />
+
+                    <span x-show="sidebarExpanded" x-cloak class="truncate">
+                        {{ $menu['label'] }}
+                    </span>
+                </a>
+            @else
+                <span
+                    aria-disabled="true"
+                    title="Halaman {{ $menu['label'] }} belum tersedia"
+                    class="{{ $baseClass }} {{ $stateClass }}"
+                    x-bind:class="sidebarExpanded ? 'justify-start px-3' : 'justify-center px-2'"
+                >
+                    <x-ui.icon :name="$menu['icon']" />
+
+                    <span x-show="sidebarExpanded" x-cloak class="truncate">
+                        {{ $menu['label'] }}
+                    </span>
                 </span>
-            </a>
+            @endif
         @endforeach
+
     </nav>
 
     {{-- Profil Admin --}}
@@ -102,22 +113,16 @@
                 A
             </div>
 
-            <div
-                x-show="sidebarExpanded"
-                x-cloak
-                class="min-w-0"
-            >
+            <div x-show="sidebarExpanded" x-cloak class="min-w-0">
                 <p class="truncate text-sm font-semibold text-slate-900">
                     Admin
                 </p>
-
                 <p class="text-xs text-slate-500">
                     Administrator
                 </p>
             </div>
         </div>
 
-        {{-- Logout belum tersedia --}}
         <button
             type="button"
             disabled
