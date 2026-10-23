@@ -87,5 +87,9 @@
             <path d="m20 20-4-4" />
             @break
 
+        @case('chevron-left')
+            <path d="m15 18-6-6 6-6" />
+            @break
+
     @endswitch
 </svg>

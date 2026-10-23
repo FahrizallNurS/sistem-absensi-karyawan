@@ -7,8 +7,8 @@ use Illuminate\Support\Str;
 
 final class EmployeeData
 {
-    // Data tetap supaya hasilnya konsisten setiap refresh.
-    // Format: [nama, jabatan, status].
+    private const SESSION_KEY = 'mock_employees';
+
     private const RECORDS = [
         ['James Hetfield', 'Project Manager', 'aktif'],
         ['Dave Mustaine', 'Fullstack Developer', 'aktif'],
@@ -16,7 +16,6 @@ final class EmployeeData
         ['Axl Rose', 'Admin', 'aktif'],
         ['Farid Stevy', 'Quality Assurance', 'aktif'],
         ['Jiwe Gallagher', 'IT Support', 'aktif'],
-
         ['Budi Santoso', 'Engineering - Full-stack Lead', 'aktif'],
         ['Siti Rahmawati', 'Marketing - Brand Specialist', 'aktif'],
         ['Dimas Pratama', 'Operations - System Support', 'aktif'],
@@ -29,7 +28,6 @@ final class EmployeeData
         ['Andra Kurnia', 'Marketing - Staff', 'aktif'],
         ['Mila Savitri', 'HR - Recruitment', 'aktif'],
         ['Yoga Saputra', 'IT - Infrastructure', 'aktif'],
-
         ['Rani Maharani', 'HR Staff', 'aktif'],
         ['Rizky Nugroho', 'IT Support', 'aktif'],
         ['Nabila Putri', 'Finance Staff', 'aktif'],
@@ -64,31 +62,131 @@ final class EmployeeData
         ['Yudha Pamungkas', 'System Administrator', 'aktif'],
     ];
 
+    private const FEMALE_NAMES = [
+        'Siti Rahmawati',
+        'Anita Wijaya',
+        'Nisa Fajar',
+        'Ayu Lestari',
+        'Mila Savitri',
+        'Rani Maharani',
+        'Nabila Putri',
+        'Cindy Lestari',
+        'Maya Anggraini',
+        'Dewi Kartika',
+        'Putri Amalia',
+        'Intan Permata',
+        'Salsa Oktaviani',
+        'Tiara Kusuma',
+        'Indah Puspita',
+        'Fitri Handayani',
+        'Nadya Azzahra',
+        'Rika Melati',
+        'Vina Maharani',
+        'Hana Rahma',
+        'Lia Anggraini',
+    ];
+
     public static function all(): array
     {
         $employees = [];
         $total = count(self::RECORDS);
         $latestDate = CarbonImmutable::parse('2026-10-22');
 
+        $overrides = session()->get(self::SESSION_KEY, []);
+
         foreach (self::RECORDS as $index => $record) {
             [$name, $position, $status] = $record;
 
             $id = $total - $index;
 
-            $employees[] = [
+            $employee = [
                 'id' => $id,
                 'employee_code' => sprintf('EMP-%03d', $id),
                 'name' => $name,
                 'position' => $position,
                 'email' => Str::slug($name, '.') . '@example.test',
                 'status' => $status,
+                'role' => 'Karyawan',
+
+                'address' => sprintf(
+                    'Jl. Contoh No. %d, Kota Yogyakarta (Data Simulasi)',
+                    $id
+                ),
+
+                'gender' => in_array(
+                    $name,
+                    self::FEMALE_NAMES,
+                    true
+                ) ? 'Perempuan' : 'Laki-laki',
+
+                'phone' => sprintf('08XX-XXXX-%04d', $id),
+
                 'registered_at' => $latestDate
                     ->subDays($index)
                     ->toDateString(),
+
+                'documents' => [
+                    'pasfoto' => true,
+                    'ktp' => true,
+                    'kk' => true,
+                ],
+
+                'document_names' => [],
             ];
+
+            // Timpa field yang diedit selama session aktif.
+            $employees[] = array_replace(
+                $employee,
+                $overrides[$id] ?? []
+            );
         }
 
         return $employees;
+    }
+
+    public static function find(int $id): ?array
+    {
+        foreach (self::all() as $employee) {
+            if ($employee['id'] === $id) {
+                return $employee;
+            }
+        }
+
+        return null;
+    }
+
+    public static function update(
+        int $id,
+        array $data
+    ): void {
+        if (self::find($id) === null) {
+            abort(404);
+        }
+
+        // Hanya field yang diperbolehkan.
+        $allowed = [
+            'name',
+            'address',
+            'gender',
+            'phone',
+            'position',
+            'email',
+            'document_names',
+        ];
+
+        $changes = array_intersect_key(
+            $data,
+            array_flip($allowed)
+        );
+
+        $overrides = session()->get(self::SESSION_KEY, []);
+
+        $overrides[$id] = array_replace(
+            $overrides[$id] ?? [],
+            $changes
+        );
+
+        session()->put(self::SESSION_KEY, $overrides);
     }
 
     public static function activeCount(): int

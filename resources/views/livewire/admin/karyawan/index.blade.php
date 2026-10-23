@@ -22,7 +22,6 @@
             </p>
         </div>
 
-        {{-- Tambah Karyawan: belum tersedia --}}
         <x-ui.button
             variant="primary"
             :disabled="true"
@@ -34,10 +33,9 @@
 
     </div>
 
-    {{-- Search dan Filter --}}
+    {{-- Search & Filter --}}
     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
 
-        {{-- Search --}}
         <div class="relative w-full max-w-sm">
 
             <label for="employee-search" class="sr-only">
@@ -57,15 +55,14 @@
                 placeholder="Cari nama karyawan..."
                 autocomplete="off"
                 class="w-full rounded-xl border border-slate-200
-                       bg-white py-3 pl-11 pr-4 text-sm
-                       text-slate-800 outline-none transition
+                       bg-white py-3 pl-11 pr-4 text-sm text-slate-800
+                       outline-none transition
                        placeholder:text-slate-400
-                       focus:border-blue-500 focus:ring-2
-                       focus:ring-blue-100"
+                       focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
             />
         </div>
 
-        {{-- Segmented Filter --}}
+        {{-- Status Filter --}}
         <div
             role="group"
             aria-label="Filter status karyawan"
@@ -83,20 +80,14 @@
                     wire:key="filter-{{ $value }}"
                     wire:click="setStatus('{{ $value }}')"
                     aria-pressed="{{ $status === $value ? 'true' : 'false' }}"
-                    class="rounded-lg px-4 py-2 text-xs font-medium
-                           transition-colors
-                           focus-visible:outline-2
-                           focus-visible:outline-offset-2
-                           focus-visible:outline-blue-600
-                           data-loading:pointer-events-none
-                           data-loading:opacity-60
-                           {{ $status === $value
-                               ? 'bg-white text-blue-700 shadow-sm'
-                               : 'text-slate-600 hover:bg-white/70' }}"
+                    @class([
+                        'rounded-lg px-4 py-2 text-xs font-medium transition-colors',
+                        'bg-white text-blue-700 shadow-sm' => $status === $value,
+                        'text-slate-600 hover:bg-white/70' => $status !== $value,
+                    ])
                 >
                     {{ $label }}
                 </button>
-
             @endforeach
         </div>
 
@@ -120,16 +111,13 @@
         class="overflow-hidden rounded-2xl border
                border-slate-200 bg-white shadow-sm"
     >
-
         <div
             wire:loading.class="opacity-60"
             wire:target="search,setStatus,setPage,nextPage,previousPage"
             class="transition-opacity"
         >
-
             <x-ui.table>
 
-                {{-- Table Header --}}
                 <thead class="bg-slate-50">
                     <tr class="text-xs font-semibold uppercase
                                tracking-wide text-slate-500">
@@ -157,7 +145,6 @@
                     </tr>
                 </thead>
 
-                {{-- Table Body --}}
                 <tbody class="divide-y divide-slate-100">
 
                     @forelse ($employees as $employee)
@@ -166,13 +153,10 @@
                             wire:key="employee-{{ $employee['id'] }}"
                             class="transition-colors hover:bg-slate-50"
                         >
-
-                            {{-- Identitas Karyawan --}}
+                            {{-- Identitas --}}
                             <td class="px-6 py-4">
-
                                 <div class="flex items-center gap-3">
 
-                                    {{-- Avatar Inisial --}}
                                     <div
                                         class="flex h-10 w-10 shrink-0
                                                items-center justify-center
@@ -193,7 +177,6 @@
                                         </p>
 
                                     </div>
-
                                 </div>
                             </td>
 
@@ -210,19 +193,13 @@
                             {{-- Status --}}
                             <td class="px-6 py-4">
 
-                                @if ($employee['status'] === 'aktif')
-
-                                    <x-ui.badge tone="success">
-                                        Aktif
-                                    </x-ui.badge>
-
-                                @else
-
-                                    <x-ui.badge tone="neutral">
-                                        Nonaktif
-                                    </x-ui.badge>
-
-                                @endif
+                                <x-ui.badge
+                                    :tone="$employee['status'] === 'aktif'
+                                        ? 'success'
+                                        : 'neutral'"
+                                >
+                                    {{ ucfirst($employee['status']) }}
+                                </x-ui.badge>
 
                             </td>
 
@@ -232,24 +209,23 @@
                                 <x-ui.button
                                     variant="soft"
                                     size="sm"
-                                    :disabled="true"
-                                    title="Halaman Detail Karyawan belum tersedia"
+                                    :href="route('admin.karyawan.show', [
+                                        'employee' => $employee['id'],
+                                        'search' => $search,
+                                        'status' => $status,
+                                        'page' => $employees->currentPage(),
+                                    ])"
                                 >
                                     Lihat
                                 </x-ui.button>
 
                             </td>
-
                         </tr>
 
                     @empty
 
-                        {{-- Empty State --}}
                         <tr>
-                            <td
-                                colspan="5"
-                                class="px-6 py-14 text-center"
-                            >
+                            <td colspan="5" class="px-6 py-14 text-center">
                                 <p class="font-semibold text-slate-700">
                                     Karyawan tidak ditemukan
                                 </p>
@@ -264,12 +240,10 @@
                     @endforelse
 
                 </tbody>
-
             </x-ui.table>
-
         </div>
 
-        {{-- Reusable Pagination --}}
+        {{-- Pagination --}}
         {{ $employees->links(
             'components.ui.pagination',
             ['scrollTo' => '#employee-list']
