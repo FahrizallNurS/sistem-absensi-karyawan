@@ -1,11 +1,13 @@
-
 <!DOCTYPE html>
 <html lang="id">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
 
     <title>{{ $title ?? 'Presensi Pintar | Admin' }}</title>
 
@@ -25,27 +27,38 @@
         class="flex min-h-screen"
     >
 
-        {{-- Sidebar Reusable --}}
         <x-layout.sidebar />
 
-        {{-- Wrapper Halaman --}}
         <div class="flex min-w-0 flex-1 flex-col">
 
-            {{-- Topbar Reusable --}}
             <x-layout.topbar />
 
-            {{-- Konten Halaman --}}
-            <main
-                id="main-content"
-                class="min-w-0 flex-1"
-            >
-                {{ $slot }}
+            <main id="main-content" class="min-w-0 flex-1">
+
+                @if (request()->routeIs(
+                    'admin.pengajuan.*',
+                    'admin.presensi.*'
+                ))
+
+                    {{-- Satu container untuk kedua modul --}}
+                    <div
+                        class="mx-auto w-full max-w-[1440px]
+                               px-6 py-8 xl:px-8"
+                    >
+                        {{ $slot }}
+                    </div>
+
+                @else
+
+                    {{ $slot }}
+
+                @endif
+
             </main>
-
         </div>
-
     </div>
 
     @livewireScripts
 </body>
+
 </html>

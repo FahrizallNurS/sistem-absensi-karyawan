@@ -1,5 +1,5 @@
-<div class="mx-auto w-full max-w-6xl px-5 py-7 lg:px-8">
-
+<div class="w-full">
+    
     <x-ui.breadcrumb
         :items="[
             [

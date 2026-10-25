@@ -1,11 +1,16 @@
 <?php
 
+use App\Livewire\Admin\Dashboard\Index as DashboardIndex;
 use App\Livewire\Admin\Karyawan\Create as KaryawanCreate;
 use App\Livewire\Admin\Karyawan\Index as KaryawanIndex;
 use App\Livewire\Admin\Karyawan\Show as KaryawanShow;
 use App\Livewire\Admin\Presensi\History as PresensiHistory;
 use App\Livewire\Admin\Presensi\Index as PresensiIndex;
 use Illuminate\Support\Facades\Route;
+use App\Livewire\Admin\Presensi\Locations as PresensiLocations;
+use App\Livewire\Admin\Presensi\LocationEditor as PresensiLocationEditor;
+use App\Livewire\Admin\Pengajuan\Index as PengajuanIndex;
+use App\Livewire\Admin\Pengajuan\Show as PengajuanShow;
 
 Route::redirect('/', '/admin/dashboard');
 
@@ -14,9 +19,10 @@ Route::livewire(
     'pages::uji-livewire'
 );
 
+// Dashboard Admin
 Route::livewire(
     '/admin/dashboard',
-    'pages::admin.dashboard'
+    DashboardIndex::class
 )->name('admin.dashboard');
 
 Route::livewire(
@@ -50,3 +56,63 @@ Route::livewire(
     '/admin/presensi/{employee}/riwayat',
     PresensiHistory::class
 )->whereNumber('employee')->name('admin.presensi.history');
+
+//lokasi kantor
+Route::livewire(
+    '/admin/presensi/lokasi',
+    PresensiLocations::class
+)->name('admin.presensi.locations');
+
+
+// Tambah Lokasi Kantor
+Route::livewire(
+    '/admin/presensi/lokasi/tambah',
+    PresensiLocationEditor::class
+)->name('admin.presensi.locations.create');
+
+// Edit Lokasi Kantor
+Route::livewire(
+    '/admin/presensi/lokasi/{location}/edit',
+    PresensiLocationEditor::class
+)
+    ->whereNumber('location')
+    ->name('admin.presensi.locations.edit');
+
+
+// Manajemen Pengajuan Admin
+Route::livewire(
+    '/admin/pengajuan',
+    PengajuanIndex::class
+)->name('admin.pengajuan.index');
+
+// Detail Pengajuan Cuti
+Route::livewire(
+    '/admin/pengajuan/cuti/{submission}',
+    PengajuanShow::class
+)
+    ->whereNumber('submission')
+    ->name('admin.pengajuan.cuti.show');
+
+// Detail Pengajuan Izin
+Route::livewire(
+    '/admin/pengajuan/izin/{submission}',
+    PengajuanShow::class
+)
+    ->whereNumber('submission')
+    ->name('admin.pengajuan.izin.show');
+
+// Detail Pengajuan Lembur
+Route::livewire(
+    '/admin/pengajuan/lembur/{submission}',
+    PengajuanShow::class
+)
+    ->whereNumber('submission')
+    ->name('admin.pengajuan.lembur.show');
+
+// Detail Pengajuan Reimbursement
+Route::livewire(
+    '/admin/pengajuan/reimbursement/{submission}',
+    PengajuanShow::class
+)
+    ->whereNumber('submission')
+    ->name('admin.pengajuan.reimbursement.show');

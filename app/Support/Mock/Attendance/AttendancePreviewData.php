@@ -3,6 +3,8 @@
 namespace App\Support\Mock\Attendance;
 
 use App\Support\Mock\EmployeeData;
+use App\Support\Mock\OfficeLocationData;
+
 
 final class AttendancePreviewData
 {
@@ -15,10 +17,12 @@ final class AttendancePreviewData
         ['employee_id' => 41, 'check_in' => '13.10', 'check_out' => '16.40'],
     ];
 
+    
     public static function location(): array
     {
-        return ['name' => 'CROG International', 'is_active' => true];
+        return OfficeLocationData::active() ?? [];
     }
+
 
     public static function dateLabel(): string
     {

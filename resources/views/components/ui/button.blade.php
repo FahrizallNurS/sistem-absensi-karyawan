@@ -24,6 +24,15 @@
 
         'outline' => 'border border-slate-200 bg-white
             text-slate-700 hover:bg-slate-50',
+        
+        'success' => 'border border-emerald-600 bg-emerald-50
+            text-emerald-700 hover:bg-emerald-100',
+        
+        'danger' => 'border border-red-600 bg-red-600
+            text-white hover:bg-red-700',
+
+        'danger-outline' => 'border border-red-200
+            bg-white text-red-600 hover:bg-red-50',
     ];
 
     $sizes = [
@@ -36,6 +45,7 @@
         $variants[$variant] ?? $variants['primary'],
         $sizes[$size] ?? $sizes['md'],
         $disabled ? 'cursor-not-allowed opacity-60' : '',
+
     ]);
 @endphp
 
