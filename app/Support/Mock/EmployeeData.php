@@ -189,6 +189,22 @@ final class EmployeeData
         session()->put(self::SESSION_KEY, $overrides);
     }
 
+    public static function emailExists(string $email, ?int $exceptId = null): bool
+    {
+        $normalized = mb_strtolower(trim($email));
+
+        foreach (self::all() as $employee) {
+            if (
+                $employee['id'] !== $exceptId
+                && mb_strtolower($employee['email']) === $normalized
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static function activeCount(): int
     {
         return count(array_filter(

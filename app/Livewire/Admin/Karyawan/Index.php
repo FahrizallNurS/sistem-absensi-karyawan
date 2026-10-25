@@ -3,7 +3,7 @@
 namespace App\Livewire\Admin\Karyawan;
 
 use App\Support\Mock\EmployeeData;
-use Illuminate\Pagination\LengthAwarePaginator;
+use App\Support\ArrayPagination;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -80,20 +80,11 @@ class Index extends Component
             ->sortByDesc('registered_at')
             ->values();
 
-        $page = $this->getPage();
-
-        $paginatedEmployees = new LengthAwarePaginator(
-            $employees
-                ->forPage($page, self::PER_PAGE)
-                ->values()
-                ->all(),
-            $employees->count(),
+        $paginatedEmployees = ArrayPagination::make(
+            $employees->all(),
+            $this->getPage(),
             self::PER_PAGE,
-            $page,
-            [
-                'path' => route('admin.karyawan.index'),
-                'pageName' => 'page',
-            ]
+            route('admin.karyawan.index')
         );
 
         return view('livewire.admin.karyawan.index', [

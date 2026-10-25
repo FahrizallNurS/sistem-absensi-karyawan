@@ -136,18 +136,10 @@ class Show extends Component
             trim($validated['form']['email'])
         );
 
-        foreach (EmployeeData::all() as $employee) {
-            if (
-                $employee['id'] !== $this->employeeId
-                && mb_strtolower($employee['email']) === $email
-            ) {
-                $this->addError(
-                    'form.email',
-                    'Email sudah digunakan karyawan lain.'
-                );
+        if (EmployeeData::emailExists($email, $this->employeeId)) {
+            $this->addError('form.email', 'Email sudah digunakan karyawan lain.');
 
-                return;
-            }
+            return;
         }
 
         $data = $validated['form'];

@@ -17,6 +17,8 @@
         'primary' => 'bg-blue-600 text-white
             hover:bg-blue-700',
 
+        'dark' => 'bg-blue-800 text-white hover:bg-blue-900',
+
         'soft' => 'border border-blue-100 bg-blue-50
             text-blue-700 hover:bg-blue-100',
 

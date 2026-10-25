@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Pagination\LengthAwarePaginator;
+use App\Support\ArrayPagination;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -25,104 +26,49 @@ new #[Layout('layouts::admin', [
     #[Computed]
     public function pendingData(): array
     {
-        return [
-            [
-                'id' => 1,
-                'name' => 'Eko Prasetyo',
-                'initials' => 'EP',
-                'role' => 'HR & GA - People Ops',
-                'type' => 'cuti',
-                'date' => '2026-10-22',
-            ],
-            [
-                'id' => 2,
-                'name' => 'Anita Wijaya',
-                'initials' => 'AW',
-                'role' => 'Finance - Payroll Specialist',
-                'type' => 'reimbursement',
-                'date' => '2026-10-21',
-            ],
-            [
-                'id' => 3,
-                'name' => 'Dimas Pratama',
-                'initials' => 'DP',
-                'role' => 'Operations - System Support',
-                'type' => 'lembur',
-                'date' => '2026-10-20',
-            ],
-            [
-                'id' => 4,
-                'name' => 'Siti Rahmawati',
-                'initials' => 'SR',
-                'role' => 'Marketing - Brand Specialist',
-                'type' => 'izin',
-                'date' => '2026-10-19',
-            ],
-            [
-                'id' => 5,
-                'name' => 'Budi Santoso',
-                'initials' => 'BS',
-                'role' => 'Engineering - Full-stack Lead',
-                'type' => 'cuti',
-                'date' => '2026-10-18',
-            ],
-            [
-                'id' => 6,
-                'name' => 'Nisa Fajar',
-                'initials' => 'NF',
-                'role' => 'IT - Technical Support',
-                'type' => 'lembur',
-                'date' => '2026-10-17',
-            ],
-            [
-                'id' => 7,
-                'name' => 'Rangga Putra',
-                'initials' => 'RP',
-                'role' => 'Administration - Staff',
-                'type' => 'izin',
-                'date' => '2026-10-16',
-            ],
-            [
-                'id' => 8,
-                'name' => 'Ayu Lestari',
-                'initials' => 'AL',
-                'role' => 'Finance - Accounting',
-                'type' => 'lembur',
-                'date' => '2026-10-15',
-            ],
-            [
-                'id' => 9,
-                'name' => 'Farhan Aditya',
-                'initials' => 'FA',
-                'role' => 'Operations - Supervisor',
-                'type' => 'reimbursement',
-                'date' => '2026-10-14',
-            ],
-            [
-                'id' => 10,
-                'name' => 'Andra Kurnia',
-                'initials' => 'AK',
-                'role' => 'Marketing - Staff',
-                'type' => 'izin',
-                'date' => '2026-10-13',
-            ],
-            [
-                'id' => 11,
-                'name' => 'Mila Savitri',
-                'initials' => 'MS',
-                'role' => 'HR - Recruitment',
-                'type' => 'lembur',
-                'date' => '2026-10-12',
-            ],
-            [
-                'id' => 12,
-                'name' => 'Yoga Saputra',
-                'initials' => 'YS',
-                'role' => 'IT - Infrastructure',
-                'type' => 'lembur',
-                'date' => '2026-10-11',
-            ],
+        // Pengajuan tetap dummy; identitas pemohonnya dari EmployeeData.
+        $requests = [
+            [40, 'cuti', '2026-10-22'],
+            [41, 'reimbursement', '2026-10-21'],
+            [42, 'lembur', '2026-10-20'],
+            [43, 'izin', '2026-10-19'],
+            [44, 'cuti', '2026-10-18'],
+            [39, 'lembur', '2026-10-17'],
+            [38, 'izin', '2026-10-16'],
+            [37, 'lembur', '2026-10-15'],
+            [36, 'reimbursement', '2026-10-14'],
+            [35, 'izin', '2026-10-13'],
+            [34, 'lembur', '2026-10-12'],
+            [33, 'lembur', '2026-10-11'],
         ];
+
+        $employees = array_column(EmployeeData::all(), null, 'id');
+        $pending = [];
+
+        foreach ($requests as [$id, $type, $date]) {
+            $employee = $employees[$id] ?? null;
+
+            if ($employee === null) {
+                continue;
+            }
+
+            $names = preg_split('/\s+/u', trim($employee['name']));
+            $initials = mb_strtoupper(implode('', array_map(
+                static fn (string $name): string => mb_substr($name, 0, 1),
+                array_slice($names, 0, 2)
+            )));
+
+            $pending[] = [
+                'id' => $id,
+                'name' => $employee['name'],
+                'initials' => $initials,
+                'role' => $employee['position'],
+                'type' => $type,
+                'date' => $date,
+            ];
+        }
+
+        return $pending;
     }
 
     // Total seluruh pengajuan yang menunggu.
@@ -145,22 +91,11 @@ new #[Layout('layouts::admin', [
     #[Computed]
     public function pendingRequests(): LengthAwarePaginator
     {
-        $requests = $this->pendingData;
-        $page = $this->getPage();
-
-        return new LengthAwarePaginator(
-            array_slice(
-                $requests,
-                ($page - 1) * self::PER_PAGE,
-                self::PER_PAGE
-            ),
-            count($requests),
+        return ArrayPagination::make(
+            $this->pendingData,
+            $this->getPage(),
             self::PER_PAGE,
-            $page,
-            [
-                'path' => route('admin.dashboard'),
-                'pageName' => 'page',
-            ]
+            route('admin.dashboard')
         );
     }
 };
@@ -209,15 +144,10 @@ new #[Layout('layouts::admin', [
                 </p>
             </div>
 
-            <button
-                type="button"
-                disabled
-                title="Fitur Tambah Karyawan belum tersedia"
-                class="inline-flex shrink-0 cursor-not-allowed items-center gap-2 rounded-xl bg-blue-800 px-4 py-2.5 text-sm font-semibold text-white opacity-65"
-            >
+            <x-ui.button variant="dark" :href="route('admin.karyawan.create')" class="shrink-0 rounded-xl">
                 <x-ui.icon name="user-plus" class="h-4 w-4" />
                 Tambah Karyawan
-            </button>
+            </x-ui.button>
         </div>
 
         {{-- Summary Cards --}}
@@ -225,6 +155,7 @@ new #[Layout('layouts::admin', [
 
             <x-ui.summary-card
                 label="Karyawan Aktif"
+                :href="route('admin.karyawan.index')"
                 :value="$this->activeEmployees"
                 description="Karyawan aktif terdaftar"
                 icon="users"
