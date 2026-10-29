@@ -74,6 +74,7 @@
             @if ($available)
                 <a
                     href="{{ route($menu['route']) }}"
+                    wire:navigate
                     @if ($active) aria-current="page" @endif
                     aria-label="{{ $menu['label'] }}"
                     class="{{ $baseClass }} {{ $stateClass }}"

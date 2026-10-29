@@ -23,7 +23,11 @@
              text-slate-900 antialiased">
 
     <div
-        x-data="{ sidebarExpanded: true }"
+        x-data="{
+            sidebarExpanded: localStorage.getItem('admin.sidebar.expanded') !== 'false'
+        }"
+        x-init="$watch('sidebarExpanded', value => localStorage.setItem('admin.sidebar.expanded', String(value)))"
+        x-cloak
         class="flex min-h-screen"
     >
 
@@ -33,14 +37,18 @@
 
             <x-layout.topbar />
 
-            <main id="main-content" class="min-w-0 flex-1">
+            <main
+                id="main-content"
+                wire:transition.navigate
+                class="min-w-0 flex-1"
+            >
 
                 @if (request()->routeIs(
                     'admin.pengajuan.*',
                     'admin.presensi.*'
                 ))
 
-                    {{-- Satu container untuk kedua modul --}}
+                    {{-- Container existing untuk kedua modul --}}
                     <div
                         class="mx-auto w-full max-w-[1440px]
                                px-6 py-8 xl:px-8"
