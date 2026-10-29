@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Admin\Presensi;
 
-use App\Support\Mock\Attendance\AttendancePreviewData;
+use App\Mock\Attendance\AttendancePreviewData;
 use App\Support\ArrayPagination;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;

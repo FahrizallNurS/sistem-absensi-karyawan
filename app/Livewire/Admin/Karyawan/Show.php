@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Admin\Karyawan;
 
-use App\Support\Mock\EmployeeData;
+use App\Mock\EmployeeData;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;

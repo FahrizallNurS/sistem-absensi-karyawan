@@ -1,4 +1,3 @@
-
 <div class="mx-auto w-full max-w-[1440px] px-6 py-6 xl:px-8">
 
     {{-- Welcome Banner --}}

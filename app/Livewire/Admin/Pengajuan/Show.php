@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Admin\Pengajuan;
 
-use App\Support\Mock\SubmissionData;
+use App\Mock\SubmissionData;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;

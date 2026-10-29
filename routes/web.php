@@ -4,6 +4,8 @@ use App\Livewire\Admin\Dashboard\Index as DashboardIndex;
 use App\Livewire\Admin\Karyawan\Create as KaryawanCreate;
 use App\Livewire\Admin\Karyawan\Index as KaryawanIndex;
 use App\Livewire\Admin\Karyawan\Show as KaryawanShow;
+use App\Livewire\Admin\Karyawan\WorkSchedules;
+use App\Livewire\Admin\Karyawan\WorkScheduleEditor;
 use App\Livewire\Admin\Presensi\History as PresensiHistory;
 use App\Livewire\Admin\Presensi\Index as PresensiIndex;
 use Illuminate\Support\Facades\Route;
@@ -13,11 +15,6 @@ use App\Livewire\Admin\Pengajuan\Index as PengajuanIndex;
 use App\Livewire\Admin\Pengajuan\Show as PengajuanShow;
 
 Route::redirect('/', '/admin/dashboard');
-
-Route::livewire(
-    '/uji-livewire',
-    'pages::uji-livewire'
-);
 
 // Dashboard Admin
 Route::livewire(
@@ -29,6 +26,22 @@ Route::livewire(
     '/admin/karyawan',
     KaryawanIndex::class
 )->name('admin.karyawan.index');
+
+// Pengaturan Jam Kerja (urutan route spesifik sebelum /{employee}).
+Route::livewire(
+    '/admin/karyawan/jam-kerja',
+    WorkSchedules::class
+)->name('admin.karyawan.work-schedules.index');
+
+Route::livewire(
+    '/admin/karyawan/jam-kerja/tambah',
+    WorkScheduleEditor::class
+)->name('admin.karyawan.work-schedules.create');
+
+Route::livewire(
+    '/admin/karyawan/jam-kerja/{schedule}/edit',
+    WorkScheduleEditor::class
+)->whereNumber('schedule')->name('admin.karyawan.work-schedules.edit');
 
 // Wizard pendaftaran karyawan
 Route::livewire(
@@ -116,3 +129,9 @@ Route::livewire(
 )
     ->whereNumber('submission')
     ->name('admin.pengajuan.reimbursement.show');
+
+// Profil Admin
+Route::livewire(
+    '/admin/profil',
+    \App\Livewire\Admin\Profil\Index::class
+)->name('admin.profil.index');

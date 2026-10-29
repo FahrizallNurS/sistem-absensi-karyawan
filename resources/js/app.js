@@ -1,1 +1,1 @@
-//
+import './employee-registration';

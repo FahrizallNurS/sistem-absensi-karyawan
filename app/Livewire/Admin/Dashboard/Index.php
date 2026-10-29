@@ -3,8 +3,8 @@
 namespace App\Livewire\Admin\Dashboard;
 
 use App\Support\ArrayPagination;
-use App\Support\Mock\EmployeeData;
-use App\Support\Mock\SubmissionData;
+use App\Mock\EmployeeData;
+use App\Mock\SubmissionData;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;

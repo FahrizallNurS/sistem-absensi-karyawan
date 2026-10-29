@@ -110,15 +110,15 @@
             x-bind:class="sidebarExpanded ? '' : 'justify-center'"
         >
             <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-700 text-sm font-semibold text-white">
-                A
+                {{ $adminIdentity['initials'] }}
             </div>
 
             <div x-show="sidebarExpanded" x-cloak class="min-w-0">
                 <p class="truncate text-sm font-semibold text-slate-900">
-                    Admin
+                    {{ $adminIdentity['name'] }}
                 </p>
                 <p class="text-xs text-slate-500">
-                    Administrator
+                    {{ $adminIdentity['position'] }}
                 </p>
             </div>
         </div>
@@ -136,4 +136,4 @@
             </span>
         </button>
     </div>
-</aside>
+</aside>    

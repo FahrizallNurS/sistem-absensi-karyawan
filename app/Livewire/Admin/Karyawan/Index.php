@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Admin\Karyawan;
 
-use App\Support\Mock\EmployeeData;
+use App\Mock\EmployeeData;
 use App\Support\ArrayPagination;
 use Illuminate\Support\Str;
 use Illuminate\View\View;

@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Admin\Presensi;
 
-use App\Support\Mock\OfficeLocationData;
+use App\Mock\OfficeLocationData;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;

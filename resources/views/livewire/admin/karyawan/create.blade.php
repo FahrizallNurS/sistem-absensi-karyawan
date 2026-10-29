@@ -1,36 +1,7 @@
 <div
-    x-data="{
-        ready: false,
-        startupError: false,
-
-        async initializeDraft() {
-            this.ready = false;
-            this.startupError = false;
-
-            try {
-                const key =
-                    'presensi_pintar_employee_draft_v1';
-
-                const previousId =
-                    localStorage.getItem(key);
-
-                const draftId =
-                    await $wire.resumeDraft(previousId);
-
-                localStorage.setItem(key, draftId);
-
-                this.ready = true;
-            } catch (error) {
-                console.error(
-                    'Gagal memulihkan draft:',
-                    error
-                );
-
-                this.startupError = true;
-            }
-        }
-    }"
+    x-data="employeeRegistrationDraft"
     x-init="initializeDraft()"
+    x-on:employee-registration-finished.window="finishDraft()"
     class="mx-auto w-full max-w-[960px] px-6 py-7 xl:px-8"
 >
     {{-- Breadcrumb --}}
@@ -83,7 +54,7 @@
 
                     <span
                         wire:loading
-                        wire:target="form,accountEmail,selectDocument,continueToDocuments,continueToAccount,continueToFingerprint,editRegistrationStep"
+                        wire:target="form,accountEmail,selectDocument,continueToDocuments,continueToAccount,continueToReview,editRegistrationStep"
                         class="text-blue-700"
                     >
                         Memproses...
@@ -91,7 +62,7 @@
 
                     <span
                         wire:loading.remove
-                        wire:target="form,accountEmail,selectDocument,continueToDocuments,continueToAccount,continueToFingerprint,editRegistrationStep"
+                        wire:target="form,accountEmail,selectDocument,continueToDocuments,continueToAccount,continueToReview,editRegistrationStep"
                     >
                         <span
                             wire:dirty
@@ -148,17 +119,17 @@
                        px-4 py-2 text-xs font-semibold
                        text-slate-700"
             >
-                Langkah {{ $currentStep }} dari 4
+                @if ($registrationComplete)
+                    Selesai
+                @else
+                    Langkah {{ $currentStep }} dari {{ $totalSteps }}
+                @endif
             </span>
         </div>
     </header>
 
     {{-- Progress --}}
-    <x-karyawan.wizard.progress
-        :current-step="$currentStep"
-        :completed="$currentStep === 4
-            && $enrollmentPhase === 'completed'"
-    />
+    <x-karyawan.wizard.progress :progress="$progress" />
 
     {{-- Pemulihan draft --}}
     <div
@@ -202,52 +173,58 @@
     {{-- Konten Wizard --}}
     <div x-show="ready" x-cloak class="mt-7">
 
-        @switch($currentStep)
+        @if ($registrationComplete)
 
-            @case(1)
+            <div wire:key="wizard-complete">
+                <x-karyawan.wizard.success :summary="$summary" />
+            </div>
 
-                <div wire:key="wizard-step-1">
-                    <x-karyawan.wizard.biodata />
-                </div>
+        @else
 
-                @break
+            @switch($currentStep)
 
-            @case(2)
+                @case(1)
 
-                <div wire:key="wizard-step-2">
-                    <x-karyawan.wizard.documents
-                        :documents="$documents"
-                        :selected-count="$selectedCount"
-                    />
-                </div>
+                    <div wire:key="wizard-step-1">
+                        <x-karyawan.wizard.step-biodata />
+                    </div>
 
-                @break
+                    @break
 
-            @case(3)
+                @case(2)
 
-                <div wire:key="wizard-step-3">
-                    <x-karyawan.wizard.account
-                        :email="$accountEmail"
-                    />
-                </div>
+                    <div wire:key="wizard-step-2">
+                        <x-karyawan.wizard.step-documents
+                            :documents="$documents"
+                            :selected-count="$selectedCount"
+                        />
+                    </div>
 
-                @break
+                    @break
 
-            @case(4)
+                @case(3)
 
-                <div wire:key="wizard-step-4">
-                    <x-karyawan.wizard.fingerprint
-                        :form="$form"
-                        :email="$accountEmail"
-                        :draft-id="$draftId"
-                        :phase="$enrollmentPhase"
-                        :error="$enrollmentError"
-                    />
-                </div>
+                    <div wire:key="wizard-step-3">
+                        <x-karyawan.wizard.step-account
+                            :email-valid="$accountEmailValid"
+                        />
+                    </div>
 
-                @break
+                    @break
 
-        @endswitch
+                @case(4)
+
+                    <div wire:key="wizard-step-4">
+                        <x-karyawan.wizard.registration-summary
+                            :summary="$summary"
+                        />
+                    </div>
+
+                    @break
+
+            @endswitch
+
+        @endif
 
         {{-- Error draft --}}
         @error('draft')

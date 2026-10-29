@@ -11,11 +11,7 @@ final class EmployeeRegistrationDraft
 {
     private const DIRECTORY = 'employee-registration-drafts';
 
-    public const DOCUMENT_KEYS = [
-        'pasfoto',
-        'ktp',
-        'kk',
-    ];
+    public const DOCUMENT_KEYS = ['pasfoto', 'ktp', 'kk'];
 
     public const BIODATA_FIELDS = [
         'name',
@@ -24,6 +20,8 @@ final class EmployeeRegistrationDraft
         'position',
         'address',
     ];
+
+    private const ACCOUNT_FIELDS = ['email', 'fingerprint_slot'];
 
     public function find(string $id): ?array
     {
@@ -34,12 +32,7 @@ final class EmployeeRegistrationDraft
             return null;
         }
 
-        $draft = json_decode(
-            $disk->get($path),
-            true,
-            512,
-            JSON_THROW_ON_ERROR
-        );
+        $draft = json_decode($disk->get($path), true, 512, JSON_THROW_ON_ERROR);
 
         if (! is_array($draft)) {
             throw new RuntimeException('Format draft tidak valid.');
@@ -54,20 +47,14 @@ final class EmployeeRegistrationDraft
 
         $draft['fields'] = array_replace(
             $draft['fields'] ?? [],
-            array_intersect_key(
-                $fields,
-                array_flip(self::BIODATA_FIELDS)
-            )
+            array_intersect_key($fields, array_flip(self::BIODATA_FIELDS))
         );
 
         $this->write($id, $draft);
     }
 
-    public function updateField(
-        string $id,
-        string $field,
-        mixed $value
-    ): void {
+    public function updateField(string $id, string $field, mixed $value): void
+    {
         if (! in_array($field, self::BIODATA_FIELDS, true)) {
             throw new InvalidArgumentException('Field tidak dikenal.');
         }
@@ -82,7 +69,6 @@ final class EmployeeRegistrationDraft
         }
 
         $draft = $this->requireDraft($id);
-
         $draft['step'] = $step;
 
         $this->write($id, $draft);
@@ -99,7 +85,6 @@ final class EmployeeRegistrationDraft
         }
 
         $draft = $this->requireDraft($id);
-
         $draft['documents'][$type] = [
             'name' => $name,
             'size_bytes' => $size,
@@ -109,17 +94,36 @@ final class EmployeeRegistrationDraft
         $this->write($id, $draft);
     }
 
-    // Hanya email yang disimpan.
-    // Password tidak boleh masuk ke draft.
-    public function saveAccountEmail(
-        string $id,
-        string $email
-    ): void {
+    public function updateAccountField(string $id, string $field, string $value): void
+    {
+        if (! in_array($field, self::ACCOUNT_FIELDS, true)) {
+            throw new InvalidArgumentException('Field akun tidak dikenal.');
+        }
+
+        $this->saveAccountData($id, [$field => $value]);
+    }
+
+    public function saveAccountData(string $id, array $data): void
+    {
         $draft = $this->requireDraft($id);
 
-        $draft['account']['email'] = $email;
+        // Password tidak pernah disimpan ke file draft.
+        $draft['account'] = array_replace(
+            $draft['account'] ?? [],
+            array_intersect_key($data, array_flip(self::ACCOUNT_FIELDS))
+        );
 
         $this->write($id, $draft);
+    }
+
+    public function delete(string $id): void
+    {
+        $disk = Storage::disk('local');
+        $path = $this->path($id);
+
+        if ($disk->exists($path) && ! $disk->delete($path)) {
+            throw new RuntimeException('Gagal menyelesaikan draft.');
+        }
     }
 
     private function requireDraft(string $id): array
@@ -136,27 +140,25 @@ final class EmployeeRegistrationDraft
     private function emptyDraft(): array
     {
         return [
-            'version' => 3,
+            'version' => 4,
             'step' => 1,
             'fields' => [],
             'documents' => [],
             'account' => [
                 'email' => '',
+                'fingerprint_slot' => '',
             ],
         ];
     }
 
     private function write(string $id, array $draft): void
     {
-        $draft['version'] = 3;
+        $draft['version'] = 4;
         $draft['updated_at'] = now()->toIso8601String();
 
         $saved = Storage::disk('local')->put(
             $this->path($id),
-            json_encode(
-                $draft,
-                JSON_THROW_ON_ERROR
-            )
+            json_encode($draft, JSON_THROW_ON_ERROR)
         );
 
         if (! $saved) {
