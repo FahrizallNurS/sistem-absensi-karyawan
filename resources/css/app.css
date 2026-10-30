@@ -56,3 +56,31 @@ html:active-view-transition-type(navigate)::view-transition-new(livewire-navigat
         animation: none !important;
     }
 }
+
+/* Motif login: Tailwind v4 animation tokens. Tidak terhubung ke backend. */
+@theme {
+    --animate-login-orb: login-orb 18s ease-in-out infinite alternate;
+    --animate-login-orb-reverse: login-orb-reverse 22s ease-in-out infinite alternate;
+    --animate-login-wave: login-wave 22s ease-in-out infinite;
+    --animate-login-breathe: login-breathe 12s ease-in-out infinite;
+
+    @keyframes login-orb {
+        0% { transform: translate(0, 0) scale(1); }
+        100% { transform: translate(25px, -30px) scale(1.08); }
+    }
+
+    @keyframes login-orb-reverse {
+        0% { transform: translate(0, 0) scale(1); }
+        100% { transform: translate(-30px, 25px) scale(0.95); }
+    }
+
+    @keyframes login-wave {
+        0%, 100% { transform: translateX(0); }
+        50% { transform: translateX(-3%); }
+    }
+
+    @keyframes login-breathe {
+        0%, 100% { transform: scale(0.98); opacity: 0.35; }
+        50% { transform: scale(1.035); opacity: 0.55; }
+    }
+}
