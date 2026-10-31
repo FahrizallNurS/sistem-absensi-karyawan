@@ -1,0 +1,225 @@
+diff --git a/app/Mock/WorkScheduleData.php b/app/Mock/WorkScheduleData.php
+--- a/app/Mock/WorkScheduleData.php
++++ b/app/Mock/WorkScheduleData.php
+@@ -14,6 +14,7 @@
+ {
+     private const SESSION_KEY = 'presensi.mock.work_schedules';
+     public const DEFAULT_ID = 1;
++    public const MAX_GRACE_MINUTES = 120;
+ 
+     private static function today(): string
+     {
+@@ -44,6 +45,7 @@
+                     'start' => '08:00',
+                     'end' => '17:00',
+                     'is_default' => true,
++                    'grace_minutes' => null, // Menunggu konfigurasi Owner.
+                     'pending_hours' => null,
+                 ],
+                 2 => [
+@@ -52,6 +54,7 @@
+                     'start' => '10:00',
+                     'end' => '17:00',
+                     'is_default' => false,
++                    'grace_minutes' => 0,
+                     'pending_hours' => null,
+                 ],
+             ],
+@@ -70,11 +73,18 @@
+         $changed = false;
+ 
+         foreach ($state['schedules'] as &$schedule) {
++            // Kompatibilitas dengan data simulasi yang sudah ada dalam session.
++            if (! array_key_exists('grace_minutes', $schedule)) {
++                $schedule['grace_minutes'] = $schedule['is_default'] ? null : 0;
++                $changed = true;
++            }
++
+             $pending = $schedule['pending_hours'];
+ 
+             if ($pending !== null && $pending['effective_on'] <= $today) {
+                 $schedule['start'] = $pending['start'];
+                 $schedule['end'] = $pending['end'];
++                $schedule['grace_minutes'] = $pending['grace_minutes'] ?? $schedule['grace_minutes'];
+                 $schedule['pending_hours'] = null;
+                 $changed = true;
+             }
+@@ -189,6 +199,7 @@
+         $state = self::state();
+         $employeeIds = array_values(array_unique(array_map('intval', $employeeIds)));
+         $effectiveOn = self::tomorrow();
++        $graceMinutes = (int) $details['grace_minutes'];
+ 
+         if ($id === null) {
+             $id = $state['next_id']++;
+@@ -198,6 +209,7 @@
+                 'start' => $details['start'],
+                 'end' => $details['end'],
+                 'is_default' => false,
++                'grace_minutes' => $graceMinutes,
+                 'pending_hours' => null,
+             ];
+         } else {
+@@ -209,11 +221,16 @@
+ 
+             $state['schedules'][$id]['name'] = $details['name'];
+ 
+-            // Perubahan jam tidak mengubah jadwal yang berlaku hari ini.
+-            if ($existing['start'] !== $details['start'] || $existing['end'] !== $details['end']) {
++            // Perubahan waktu dan toleransi baru efektif mulai besok.
++            if (
++                $existing['start'] !== $details['start']
++                || $existing['end'] !== $details['end']
++                || $existing['grace_minutes'] !== $graceMinutes
++            ) {
+                 $state['schedules'][$id]['pending_hours'] = [
+                     'start' => $details['start'],
+                     'end' => $details['end'],
++                    'grace_minutes' => $graceMinutes,
+                     'effective_on' => $effectiveOn,
+                 ];
+             } else {
+diff --git a/app/Livewire/Admin/Karyawan/WorkScheduleEditor.php b/app/Livewire/Admin/Karyawan/WorkScheduleEditor.php
+--- a/app/Livewire/Admin/Karyawan/WorkScheduleEditor.php
++++ b/app/Livewire/Admin/Karyawan/WorkScheduleEditor.php
+@@ -26,6 +26,7 @@
+         'name' => '',
+         'start' => '08:00',
+         'end' => '17:00',
++        'grace_minutes' => 0,
+     ];
+ 
+     public array $selectedEmployeeIds = [];
+@@ -46,6 +47,7 @@
+             'name' => $record['name'],
+             'start' => $record['pending_hours']['start'] ?? $record['start'],
+             'end' => $record['pending_hours']['end'] ?? $record['end'],
++            'grace_minutes' => $record['pending_hours']['grace_minutes'] ?? $record['grace_minutes'],
+         ];
+         $this->selectedEmployeeIds = WorkScheduleData::members($schedule);
+     }
+@@ -90,6 +92,7 @@
+             'form.name' => ['required', 'string', 'min:3', 'max:100'],
+             'form.start' => ['required', 'date_format:H:i'],
+             'form.end' => ['required', 'date_format:H:i'],
++            'form.grace_minutes' => ['required', 'integer', 'between:0,'.WorkScheduleData::MAX_GRACE_MINUTES],
+             'selectedEmployeeIds' => $this->scheduleId === null
+                 ? ['required', 'array', 'min:1']
+                 : ['array'],
+@@ -98,11 +101,13 @@
+             'form.name' => 'nama jam kerja',
+             'form.start' => 'jam masuk',
+             'form.end' => 'jam pulang',
++            'form.grace_minutes' => 'toleransi keterlambatan',
+             'selectedEmployeeIds' => 'karyawan',
+         ]);
+ 
+         $details = $data['form'];
+         $details['name'] = trim($details['name']);
++        $details['grace_minutes'] = (int) $details['grace_minutes'];
+ 
+         if ($details['end'] <= $details['start']) {
+             $this->addError('form.end', 'Jam pulang harus setelah jam masuk.');
+@@ -118,9 +123,31 @@
+ 
+         session()->flash('schedule_notice', $this->scheduleId === null
+             ? 'Jadwal kustom berhasil dibuat (simulasi). Penugasan berlaku mulai besok.'
+-            : 'Perubahan jadwal berhasil disimpan (simulasi). Perubahan jam dan penugasan berlaku mulai besok.');
++            : 'Perubahan jadwal berhasil disimpan (simulasi). Perubahan waktu, toleransi, dan penugasan berlaku mulai besok.');
+ 
+         $this->redirectRoute('admin.karyawan.work-schedules.index');
++    }
++
++    /** Batas tepat waktu untuk preview form, bukan kalkulasi presensi backend. */
++    private function arrivalDeadlineLabel(): ?string
++    {
++        $start = $this->form['start'] ?? '';
++        $minutes = filter_var($this->form['grace_minutes'] ?? null, FILTER_VALIDATE_INT);
++
++        if (
++            ! is_string($start)
++            || ! preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $start)
++            || $minutes === false
++            || $minutes < 0
++            || $minutes > WorkScheduleData::MAX_GRACE_MINUTES
++        ) {
++            return null;
++        }
++
++        $startAt = CarbonImmutable::today('Asia/Jakarta')->setTimeFromTimeString($start);
++        $deadline = $startAt->addMinutes($minutes);
++
++        return $deadline->format('H:i').($deadline->isSameDay($startAt) ? '' : ' (+1 hari)');
+     }
+ 
+     public function render(): View
+@@ -144,6 +171,8 @@
+ 
+         return view('livewire.admin.karyawan.work-schedule-editor', [
+             'isEditing' => $this->scheduleId !== null,
++            'maxGraceMinutes' => WorkScheduleData::MAX_GRACE_MINUTES,
++            'arrivalDeadlineLabel' => $this->arrivalDeadlineLabel(),
+             'employees' => $employees,
+             'allPageSelected' => count($pageIds) > 0 && count(array_diff($pageIds, $selected)) === 0,
+             'selectedCount' => count($selected),
+diff --git a/resources/views/livewire/admin/karyawan/work-schedule-editor.blade.php b/resources/views/livewire/admin/karyawan/work-schedule-editor.blade.php
+--- a/resources/views/livewire/admin/karyawan/work-schedule-editor.blade.php
++++ b/resources/views/livewire/admin/karyawan/work-schedule-editor.blade.php
+@@ -53,7 +53,7 @@
+                     <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                         <div>
+                             <label for="work-start" class="mb-2 block text-xs font-medium text-slate-600">Jam Masuk <span class="text-red-600">*</span></label>
+-                            <input id="work-start" type="time" wire:model="form.start"
++                            <input id="work-start" type="time" wire:model.live="form.start"
+                                    class="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-base font-semibold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+                             @error('form.start') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                         </div>
+@@ -63,6 +63,48 @@
+                                    class="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-base font-semibold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
+                             @error('form.end') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                         </div>
++                    </div>
++
++                    {{-- Berlaku untuk jadwal kustom. Jadwal global tetap dikelola Owner. --}}
++                    <div class="mt-5 border-t border-blue-100 pt-5">
++                        <label for="work-grace-minutes" class="block text-sm font-semibold text-slate-800">
++                            Toleransi Keterlambatan <span class="text-red-600">*</span>
++                        </label>
++                        <p id="grace-help" class="mt-1 text-xs leading-5 text-slate-600">
++                            Masukkan angka bulat 0–{{ $maxGraceMinutes }} menit. Nilai 0 berarti tanpa toleransi.
++                        </p>
++
++                        <div class="mt-3 flex max-w-xs items-stretch overflow-hidden rounded-lg border bg-white focus-within:ring-2 focus-within:ring-blue-100
++                            {{ $errors->has('form.grace_minutes') ? 'border-red-400' : 'border-slate-200 focus-within:border-blue-500' }}">
++                            <input
++                                id="work-grace-minutes"
++                                type="number"
++                                min="0"
++                                max="{{ $maxGraceMinutes }}"
++                                step="1"
++                                inputmode="numeric"
++                                wire:model.live.debounce.300ms="form.grace_minutes"
++                                aria-describedby="grace-help grace-preview"
++                                aria-invalid="{{ $errors->has('form.grace_minutes') ? 'true' : 'false' }}"
++                                class="min-w-0 w-full bg-transparent px-4 py-3 text-base font-semibold text-slate-900 outline-none"
++                            />
++                            <span class="inline-flex items-center border-l border-slate-200 bg-slate-50 px-4 text-sm font-medium text-slate-600">
++                                menit
++                            </span>
++                        </div>
++
++                        @error('form.grace_minutes')
++                            <p role="alert" class="mt-2 text-xs text-red-600">{{ $message }}</p>
++                        @enderror
++
++                        <p id="grace-preview" aria-live="polite" class="mt-3 flex items-center gap-2 text-sm text-blue-800">
++                            <x-ui.icon name="clock" class="h-4 w-4 shrink-0 text-blue-600" />
++                            @if ($arrivalDeadlineLabel !== null)
++                                Batas tepat waktu: <strong>{{ $arrivalDeadlineLabel }} WIB</strong>
++                            @else
++                                Isi jam masuk dan toleransi yang valid untuk melihat batas tepat waktu.
++                            @endif
++                        </p>
+                     </div>
+                 </div>
+             </section>

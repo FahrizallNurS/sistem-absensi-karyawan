@@ -14,6 +14,7 @@ final class WorkScheduleData
 {
     private const SESSION_KEY = 'presensi.mock.work_schedules';
     public const DEFAULT_ID = 1;
+    public const MAX_GRACE_MINUTES = 120;
 
     private static function today(): string
     {
@@ -44,6 +45,7 @@ final class WorkScheduleData
                     'start' => '08:00',
                     'end' => '17:00',
                     'is_default' => true,
+                    'grace_minutes' => null, // Menunggu konfigurasi Owner.
                     'pending_hours' => null,
                 ],
                 2 => [
@@ -52,6 +54,7 @@ final class WorkScheduleData
                     'start' => '10:00',
                     'end' => '17:00',
                     'is_default' => false,
+                    'grace_minutes' => 0,
                     'pending_hours' => null,
                 ],
             ],
@@ -70,11 +73,18 @@ final class WorkScheduleData
         $changed = false;
 
         foreach ($state['schedules'] as &$schedule) {
+            // Kompatibilitas dengan data simulasi yang sudah ada dalam session.
+            if (! array_key_exists('grace_minutes', $schedule)) {
+                $schedule['grace_minutes'] = $schedule['is_default'] ? null : 0;
+                $changed = true;
+            }
+
             $pending = $schedule['pending_hours'];
 
             if ($pending !== null && $pending['effective_on'] <= $today) {
                 $schedule['start'] = $pending['start'];
                 $schedule['end'] = $pending['end'];
+                $schedule['grace_minutes'] = $pending['grace_minutes'] ?? $schedule['grace_minutes'];
                 $schedule['pending_hours'] = null;
                 $changed = true;
             }
@@ -189,6 +199,7 @@ final class WorkScheduleData
         $state = self::state();
         $employeeIds = array_values(array_unique(array_map('intval', $employeeIds)));
         $effectiveOn = self::tomorrow();
+        $graceMinutes = (int) $details['grace_minutes'];
 
         if ($id === null) {
             $id = $state['next_id']++;
@@ -198,6 +209,7 @@ final class WorkScheduleData
                 'start' => $details['start'],
                 'end' => $details['end'],
                 'is_default' => false,
+                'grace_minutes' => $graceMinutes,
                 'pending_hours' => null,
             ];
         } else {
@@ -209,11 +221,16 @@ final class WorkScheduleData
 
             $state['schedules'][$id]['name'] = $details['name'];
 
-            // Perubahan jam tidak mengubah jadwal yang berlaku hari ini.
-            if ($existing['start'] !== $details['start'] || $existing['end'] !== $details['end']) {
+            // Perubahan waktu dan toleransi baru efektif mulai besok.
+            if (
+                $existing['start'] !== $details['start']
+                || $existing['end'] !== $details['end']
+                || $existing['grace_minutes'] !== $graceMinutes
+            ) {
                 $state['schedules'][$id]['pending_hours'] = [
                     'start' => $details['start'],
                     'end' => $details['end'],
+                    'grace_minutes' => $graceMinutes,
                     'effective_on' => $effectiveOn,
                 ];
             } else {

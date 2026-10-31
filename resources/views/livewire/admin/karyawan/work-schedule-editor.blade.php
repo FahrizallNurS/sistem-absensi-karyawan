@@ -41,29 +41,119 @@
             </section>
 
             <section aria-labelledby="hours-heading" class="mt-8 border-t border-slate-100 pt-8">
-                <h2 id="hours-heading" class="border-l-4 border-blue-600 pl-3 text-lg font-semibold text-slate-900">Pengaturan Waktu</h2>
-                <p class="mt-1 pl-4 text-sm text-slate-500">Tentukan jam masuk dan jam pulang pada hari kerja yang sama.</p>
-                <div class="mt-4 rounded-xl bg-blue-50 p-4">
+                <h2
+                    id="hours-heading"
+                    class="border-l-4 border-blue-600 pl-3 text-lg font-semibold text-slate-900"
+                >
+                    Pengaturan Waktu
+                </h2>
+
+                <p class="mt-1 pl-4 text-sm text-slate-500">
+                    Atur waktu kerja dan batas toleransi keterlambatan karyawan.
+                </p>
+
+                <div class="mt-4 rounded-xl bg-blue-50 p-4 sm:p-5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="flex items-center gap-2 text-sm font-semibold text-slate-800">
-                            <x-ui.icon name="calendar" class="h-4 w-4 text-blue-600" /> Masukkan Jam Kerja
+                            <x-ui.icon name="calendar" class="h-4 w-4 text-blue-600" />
+                            Masukkan Jam Kerja
                         </h3>
-                        <x-ui.badge tone="info">Hari Kerja Reguler</x-ui.badge>
+
+                        <x-ui.badge tone="info">
+                            Hari Kerja Reguler
+                        </x-ui.badge>
                     </div>
-                    <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                        <div>
-                            <label for="work-start" class="mb-2 block text-xs font-medium text-slate-600">Jam Masuk <span class="text-red-600">*</span></label>
-                            <input id="work-start" type="time" wire:model="form.start"
-                                   class="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-base font-semibold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
-                            @error('form.start') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+
+                    {{-- Tiga field dalam satu baris pada desktop --}}
+                    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)]">
+
+                        {{-- Jam Masuk --}}
+                        <div class="min-w-0">
+                            <label
+                                for="work-start"
+                                class="mb-2 block text-xs font-medium text-slate-700"
+                            >
+                                Jam Masuk <span class="text-red-600">*</span>
+                            </label>
+
+                            <input
+                                id="work-start"
+                                type="time"
+                                wire:model.live="form.start"
+                                class="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-base font-semibold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                            />
+
+                            @error('form.start')
+                                <p role="alert" class="mt-1 text-xs text-red-600">
+                                    {{ $message }}
+                                </p>
+                            @enderror
                         </div>
-                        <div>
-                            <label for="work-end" class="mb-2 block text-xs font-medium text-slate-600">Jam Pulang <span class="text-red-600">*</span></label>
-                            <input id="work-end" type="time" wire:model="form.end"
-                                   class="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-base font-semibold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100" />
-                            @error('form.end') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+
+                        {{-- Jam Pulang --}}
+                        <div class="min-w-0">
+                            <label
+                                for="work-end"
+                                class="mb-2 block text-xs font-medium text-slate-700"
+                            >
+                                Jam Pulang <span class="text-red-600">*</span>
+                            </label>
+
+                            <input
+                                id="work-end"
+                                type="time"
+                                wire:model="form.end"
+                                class="w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-base font-semibold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                            />
+
+                            @error('form.end')
+                                <p role="alert" class="mt-1 text-xs text-red-600">
+                                    {{ $message }}
+                                </p>
+                            @enderror
+                        </div>
+
+                        {{-- Toleransi Keterlambatan --}}
+                        <div class="min-w-0 sm:col-span-2 lg:col-span-1">
+                            <label
+                                for="work-grace-minutes"
+                                class="mb-2 block text-xs font-medium text-slate-700"
+                            >
+                                Toleransi Keterlambatan
+                                <span class="text-red-600">*</span>
+                            </label>
+
+                            <div @class([
+                                'flex min-h-[50px] w-full overflow-hidden rounded-lg border bg-white transition-colors focus-within:ring-2 focus-within:ring-blue-100',
+                                'border-red-400' => $errors->has('form.grace_minutes'),
+                                'border-slate-200 focus-within:border-blue-500' => ! $errors->has('form.grace_minutes'),
+                            ])>
+                                <input
+                                    id="work-grace-minutes"
+                                    type="number"
+                                    min="0"
+                                    max="{{ $maxGraceMinutes }}"
+                                    step="1"
+                                    inputmode="numeric"
+                                    wire:model.live.debounce.300ms="form.grace_minutes"
+                                    aria-describedby="grace-help grace-preview"
+                                    aria-invalid="{{ $errors->has('form.grace_minutes') ? 'true' : 'false' }}"
+                                    class="min-w-0 flex-1 bg-transparent px-4 py-3 text-base font-semibold text-slate-900 outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                />
+
+                                <span class="inline-flex shrink-0 items-center border-l border-slate-200 bg-slate-50 px-4 text-sm text-slate-600">
+                                    menit
+                                </span>
+                            </div>
+
+                            @error('form.grace_minutes')
+                                <p role="alert" class="mt-1 text-xs text-red-600">
+                                    {{ $message }}
+                                </p>
+                            @enderror
                         </div>
                     </div>
+
                 </div>
             </section>
 

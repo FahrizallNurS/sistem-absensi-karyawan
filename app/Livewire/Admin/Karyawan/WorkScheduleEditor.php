@@ -26,6 +26,7 @@ class WorkScheduleEditor extends Component
         'name' => '',
         'start' => '08:00',
         'end' => '17:00',
+        'grace_minutes' => 0,
     ];
 
     public array $selectedEmployeeIds = [];
@@ -46,6 +47,7 @@ class WorkScheduleEditor extends Component
             'name' => $record['name'],
             'start' => $record['pending_hours']['start'] ?? $record['start'],
             'end' => $record['pending_hours']['end'] ?? $record['end'],
+            'grace_minutes' => $record['pending_hours']['grace_minutes'] ?? $record['grace_minutes'],
         ];
         $this->selectedEmployeeIds = WorkScheduleData::members($schedule);
     }
@@ -90,6 +92,7 @@ class WorkScheduleEditor extends Component
             'form.name' => ['required', 'string', 'min:3', 'max:100'],
             'form.start' => ['required', 'date_format:H:i'],
             'form.end' => ['required', 'date_format:H:i'],
+            'form.grace_minutes' => ['required', 'integer', 'between:0,'.WorkScheduleData::MAX_GRACE_MINUTES],
             'selectedEmployeeIds' => $this->scheduleId === null
                 ? ['required', 'array', 'min:1']
                 : ['array'],
@@ -98,11 +101,13 @@ class WorkScheduleEditor extends Component
             'form.name' => 'nama jam kerja',
             'form.start' => 'jam masuk',
             'form.end' => 'jam pulang',
+            'form.grace_minutes' => 'toleransi keterlambatan',
             'selectedEmployeeIds' => 'karyawan',
         ]);
 
         $details = $data['form'];
         $details['name'] = trim($details['name']);
+        $details['grace_minutes'] = (int) $details['grace_minutes'];
 
         if ($details['end'] <= $details['start']) {
             $this->addError('form.end', 'Jam pulang harus setelah jam masuk.');
@@ -118,9 +123,31 @@ class WorkScheduleEditor extends Component
 
         session()->flash('schedule_notice', $this->scheduleId === null
             ? 'Jadwal kustom berhasil dibuat (simulasi). Penugasan berlaku mulai besok.'
-            : 'Perubahan jadwal berhasil disimpan (simulasi). Perubahan jam dan penugasan berlaku mulai besok.');
+            : 'Perubahan jadwal berhasil disimpan (simulasi). Perubahan waktu, toleransi, dan penugasan berlaku mulai besok.');
 
         $this->redirectRoute('admin.karyawan.work-schedules.index');
+    }
+
+    /** Batas tepat waktu untuk preview form, bukan kalkulasi presensi backend. */
+    private function arrivalDeadlineLabel(): ?string
+    {
+        $start = $this->form['start'] ?? '';
+        $minutes = filter_var($this->form['grace_minutes'] ?? null, FILTER_VALIDATE_INT);
+
+        if (
+            ! is_string($start)
+            || ! preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $start)
+            || $minutes === false
+            || $minutes < 0
+            || $minutes > WorkScheduleData::MAX_GRACE_MINUTES
+        ) {
+            return null;
+        }
+
+        $startAt = CarbonImmutable::today('Asia/Jakarta')->setTimeFromTimeString($start);
+        $deadline = $startAt->addMinutes($minutes);
+
+        return $deadline->format('H:i').($deadline->isSameDay($startAt) ? '' : ' (+1 hari)');
     }
 
     public function render(): View
@@ -144,6 +171,8 @@ class WorkScheduleEditor extends Component
 
         return view('livewire.admin.karyawan.work-schedule-editor', [
             'isEditing' => $this->scheduleId !== null,
+            'maxGraceMinutes' => WorkScheduleData::MAX_GRACE_MINUTES,
+            'arrivalDeadlineLabel' => $this->arrivalDeadlineLabel(),
             'employees' => $employees,
             'allPageSelected' => count($pageIds) > 0 && count(array_diff($pageIds, $selected)) === 0,
             'selectedCount' => count($selected),
