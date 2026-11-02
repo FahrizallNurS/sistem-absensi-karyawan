@@ -1,29 +1,4 @@
 document.addEventListener('alpine:init', () => {
-    window.Alpine.data('employeeRegistrationDraft', () => ({
-        ready: false,
-        startupError: false,
-        storageKey: 'presensi_pintar_employee_draft_v1',
-
-        async initializeDraft() {
-            this.ready = false;
-            this.startupError = false;
-
-            try {
-                const previousId = localStorage.getItem(this.storageKey);
-                const draftId = await this.$wire.resumeDraft(previousId);
-                localStorage.setItem(this.storageKey, draftId);
-                this.ready = true;
-            } catch (error) {
-                console.error('Gagal memulihkan draft pendaftaran', error);
-                this.startupError = true;
-            }
-        },
-
-        finishDraft() {
-            localStorage.removeItem(this.storageKey);
-        },
-    }));
-
     window.Alpine.data('employeeRegistrationPassword', () => ({
         visible: { password: false, passwordConfirmation: false },
         version: 0,

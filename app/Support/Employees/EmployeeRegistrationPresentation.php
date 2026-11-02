@@ -35,17 +35,18 @@ final class EmployeeRegistrationPresentation
 
         $biodata = [
             ['label' => 'Nama Lengkap', 'value' => $name],
-            ['label' => 'Jenis Kelamin', 'value' => $form['gender'] ?: '-'],
+            ['label' => 'Jenis Kelamin', 'value' => RegistrationSchema::GENDERS[$form['gender'] ?? ''] ?? '-'],
             ['label' => 'Nomor WhatsApp', 'value' => $form['phone'] ? '+62'.$form['phone'] : '-'],
             ['label' => 'Jabatan', 'value' => $form['position'] ?: '-'],
             ['label' => 'Alamat', 'value' => $form['address'] ?: '-'],
         ];
 
         $documentRows = [];
-        foreach (RegistrationSchema::DOCUMENTS as $key => $label) {
+        foreach (RegistrationSchema::DOCUMENTS as $key => $definition) {
             $documentRows[] = [
-                'label' => $label,
+                'label' => $definition['label'],
                 'filename' => (string) ($documents[$key]['name'] ?? 'Belum dipilih'),
+                'persisted' => $key === 'pasfoto' && isset($documents[$key]) && ! ($documents[$key]['simulated'] ?? true),
             ];
         }
 
@@ -54,7 +55,7 @@ final class EmployeeRegistrationPresentation
             'initial' => mb_strtoupper(mb_substr($name, 0, 1)),
             'position' => $form['position'] ?: '-',
             'email' => $email,
-            'fingerprintSlot' => $slot,
+            'fingerprintSlot' => $slot !== '' ? $slot : '-',
             'biodata' => $biodata,
             'documents' => $documentRows,
         ];

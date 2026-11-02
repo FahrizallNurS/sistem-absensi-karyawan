@@ -15,6 +15,25 @@
 >
     @switch($name)
 
+        @case('fingerprint')
+            <path d="M7 8a7 7 0 0 1 12 5v2" />
+            <path d="M5 12v1a17 17 0 0 1-1 6" />
+            <path d="M9 13a3 3 0 0 1 6 0v2c0 2-.2 4-.7 6" />
+            <path d="M12 13v2c0 2-.2 4-1.2 6" />
+            <path d="M17 18c0 1-.1 2-.3 3" />
+            <path d="M3 9a10 10 0 0 1 17-3" />
+            @break
+
+        @case('mail')
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="m3 7 9 6 9-6" />
+            @break
+
+        @case('lock')
+            <rect x="5" y="10" width="14" height="11" rx="2" />
+            <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+            @break
+
         @case('dashboard')
             <rect x="3" y="3" width="7" height="7" rx="1" />
             <rect x="14" y="3" width="7" height="7" rx="1" />
@@ -39,6 +58,13 @@
             <rect x="3" y="4" width="18" height="18" rx="2" />
             <path d="M16 2v4M8 2v4M3 10h18" />
             <path d="m9 16 2 2 4-4" />
+            @break
+
+        {{-- Ikon baru untuk badge Pengajuan --}}
+        @case('clipboard-check')
+            <rect x="4" y="4" width="16" height="18" rx="2" />
+            <rect x="8" y="2" width="8" height="4" rx="1" />
+            <path d="m9 14 2 2 4-4" />
             @break
 
         @case('calendar')
@@ -76,8 +102,15 @@
             <path d="m13 6 6 6-6 6" />
             @break
 
+        {{-- Ikon baru untuk tombol Masuk --}}
+        @case('log-in')
+            <path d="m10 17 5-5-5-5" />
+            <path d="M15 12H3" />
+            <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+            @break
+
         @case('user-plus')
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-2 4v2" />
             <circle cx="9" cy="7" r="4" />
             <path d="M20 8v6M17 11h6" />
             @break
@@ -99,7 +132,7 @@
         @case('chevron-left')
             <path d="m15 18-6-6 6-6" />
             @break
-        
+
         @case('plus')
             <path d="M12 5v14M5 12h14" />
             @break
@@ -125,21 +158,15 @@
             @break
 
         @case('square-pen')
-            <path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7" />
+            <path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-7" />
             <path d="m15 5 4 4M10 18l-4 1 1-4L17 5a2.8 2.8 0 0 1 4 4Z" />
             @break
 
         @case('save')
-            <rect
-                x="4"
-                y="3"
-                width="16"
-                height="18"
-                rx="2"
-            />
+            <rect x="4" y="3" width="16" height="18" rx="2" />
             <path d="M8 3v6h8V3M8 21v-8h8v8" />
             @break
-            
+
         @case('check')
             <path d="m5 12 4 4L19 6" />
             @break
@@ -149,7 +176,7 @@
             <path d="m11 18-6-6 6-6" />
             @break
 
-                @case('eye')
+        @case('eye')
             <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
             <circle cx="12" cy="12" r="3" />
             @break

@@ -1,4 +1,3 @@
-
 @props([
     'employee',
     'editing' => false,
@@ -42,10 +41,7 @@
         focus:border-blue-500 focus:ring-2 focus:ring-blue-100';
 @endphp
 
-<div
-    x-data="{ resetConfirmed: false }"
-    class="mb-6 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-5"
->
+<div class="mb-6 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-5">
     {{-- Biodata Karyawan --}}
     <section
         aria-labelledby="biodata-title"
@@ -229,16 +225,13 @@
 
         </dl>
 
-        {{-- Reset Password --}}
+        {{-- Reset Password Button --}}
         <div class="mt-auto pt-8">
 
             <x-ui.button
                 variant="outline"
                 :disabled="! $isActive || $editing"
-                x-on:click="
-                    resetConfirmed = false;
-                    $refs.resetPasswordDialog.showModal();
-                "
+                x-on:click="$refs.resetPasswordDialog.showModal()"
                 class="w-full"
                 title="{{ ! $isActive
                     ? 'Akun nonaktif tidak dapat direset'
@@ -267,20 +260,6 @@
 
                 Reset Password
             </x-ui.button>
-
-            {{-- Feedback simulasi --}}
-            <p
-                x-show="resetConfirmed"
-                x-cloak
-                role="status"
-                class="mt-3 rounded-lg border border-blue-200
-                       bg-blue-50 px-3 py-2 text-xs
-                       leading-5 text-blue-700"
-            >
-                Simulasi reset dikonfirmasi.
-                Password akun belum diubah karena
-                autentikasi belum diimplementasikan.
-            </p>
 
         </div>
     </section>

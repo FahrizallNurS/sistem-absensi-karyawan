@@ -9,14 +9,14 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['nama', 'email', 'password', 'no_hp', 'alamat'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * Get the attributes that should be cast.
@@ -28,11 +28,23 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
         ];
     }
 
-        public function karyawan(): HasOne
+    public function karyawan(): HasOne
     {
         return $this->hasOne(Karyawan::class, 'users_id');
+    }
+
+    public function canAccessAdminPanel(): bool
+    {
+        return $this->role === 'admin' && $this->is_active === true;
+    }
+
+    public function canAccessMobileApp(): bool
+    {
+        return $this->is_active === true
+            && in_array($this->role, ['admin', 'karyawan'], true);
     }
 }

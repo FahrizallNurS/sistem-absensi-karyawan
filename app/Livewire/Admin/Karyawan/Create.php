@@ -6,14 +6,14 @@ use App\Actions\Employees\FinalizeEmployeeRegistration;
 use App\Services\Employees\EmployeeRegistrationDraft;
 use App\Support\Employees\EmployeeRegistrationPresentation;
 use App\Support\Employees\EmployeeRegistrationRules;
-use App\Support\Employees\RegistrationAccountAvailability;
 use App\Support\Employees\RegistrationSchema;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Throwable;
 
 #[Layout('layouts::admin', [
@@ -21,11 +21,10 @@ use Throwable;
 ])]
 class Create extends Component
 {
-    #[Locked]
-    public string $draftId;
+    use WithFileUploads;
 
     #[Locked]
-    public bool $draftReady = false;
+    public string $draftId;
 
     #[Locked]
     public int $currentStep = RegistrationSchema::STEP_BIODATA;
@@ -36,7 +35,7 @@ class Create extends Component
     #[Locked]
     public array $documents = [];
 
-    public string $saveState = 'loading';
+    public string $saveState = 'saved';
 
     public array $form = [
         'name' => '',
@@ -51,40 +50,23 @@ class Create extends Component
     public string $password = '';
     public string $passwordConfirmation = '';
 
-    public function mount(): void
-    {
-        $this->draftId = (string) Str::uuid();
-    }
+    // Penampung file fisik sementara milik Livewire
+    public $profilePhoto = null;
+    public $ktpPhoto = null;
+    public $kkPhoto = null;
 
     /* ---------------------------------------------------------------
      | Pemulihan draft
      * ------------------------------------------------------------- */
 
-    public function resumeDraft(?string $previousId = null): string
+    public function mount(): void
     {
-        if ($this->registrationComplete) {
-            return $this->draftId;
-        }
+        $adminId = (int) Auth::id();
+        $draft = EmployeeRegistrationDraft::activeFor($adminId)
+            ?? EmployeeRegistrationDraft::start($adminId);
 
-        $drafts = $this->drafts();
-
-        if ($previousId && Str::isUuid($previousId)) {
-            $this->draftId = $previousId;
-        }
-
-        $draft = $drafts->find($this->draftId);
-
-        if ($draft === null) {
-            $drafts->save($this->draftId, $this->form);
-        } else {
-            $this->restoreFromDraft($draft);
-        }
-
-        $this->clearCredentials();
-        $this->draftReady = true;
-        $this->saveState = 'saved';
-
-        return $this->draftId;
+        $this->draftId = $draft->id();
+        $this->restoreFromDraft($draft->data());
     }
 
     private function restoreFromDraft(array $draft): void
@@ -93,14 +75,19 @@ class Create extends Component
             $draft['fields'] ?? [],
             array_flip(RegistrationSchema::BIODATA_FIELDS)
         ));
+        
         $this->documents = array_intersect_key(
             $draft['documents'] ?? [],
             array_flip(RegistrationSchema::documentKeys())
         );
+        
+        // File fisik hanya ada di upload sementara, belum dapat dipulihkan dari metadata draft
+        unset($this->documents['pasfoto'], $this->documents['ktp'], $this->documents['kk']);
+        
         $this->accountEmail = (string) ($draft['account']['email'] ?? '');
         $this->fingerprintSlot = (string) ($draft['account']['fingerprint_slot'] ?? '');
 
-        // Password tidak pernah berada di draft, jadi review harus dimulai ulang.
+        // Password tidak pernah berada di draft
         $step = max(
             RegistrationSchema::STEP_BIODATA,
             min(RegistrationSchema::totalSteps(), (int) ($draft['step'] ?? 1))
@@ -108,7 +95,7 @@ class Create extends Component
 
         if ($step === RegistrationSchema::STEP_REVIEW) {
             $step = RegistrationSchema::STEP_ACCOUNT;
-            $this->drafts()->setStep($this->draftId, $step);
+            $this->drafts()->setStep($step);
         }
 
         $this->currentStep = $step;
@@ -128,7 +115,7 @@ class Create extends Component
         }
 
         $this->resetValidation('form.'.$key);
-        $this->persistDraft(fn () => $this->drafts()->updateField($this->draftId, $key, $value));
+        $this->persistDraft(fn () => $this->drafts()->saveFields([$key => $value]));
     }
 
     public function continueToDocuments(): void
@@ -137,7 +124,7 @@ class Create extends Component
             $validated = $this->validateBiodata();
 
             $this->persistDraft(function () use ($validated): void {
-                $this->drafts()->save($this->draftId, $validated['form']);
+                $this->drafts()->saveFields($validated['form']);
                 $this->applyStep(RegistrationSchema::STEP_DOCUMENTS);
             });
         });
@@ -155,32 +142,58 @@ class Create extends Component
         );
     }
 
-    public function selectDocument(string $type, string $filename, int $size): void
+    public function updatedProfilePhoto(): void
     {
-        $this->onStep(RegistrationSchema::STEP_DOCUMENTS, function () use ($type, $filename, $size): void {
-            if (! in_array($type, RegistrationSchema::documentKeys(), true)) {
-                return;
-            }
+        $this->resetValidation('profilePhoto');
 
-            $filename = basename(str_replace('\\', '/', trim($filename)));
-            $error = EmployeeRegistrationRules::documentError($filename, $size);
-            $this->resetValidation('documents.'.$type);
+        if ($this->profilePhoto === null) {
+            unset($this->documents['pasfoto']);
+            return;
+        }
 
-            if ($error !== null) {
-                $this->addError('documents.'.$type, $error);
+        $this->validateProfilePhoto();
 
-                return;
-            }
+        $this->documents['pasfoto'] = [
+            'name' => $this->profilePhoto->getClientOriginalName(),
+            'size_bytes' => $this->profilePhoto->getSize(),
+            'simulated' => false,
+        ];
+    }
 
-            $this->persistDraft(function () use ($type, $filename, $size): void {
-                $this->drafts()->saveDocumentSelection($this->draftId, $type, $filename, $size);
-                $this->documents[$type] = [
-                    'name' => $filename,
-                    'size_bytes' => $size,
-                    'simulated' => true,
-                ];
-            });
-        });
+    public function updatedKtpPhoto(): void
+    {
+        $this->resetValidation('ktpPhoto');
+
+        if ($this->ktpPhoto === null) {
+            unset($this->documents['ktp']);
+            return;
+        }
+
+        $this->validate(['ktpPhoto' => EmployeeRegistrationRules::document('ktp')]);
+
+        $this->documents['ktp'] = [
+            'name' => $this->ktpPhoto->getClientOriginalName(),
+            'size_bytes' => $this->ktpPhoto->getSize(),
+            'simulated' => false,
+        ];
+    }
+
+    public function updatedKkPhoto(): void
+    {
+        $this->resetValidation('kkPhoto');
+
+        if ($this->kkPhoto === null) {
+            unset($this->documents['kk']);
+            return;
+        }
+
+        $this->validate(['kkPhoto' => EmployeeRegistrationRules::document('kk')]);
+
+        $this->documents['kk'] = [
+            'name' => $this->kkPhoto->getClientOriginalName(),
+            'size_bytes' => $this->kkPhoto->getSize(),
+            'simulated' => false,
+        ];
     }
 
     public function continueToAccount(): void
@@ -220,7 +233,7 @@ class Create extends Component
             $account = $this->validatedAccount();
 
             $this->persistDraft(function () use ($account): void {
-                $this->drafts()->saveAccountData($this->draftId, [
+                $this->drafts()->saveAccountData([
                     'email' => $account['accountEmail'],
                     'fingerprint_slot' => $account['fingerprintSlot'],
                 ]);
@@ -265,7 +278,6 @@ class Create extends Component
 
         if (! $this->validateDocuments()) {
             $this->changeStep(RegistrationSchema::STEP_DOCUMENTS, clearErrors: false);
-
             return;
         }
 
@@ -275,26 +287,33 @@ class Create extends Component
         );
 
         try {
-            app(FinalizeEmployeeRegistration::class)->handle($this->draftId, [
-                'biodata' => $biodata['form'],
-                'documents' => $this->documents,
-                'account' => $account,
-            ]);
+            app(FinalizeEmployeeRegistration::class)->handle(
+                $this->drafts(),
+                [
+                    'biodata' => $biodata['form'],
+                    'documents' => $this->documents,
+                    'account' => $account,
+                ],
+                $this->profilePhoto,
+                $this->ktpPhoto,
+                $this->kkPhoto
+            );
         } catch (ValidationException $exception) {
-            // Saat backend terhubung, konflik email/slot kembali ke form akun.
             $this->changeStep(RegistrationSchema::STEP_ACCOUNT, clearErrors: false);
-
             throw $exception;
         } catch (Throwable $exception) {
             $this->handleSaveError($exception);
-
             return;
         }
 
         $this->registrationComplete = true;
+        
+        $this->profilePhoto = null;
+        $this->ktpPhoto = null;
+        $this->kkPhoto = null;
+        
         $this->clearCredentials();
         $this->resetValidation();
-        $this->dispatch('employee-registration-finished');
     }
 
     /* ---------------------------------------------------------------
@@ -312,65 +331,49 @@ class Create extends Component
 
     private function validatedAccount(): array
     {
-        $account = $this->validate(
+        $this->accountEmail = mb_strtolower(trim($this->accountEmail));
+        $this->fingerprintSlot = trim($this->fingerprintSlot);
+
+        return $this->validate(
             EmployeeRegistrationRules::account(),
             EmployeeRegistrationRules::messages(),
             EmployeeRegistrationRules::attributes()
         );
-
-        $email = mb_strtolower(trim($account['accountEmail']));
-
-        if ($this->emailTaken($email)) {
-            throw ValidationException::withMessages([
-                'accountEmail' => 'Email sudah digunakan karyawan lain.',
-            ]);
-        }
-
-        $this->accountEmail = $email;
-        $this->fingerprintSlot = $account['fingerprintSlot'];
-        $account['accountEmail'] = $email;
-
-        return $account;
     }
 
-    /** Kegagalan sumber data tidak boleh menjadi 500; ubah menjadi galat form. */
-    private function emailTaken(string $email): bool
+    private function validateProfilePhoto(): void
     {
-        try {
-            return app(RegistrationAccountAvailability::class)->emailTaken($email);
-        } catch (Throwable $exception) {
-            report($exception);
-            $this->saveState = 'error';
-
-            throw ValidationException::withMessages([
-                'draft' => 'Pemeriksaan email gagal. Coba lagi tanpa menutup halaman.',
-            ]);
-        }
+        $this->validate(
+            ['profilePhoto' => EmployeeRegistrationRules::document('pasfoto')],
+            EmployeeRegistrationRules::messages(),
+            EmployeeRegistrationRules::attributes()
+        );
     }
 
     private function validateDocuments(): bool
     {
-        $this->resetValidation();
-        $valid = true;
-
-        foreach (RegistrationSchema::documentKeys() as $type) {
-            if (empty($this->documents[$type]) || ($this->documents[$type]['simulated'] ?? false) !== true) {
-                $this->addError('documents.'.$type, 'Dokumen ini wajib dipilih.');
-                $valid = false;
+        try {
+            if ($this->profilePhoto) {
+                $this->validateProfilePhoto();
             }
+            if ($this->ktpPhoto) {
+                $this->validate(['ktpPhoto' => EmployeeRegistrationRules::document('ktp')]);
+            }
+            if ($this->kkPhoto) {
+                $this->validate(['kkPhoto' => EmployeeRegistrationRules::document('kk')]);
+            }
+            return true;
+        } catch (ValidationException) {
+            return false;
         }
-
-        return $valid;
     }
 
-    /** Jalankan validator; bila gagal, kembalikan wizard ke langkah terkait. */
     private function validatingStep(int $step, callable $validator): array
     {
         try {
             return $validator();
         } catch (ValidationException $exception) {
             $this->changeStep($step, clearErrors: false);
-
             throw $exception;
         }
     }
@@ -383,13 +386,12 @@ class Create extends Component
     {
         $this->onStep(RegistrationSchema::STEP_ACCOUNT, function () use ($field, $property): void {
             $this->resetValidation($property);
-            $this->persistDraft(fn () => $this->drafts()->updateAccountField(
-                $this->draftId, $field, $this->{$property}
-            ));
+            $this->persistDraft(fn () => $this->drafts()->saveAccountData([
+                $field => $this->{$property},
+            ]));
         });
     }
 
-    /** Jalankan aksi hanya jika wizard sedang berada di langkah yang diizinkan. */
     private function onStep(int $step, callable $action): void
     {
         if ($this->isOnStep($step)) {
@@ -399,13 +401,12 @@ class Create extends Component
 
     private function isOnStep(int $step): bool
     {
-        return $this->draftReady && ! $this->registrationComplete && $this->currentStep === $step;
+        return ! $this->registrationComplete && $this->currentStep === $step;
     }
 
-    /** Simpan langkah ke draft dan perbarui state (tanpa pembungkus error). */
     private function applyStep(int $step, bool $clearErrors = true): void
     {
-        $this->drafts()->setStep($this->draftId, $step);
+        $this->drafts()->setStep($step);
         $this->currentStep = $step;
 
         if ($clearErrors) {
@@ -444,7 +445,7 @@ class Create extends Component
 
     private function drafts(): EmployeeRegistrationDraft
     {
-        return app(EmployeeRegistrationDraft::class);
+        return EmployeeRegistrationDraft::open((int) Auth::id(), $this->draftId);
     }
 
     public function render(): View
@@ -459,6 +460,11 @@ class Create extends Component
                 $this->form, $this->documents, $this->accountEmail, $this->fingerprintSlot
             ),
             'accountEmailValid' => filter_var($this->accountEmail, FILTER_VALIDATE_EMAIL) !== false,
+            
+            // Variabel file dokumen diteruskan agar tersedia untuk preview di form step-documents.blade.php
+            'profilePhoto' => $this->profilePhoto,
+            'ktpPhoto' => $this->ktpPhoto,
+            'kkPhoto' => $this->kkPhoto,
         ]);
     }
 }

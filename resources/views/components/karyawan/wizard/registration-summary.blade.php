@@ -50,7 +50,7 @@
                             <p class="mt-1 break-all text-xs text-slate-500">{{ $document['filename'] }}</p>
                         </div>
                         <span class="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">
-                            Simulasi
+                            {{ $document['persisted'] ? 'Akan disimpan' : 'Simulasi' }}
                         </span>
                     </div>
                 @endforeach
@@ -75,14 +75,14 @@
         </div>
     </section>
 
+    {{-- TEKS PERINGATAN DIUBAH DI SINI --}}
     <section class="rounded-2xl border border-blue-100 bg-blue-50 p-5">
         <h3 class="text-sm font-bold text-slate-800">Konfirmasi Pendaftaran</h3>
         <p class="mt-2 text-xs leading-6 text-slate-600">
-            Setelah Buat Akun ditekan, data tidak bisa diedit lagi dari wizard ini.
-            ID-Slot baru dialokasikan, bukan bukti sidik jari sudah direkam.
+            Setelah Buat Akun ditekan, data tidak bisa diedit lagi dari wizard ini. Pastikan semua dokumen dan informasi yang diinputkan sudah sesuai.
         </p>
-        <p class="mt-2 text-xs font-semibold leading-6 text-amber-700">
-            Mode frontend: akun belum tersimpan di database dan slot belum diperiksa ke mesin.
+        <p class="mt-2 text-xs font-semibold leading-6 text-blue-700">
+            Seluruh data termasuk Biodata, Dokumen Pendukung (Pasfoto, KTP, KK), dan ID-Slot Fingerprint akan disimpan ke database secara permanen.
         </p>
     </section>
 

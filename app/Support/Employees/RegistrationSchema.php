@@ -2,9 +2,11 @@
 
 namespace App\Support\Employees;
 
+use InvalidArgumentException;
+
 /**
- * Satu sumber kebenaran untuk struktur wizard pendaftaran karyawan:
- * langkah, field draft, jenis dokumen, dan batas upload.
+ * Satu sumber kebenaran untuk definisi wizard pendaftaran karyawan:
+ * langkah, field, jenis dokumen, dan batas nilai yang mengikuti database.
  */
 final class RegistrationSchema
 {
@@ -23,22 +25,52 @@ final class RegistrationSchema
         self::STEP_REVIEW => ['title' => 'Review', 'subtitle' => 'Konfirmasi'],
     ];
 
+    /** Field biodata yang disimpan di draft. */
     public const BIODATA_FIELDS = ['name', 'gender', 'phone', 'position', 'address'];
 
+    /** Field akun yang disimpan di draft. Password tidak pernah termasuk. */
     public const ACCOUNT_FIELDS = ['email', 'fingerprint_slot'];
 
-    /** Kunci dokumen => label tampilan. */
-    public const DOCUMENTS = [
-        'pasfoto' => 'Pasfoto Karyawan',
-        'ktp' => 'Foto KTP',
-        'kk' => 'Kartu Keluarga (KK)',
+    /** Kode di database (karyawan.jk_karyawan) => label tampilan. */
+    public const GENDERS = [
+        'L' => 'Laki-laki',
+        'P' => 'Perempuan',
     ];
 
-    public const DOCUMENT_EXTENSIONS = ['jpg', 'jpeg', 'png'];
+    /** Batas panjang field, mengikuti kolom database. */
+    public const MAX_LENGTH = [
+        'name' => 100,      // users.nama
+        'email' => 100,     // users.email
+        'position' => 50,   // karyawan.jabatan
+        'address' => 255,   // users.alamat
+    ];
 
-    public const MAX_DOCUMENT_BYTES = 2 * 1024 * 1024;
+    /** Rentang ID-Slot sesuai kapasitas template pada perangkat fingerprint. */
+    public const SLOT_MIN = 1;
 
-    public const DRAFT_VERSION = 4;
+    public const SLOT_MAX = 127;
+
+    /**
+     * Definisi dokumen. Ukuran dalam KB agar langsung dapat dipakai
+     * oleh aturan validasi "max" Laravel.
+     */
+    public const DOCUMENTS = [
+        'pasfoto' => [
+            'label' => 'Pasfoto Karyawan',
+            'extensions' => ['jpg', 'jpeg', 'png'],
+            'max_kb' => 2048,
+        ],
+        'ktp' => [
+            'label' => 'Kartu Tanda Penduduk (KTP)',
+            'extensions' => ['jpg', 'jpeg', 'png', 'pdf'],
+            'max_kb' => 5120,
+        ],
+        'kk' => [
+            'label' => 'Kartu Keluarga (KK)',
+            'extensions' => ['jpg', 'jpeg', 'png', 'pdf'],
+            'max_kb' => 5120,
+        ],
+    ];
 
     public static function totalSteps(): int
     {
@@ -49,5 +81,12 @@ final class RegistrationSchema
     public static function documentKeys(): array
     {
         return array_keys(self::DOCUMENTS);
+    }
+
+    /** @return array{label: string, extensions: list<string>, max_kb: int} */
+    public static function document(string $type): array
+    {
+        return self::DOCUMENTS[$type]
+            ?? throw new InvalidArgumentException('Jenis dokumen tidak valid.');
     }
 }
