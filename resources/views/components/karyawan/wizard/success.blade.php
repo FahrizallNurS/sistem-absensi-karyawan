@@ -22,12 +22,12 @@
     </div>
 
     <span class="mt-1 inline-flex items-center rounded-full bg-green-50 px-4 py-1.5 text-xs font-semibold text-green-700">
-        Simulasi Selesai
+        Akun Tersimpan
     </span>
     <h2 id="registration-success-title" class="mt-4 text-2xl font-bold text-slate-900">Pendaftaran Berhasil!</h2>
     <p class="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-600">
         Alur pendaftaran <span class="font-semibold text-slate-800">{{ $summary['name'] }}</span>
-        berhasil diselesaikan pada simulasi frontend.
+        berhasil dibuat dan tersimpan di database.
     </p>
 
     <div class="mx-auto mt-7 max-w-xl text-left">
@@ -37,8 +37,8 @@
 
     <div class="mx-auto mt-5 max-w-xl rounded-xl border border-amber-200 bg-amber-50 p-4 text-left">
         <p class="text-xs leading-6 text-amber-900">
-            <strong>Mode frontend:</strong> akun belum tersimpan di database dan sidik jari belum direkam.
-            Karyawan nantinya menggunakan ID-Slot yang dialokasikan saat enrollment di mesin fingerprint.
+            <strong>Catatan:</strong> Jenis kelamin, jabatan, KTP/KK, serta ID-Slot fingerprint belum tersimpan pada MVP ini.
+            Pasfoto hanya tersimpan jika dipilih. Enrollment fingerprint belum dilakukan.
         </p>
     </div>
 

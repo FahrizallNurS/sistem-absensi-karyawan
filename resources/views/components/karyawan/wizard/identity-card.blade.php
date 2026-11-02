@@ -11,6 +11,6 @@
     </div>
     <div class="rounded-xl bg-white px-4 py-2 text-center">
         <p class="text-[11px] text-slate-500">ID-Slot</p>
-        <p class="text-lg font-bold text-blue-700">#{{ $summary['fingerprintSlot'] }}</p>
+        <p class="text-lg font-bold text-blue-700">{{ $summary['fingerprintSlot'] }}</p>
     </div>
 </div>

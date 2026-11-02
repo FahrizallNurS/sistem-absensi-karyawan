@@ -109,8 +109,8 @@
                 </h1>
 
                 <p class="mt-2 text-sm text-slate-500">
-                    Lengkapi informasi dan daftarkan
-                    sidik jari untuk membuat akun karyawan.
+                    Lengkapi informasi untuk membuat akun karyawan.
+                    Field yang belum didukung database bersifat opsional.
                 </p>
             </div>
 
@@ -197,6 +197,7 @@
                         <x-karyawan.wizard.step-documents
                             :documents="$documents"
                             :selected-count="$selectedCount"
+                            :profile-photo="$profilePhoto"
                         />
                     </div>
 

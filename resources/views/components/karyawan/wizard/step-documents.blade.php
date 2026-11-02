@@ -1,6 +1,7 @@
 @props([
     'documents' => [],
     'selectedCount' => 0,
+    'profilePhoto' => null,
 ])
 
 @php
@@ -51,16 +52,15 @@
                 </h2>
 
                 <span
-                    class="rounded-md bg-red-50 px-2 py-1
-                           text-[11px] font-medium text-red-600"
+                    class="rounded-md bg-blue-50 px-2 py-1
+                           text-[11px] font-medium text-blue-600"
                 >
-                    Wajib Diisi
+                    Opsional
                 </span>
             </div>
 
             <p class="mt-2 text-sm text-slate-500">
-                Siapkan tiga dokumen sebagai simulasi
-                pendaftaran karyawan.
+                Pasfoto dapat disimpan. KTP dan KK tetap tampil sebagai simulasi opsional.
             </p>
         </div>
 
@@ -74,9 +74,8 @@
 
     {{-- Keterangan simulasi --}}
     <p class="mb-5 text-xs leading-5 text-amber-700">
-        Mode frontend: hanya nama dan ukuran file yang disimpan.
-        Isi file belum diunggah. Gunakan file dummy, bukan
-        dokumen pribadi asli.
+        Pasfoto disimpan secara privat saat akun berhasil dibuat. KTP dan KK hanya
+        mencatat nama file sementara dalam draft. Jangan pilih dokumen pribadi asli.
     </p>
 
     {{-- Daftar dokumen --}}
@@ -131,7 +130,7 @@
                         <div class="min-w-0 flex-1">
                             <p class="text-sm font-semibold text-slate-900">
                                 {{ $document['label'] }}
-                                <span class="text-red-600">*</span>
+                                <span class="text-xs font-normal text-slate-500">(opsional)</span>
                             </p>
 
                             @if ($hasSelection)
@@ -149,7 +148,7 @@
                                            text-green-700"
                                 >
                                     <span aria-hidden="true">●</span>
-                                    Disiapkan (Simulasi)
+                                    {{ $key === 'pasfoto' ? 'Siap disimpan' : 'Dipilih (simulasi)' }}
                                 </p>
                             @else
                                 <p class="mt-1 text-xs text-slate-500">
@@ -164,26 +163,24 @@
                         </div>
                     </div>
 
-                    {{-- Input tidak mengunggah file --}}
+                    {{-- Pasfoto: upload nyata. KTP/KK: hanya metadata simulasi. --}}
                     <input
                         type="file"
                         x-ref="file_{{ $key }}"
                         accept=".jpg,.jpeg,.png,image/jpeg,image/png"
                         class="hidden"
                         aria-label="Pilih {{ $document['label'] }}"
-                        x-on:change="
-                            const file = $event.target.files?.[0];
-
-                            if (file) {
-                                $wire.selectDocument(
-                                    '{{ $key }}',
-                                    file.name,
-                                    file.size
-                                );
-                            }
-
-                            $event.target.value = '';
-                        "
+                        @if ($key === 'pasfoto')
+                            wire:model="profilePhoto"
+                        @else
+                            x-on:change="
+                                const file = $event.target.files?.[0];
+                                if (file) {
+                                    $wire.selectDocument('{{ $key }}', file.name, file.size);
+                                }
+                                $event.target.value = '';
+                            "
+                        @endif
                     />
 
                     {{-- Tombol Aksi --}}
@@ -224,6 +221,11 @@
                         {{ $message }}
                     </p>
                 @enderror
+                @if ($key === 'pasfoto')
+                    @error('profilePhoto')
+                        <p class="mt-3 text-xs font-medium text-red-600">{{ $message }}</p>
+                    @enderror
+                @endif
             </div>
         @endforeach
     </div>
@@ -248,7 +250,7 @@
             variant="primary"
             wire:click="continueToAccount"
             wire:loading.attr="disabled"
-            wire:target="continueToAccount"
+            wire:target="continueToAccount,profilePhoto"
         >
             Lanjut
 
@@ -297,16 +299,17 @@
                     class="h-10 w-10 text-blue-600"
                 />
 
-                <p class="mt-4 text-sm font-semibold text-slate-800">
-                    Preview Simulasi
-                </p>
-
-                <p class="mt-2 max-w-xs text-xs leading-5 text-slate-600">
-                    Nama file sudah tercatat dalam draft.
-                    Berkas aslinya belum diunggah ke server.
-                    Preview file asli akan tersedia saat
-                    mekanisme upload backend dibuat.
-                </p>
+                @if ($profilePhoto && ! $errors->has('profilePhoto'))
+                    <img x-show="preview === 'pasfoto'" src="{{ $profilePhoto->temporaryUrl() }}"
+                        alt="Pratinjau pasfoto" class="max-h-64 rounded-lg object-contain" />
+                @endif
+                <div x-show="preview !== 'pasfoto'" class="mt-4 text-center">
+                    <p class="text-sm font-semibold text-slate-800">Preview Simulasi</p>
+                    <p class="mt-2 max-w-xs text-xs leading-5 text-slate-600">
+                        Hanya nama file KTP/KK yang tercatat sementara pada draft.
+                        Berkas asli tidak disimpan di server.
+                    </p>
+                </div>
             </div>
         </div>
 

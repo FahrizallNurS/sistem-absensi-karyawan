@@ -27,7 +27,7 @@
                         <rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" />
                     </svg>
                     <input id="account-email" type="email" wire:model.live.debounce.500ms="accountEmail"
-                        autocomplete="off" maxlength="255" placeholder="nama@example.com" required
+                        autocomplete="off" maxlength="100" placeholder="nama@example.com" required
                         class="w-full rounded-xl border border-transparent bg-[#EEF3FF] py-3 pl-11 pr-12 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100" />
                     @if ($emailValid && ! $errors->has('accountEmail'))
                         <x-ui.icon name="check" class="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-green-600" />
@@ -41,7 +41,7 @@
 
             <div>
                 <label for="account-fingerprint-slot" class="mb-2 block text-sm font-semibold text-slate-800">
-                    ID-Slot Fingerprint <span class="text-red-500">*</span>
+                    ID-Slot Fingerprint <span class="text-xs font-normal text-slate-400">(opsional)</span>
                 </label>
                 <div class="relative">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -50,15 +50,14 @@
                     </svg>
                     <input id="account-fingerprint-slot" type="text" inputmode="numeric" pattern="[1-9][0-9]*"
                         wire:model.live.debounce.500ms="fingerprintSlot" autocomplete="off" maxlength="10"
-                        placeholder="Contoh: 12" required
+                        placeholder="Contoh: 12"
                         class="w-full rounded-xl border border-transparent bg-[#EEF3FF] py-3 pl-11 pr-12 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100" />
                 </div>
                 @error('fingerprintSlot')
                     <p class="mt-2 text-xs text-red-600">{{ $message }}</p>
                 @enderror
                 <p class="mt-2 text-xs leading-5 text-slate-500">
-                    Alokasikan slot untuk karyawan. Karyawan menggunakan nomor ini saat enrollment langsung di mesin.
-                    Pengecekan slot kosong/unik menunggu integrasi backend dan ESP32.
+                    ID-Slot belum tersimpan di database pada tahap MVP. Biarkan kosong jika belum ada.
                 </p>
             </div>
 
@@ -72,7 +71,7 @@
         </div>
 
         <p class="mt-6 text-xs leading-5 text-slate-500">
-            Email dan ID-Slot tersimpan di draft. Password tidak disimpan ke file draft dan
+            Email dan ID-Slot tersimpan sementara di draft; hanya email yang tersimpan ke akun MySQL. Password tidak disimpan ke file draft dan
             perlu diisi ulang setelah halaman dimuat ulang.
         </p>
 

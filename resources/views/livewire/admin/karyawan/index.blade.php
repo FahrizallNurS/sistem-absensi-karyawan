@@ -178,15 +178,8 @@
                             <x-ui.button
                                 variant="soft"
                                 size="sm"
-                                :href="route(
-                                    'admin.karyawan.show',
-                                    [
-                                        'employee' => $employee['id'],
-                                        'search' => $search,
-                                        'status' => $status,
-                                        'page' => $employees->currentPage(),
-                                    ]
-                                )"
+                                :disabled="true"
+                                title="Detail karyawan belum terhubung ke database"
                             >
                                 Lihat
                             </x-ui.button>

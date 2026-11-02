@@ -40,11 +40,11 @@ class AdminUserSeeder extends Seeder
             'email' => $email,
         ]);
 
-        $admin->name = 'Administrator';
+        $admin->nama = 'Administrator';
         $admin->email = $email;
         $admin->password = $password;
         $admin->role = 'admin';
-        $admin->status = 'aktif';
+        $admin->is_active = true;
 
         $admin->save();
 

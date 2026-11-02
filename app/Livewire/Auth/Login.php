@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Auth;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -25,10 +26,7 @@ class Login extends Component
     {
         $user = Auth::user();
 
-        if (
-            $user?->role === 'admin'
-            && $user->status === 'aktif'
-        ) {
+        if ($user?->canAccessAdminPanel()) {
             $this->redirectRoute('admin.dashboard');
         }
     }
@@ -36,7 +34,7 @@ class Login extends Component
     public function login(): void
     {
         $data = $this->validate([
-            'email' => ['required', 'string', 'email', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:100'],
             'password' => ['required', 'string'],
             'remember' => ['boolean'],
         ], [
@@ -62,13 +60,12 @@ class Login extends Component
             ]);
         }
 
-        // Role dan status diperiksa langsung oleh database.
-        if (! Auth::attempt([
-            'email' => $email,
-            'password' => $data['password'],
-            'role' => 'admin',
-            'status' => 'aktif',
-        ], $this->remember)) {
+        // Aturan akses Admin menggunakan satu method di User.
+        if (! Auth::attemptWhen(
+            ['email' => $email, 'password' => $data['password']],
+            fn (User $user): bool => $user->canAccessAdminPanel(),
+            $this->remember,
+        )) {
             RateLimiter::hit($key, 60);
 
             $this->password = '';

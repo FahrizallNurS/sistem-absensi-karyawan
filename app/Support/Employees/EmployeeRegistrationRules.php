@@ -9,20 +9,20 @@ final class EmployeeRegistrationRules
     public static function biodata(): array
     {
         return [
-            'form.name' => ['required', 'string', 'min:2', 'max:150'],
-            'form.gender' => ['required', 'in:Laki-laki,Perempuan'],
-            'form.phone' => ['required', 'regex:/^8[0-9]{8,12}$/'],
-            'form.position' => ['required', 'string', 'max:150'],
-            'form.address' => ['required', 'string', 'min:5', 'max:500'],
+            'form.name' => ['required', 'string', 'min:2', 'max:100'],
+            'form.gender' => ['nullable', 'in:Laki-laki,Perempuan'],
+            'form.phone' => ['nullable', 'regex:/^8[0-9]{8,12}$/'],
+            'form.position' => ['nullable', 'string', 'max:150'],
+            'form.address' => ['nullable', 'string', 'max:255'],
         ];
     }
 
     public static function account(): array
     {
         return [
-            'accountEmail' => ['required', 'email:rfc', 'max:255'],
+            'accountEmail' => ['required', 'email:rfc', 'max:100'],
             // Batas kapasitas fisik sensor harus diverifikasi di backend/perangkat.
-            'fingerprintSlot' => ['required', 'regex:/^[1-9][0-9]{0,9}$/'],
+            'fingerprintSlot' => ['nullable', 'regex:/^[1-9][0-9]{0,9}$/'],
             'password' => ['required', 'string', Password::min(8)->letters()->numbers()],
             'passwordConfirmation' => ['required', 'same:password'],
         ];

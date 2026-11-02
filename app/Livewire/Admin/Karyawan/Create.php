@@ -14,6 +14,7 @@ use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Throwable;
 
 #[Layout('layouts::admin', [
@@ -21,6 +22,7 @@ use Throwable;
 ])]
 class Create extends Component
 {
+    use WithFileUploads;
     #[Locked]
     public string $draftId;
 
@@ -50,6 +52,9 @@ class Create extends Component
     public string $fingerprintSlot = '';
     public string $password = '';
     public string $passwordConfirmation = '';
+
+    // File sementara Livewire, tidak disimpan sebagai metadata draft.
+    public $profilePhoto = null;
 
     public function mount(): void
     {
@@ -97,6 +102,8 @@ class Create extends Component
             $draft['documents'] ?? [],
             array_flip(RegistrationSchema::documentKeys())
         );
+        // Pilihan pasfoto lama hanya simulasi; file aslinya tidak dapat dipulihkan.
+        unset($this->documents['pasfoto']);
         $this->accountEmail = (string) ($draft['account']['email'] ?? '');
         $this->fingerprintSlot = (string) ($draft['account']['fingerprint_slot'] ?? '');
 
@@ -155,10 +162,30 @@ class Create extends Component
         );
     }
 
+    public function updatedProfilePhoto(): void
+    {
+        $this->resetValidation('profilePhoto');
+
+        if ($this->profilePhoto === null) {
+            unset($this->documents['pasfoto']);
+            return;
+        }
+
+        $this->validate([
+            'profilePhoto' => ['image', 'mimes:jpg,jpeg,png', 'max:2048'],
+        ]);
+
+        $this->documents['pasfoto'] = [
+            'name' => $this->profilePhoto->getClientOriginalName(),
+            'size_bytes' => $this->profilePhoto->getSize(),
+            'simulated' => false,
+        ];
+    }
+
     public function selectDocument(string $type, string $filename, int $size): void
     {
         $this->onStep(RegistrationSchema::STEP_DOCUMENTS, function () use ($type, $filename, $size): void {
-            if (! in_array($type, RegistrationSchema::documentKeys(), true)) {
+            if ($type === 'pasfoto' || ! in_array($type, RegistrationSchema::documentKeys(), true)) {
                 return;
             }
 
@@ -279,7 +306,7 @@ class Create extends Component
                 'biodata' => $biodata['form'],
                 'documents' => $this->documents,
                 'account' => $account,
-            ]);
+            ], $this->profilePhoto);
         } catch (ValidationException $exception) {
             // Saat backend terhubung, konflik email/slot kembali ke form akun.
             $this->changeStep(RegistrationSchema::STEP_ACCOUNT, clearErrors: false);
@@ -292,6 +319,7 @@ class Create extends Component
         }
 
         $this->registrationComplete = true;
+        $this->profilePhoto = null;
         $this->clearCredentials();
         $this->resetValidation();
         $this->dispatch('employee-registration-finished');
@@ -327,7 +355,7 @@ class Create extends Component
         }
 
         $this->accountEmail = $email;
-        $this->fingerprintSlot = $account['fingerprintSlot'];
+        $this->fingerprintSlot = (string) ($account['fingerprintSlot'] ?? '');
         $account['accountEmail'] = $email;
 
         return $account;
@@ -350,17 +378,15 @@ class Create extends Component
 
     private function validateDocuments(): bool
     {
-        $this->resetValidation();
-        $valid = true;
-
-        foreach (RegistrationSchema::documentKeys() as $type) {
-            if (empty($this->documents[$type]) || ($this->documents[$type]['simulated'] ?? false) !== true) {
-                $this->addError('documents.'.$type, 'Dokumen ini wajib dipilih.');
-                $valid = false;
-            }
+        // Dokumen opsional. Pasfoto nyata tetap divalidasi saat dipilih.
+        try {
+            $this->validate([
+                'profilePhoto' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
+            ]);
+            return true;
+        } catch (ValidationException) {
+            return false;
         }
-
-        return $valid;
     }
 
     /** Jalankan validator; bila gagal, kembalikan wizard ke langkah terkait. */

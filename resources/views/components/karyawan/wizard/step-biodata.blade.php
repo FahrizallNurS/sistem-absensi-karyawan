@@ -31,7 +31,7 @@
             </h2>
 
             <p class="mt-1 text-sm text-slate-500">
-                Masukkan informasi pribadi dan jabatan karyawan.
+                Masukkan biodata karyawan. Jabatan dan jenis kelamin belum tersimpan pada MVP ini.
             </p>
         </div>
 
@@ -59,7 +59,7 @@
                 wire:model.live.debounce.400ms="form.name"
                 placeholder="Masukkan nama lengkap"
                 autocomplete="off"
-                maxlength="150"
+                maxlength="100"
                 required
                 class="{{ $inputClass }}"
             />
@@ -74,13 +74,12 @@
         {{-- Jenis Kelamin --}}
         <div>
             <label for="registration-gender" class="{{ $labelClass }}">
-                Jenis Kelamin <span class="text-red-500">*</span>
+                Jenis Kelamin <span class="text-xs font-normal text-slate-400">(opsional)</span>
             </label>
 
             <select
                 id="registration-gender"
                 wire:model.change.live="form.gender"
-                required
                 class="{{ $inputClass }}"
             >
                 <option value="">Pilih jenis kelamin</option>
@@ -98,7 +97,7 @@
         {{-- Nomor WhatsApp --}}
         <div>
             <label for="registration-phone" class="{{ $labelClass }}">
-                Nomor HP (WhatsApp) <span class="text-red-500">*</span>
+                Nomor HP (WhatsApp) <span class="text-xs font-normal text-slate-400">(opsional)</span>
             </label>
 
             <div class="flex overflow-hidden rounded-xl bg-[#F5F7FC]">
@@ -119,7 +118,6 @@
                     placeholder="81234567890"
                     autocomplete="off"
                     maxlength="13"
-                    required
                     class="min-w-0 flex-1 border border-transparent
                            bg-transparent px-4 py-3 text-sm text-slate-800
                            outline-none transition-all
@@ -141,7 +139,7 @@
         {{-- Jabatan: Input Bebas --}}
         <div>
             <label for="registration-position" class="{{ $labelClass }}">
-                Jabatan <span class="text-red-500">*</span>
+                Jabatan <span class="text-xs font-normal text-slate-400">(opsional)</span>
             </label>
 
             <input
@@ -151,7 +149,6 @@
                 placeholder="Masukkan jabatan karyawan"
                 autocomplete="off"
                 maxlength="150"
-                required
                 class="{{ $inputClass }}"
             />
 
@@ -165,16 +162,15 @@
         {{-- Alamat Lengkap --}}
         <div>
             <label for="registration-address" class="{{ $labelClass }}">
-                Alamat Lengkap <span class="text-red-500">*</span>
+                Alamat Lengkap <span class="text-xs font-normal text-slate-400">(opsional)</span>
             </label>
 
             <textarea
                 id="registration-address"
                 wire:model.live.debounce.400ms="form.address"
                 rows="3"
-                maxlength="500"
+                maxlength="255"
                 placeholder="Masukkan alamat lengkap"
-                required
                 class="{{ $inputClass }} resize-y"
             ></textarea>
 

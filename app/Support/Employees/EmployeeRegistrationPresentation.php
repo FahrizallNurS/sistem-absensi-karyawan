@@ -46,6 +46,7 @@ final class EmployeeRegistrationPresentation
             $documentRows[] = [
                 'label' => $label,
                 'filename' => (string) ($documents[$key]['name'] ?? 'Belum dipilih'),
+                'persisted' => $key === 'pasfoto' && isset($documents[$key]) && ! ($documents[$key]['simulated'] ?? true),
             ];
         }
 
@@ -54,7 +55,7 @@ final class EmployeeRegistrationPresentation
             'initial' => mb_strtoupper(mb_substr($name, 0, 1)),
             'position' => $form['position'] ?: '-',
             'email' => $email,
-            'fingerprintSlot' => $slot,
+            'fingerprintSlot' => $slot !== '' ? $slot : '-',
             'biodata' => $biodata,
             'documents' => $documentRows,
         ];

@@ -2,13 +2,12 @@
 
 namespace App\Support\Employees;
 
-use App\Mock\EmployeeData;
+use App\Models\User;
 
-/** Pengganti sumber pemeriksaan email ketika database sudah tersedia. */
 final class RegistrationAccountAvailability
 {
     public function emailTaken(string $email): bool
     {
-        return EmployeeData::emailExists($email);
+        return User::query()->where('email', $email)->exists();
     }
 }

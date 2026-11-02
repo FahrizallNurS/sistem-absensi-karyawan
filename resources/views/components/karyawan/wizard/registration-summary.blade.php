@@ -50,7 +50,7 @@
                             <p class="mt-1 break-all text-xs text-slate-500">{{ $document['filename'] }}</p>
                         </div>
                         <span class="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700">
-                            Simulasi
+                            {{ $document['persisted'] ? 'Akan disimpan' : 'Simulasi' }}
                         </span>
                     </div>
                 @endforeach
@@ -79,10 +79,11 @@
         <h3 class="text-sm font-bold text-slate-800">Konfirmasi Pendaftaran</h3>
         <p class="mt-2 text-xs leading-6 text-slate-600">
             Setelah Buat Akun ditekan, data tidak bisa diedit lagi dari wizard ini.
-            ID-Slot baru dialokasikan, bukan bukti sidik jari sudah direkam.
+            ID-Slot dan dokumen simulasi belum tersimpan permanen pada MVP ini.
         </p>
         <p class="mt-2 text-xs font-semibold leading-6 text-amber-700">
-            Mode frontend: akun belum tersimpan di database dan slot belum diperiksa ke mesin.
+            Nama, email, password, nomor HP, alamat, dan pasfoto (jika dipilih) akan disimpan ke MySQL/storage.
+            Jenis kelamin, jabatan, KTP/KK, dan ID-Slot belum disimpan.
         </p>
     </section>
 

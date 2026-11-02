@@ -21,7 +21,7 @@ class EnsureActiveAdmin
         }
 
         // Akun nonaktif tidak boleh mempertahankan session.
-        if ($user->status !== 'aktif') {
+        if (! $user->is_active) {
             Auth::logout();
 
             $request->session()->invalidate();
@@ -31,7 +31,7 @@ class EnsureActiveAdmin
         }
 
         // Hanya Admin yang boleh mengakses panel ini.
-        abort_unless($user->role === 'admin', 403);
+        abort_unless($user->canAccessAdminPanel(), 403);
 
         return $next($request);
     }

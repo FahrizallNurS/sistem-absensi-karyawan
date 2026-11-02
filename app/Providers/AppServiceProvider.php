@@ -35,7 +35,7 @@ class AppServiceProvider extends ServiceProvider
             }
 
             $initials = collect(
-                preg_split('/\s+/u', trim($user->name))
+                preg_split('/\s+/u', trim($user->nama))
             )
                 ->filter()
                 ->take(2)
@@ -46,7 +46,7 @@ class AppServiceProvider extends ServiceProvider
                 ->implode('');
 
             $view->with('adminIdentity', [
-                'name' => $user->name,
+                'name' => $user->nama,
                 'email' => $user->email,
                 'position' => 'Administrator',
                 'initials' => $initials ?: 'A',
