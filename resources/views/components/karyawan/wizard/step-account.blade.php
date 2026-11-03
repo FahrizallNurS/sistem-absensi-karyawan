@@ -50,16 +50,20 @@
                         class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400">
                         <rect x="4" y="3" width="16" height="18" rx="3" /><path d="M8 8h8M8 12h8M8 16h4" />
                     </svg>
-                    <input id="account-fingerprint-slot" type="text" inputmode="numeric" pattern="[1-9][0-9]*"
+                    <input id="account-fingerprint-slot" type="text" inputmode="numeric"
+                        pattern="{{ '[0-9]{'.RegistrationSchema::SLOT_DIGITS.'}' }}"
                         wire:model.live.debounce.500ms="fingerprintSlot" autocomplete="off"
-                        maxlength="{{ strlen((string) RegistrationSchema::SLOT_MAX) }}" placeholder="Contoh: 12" required
+                        maxlength="{{ RegistrationSchema::SLOT_DIGITS }}"
+                        placeholder="Contoh: {{ RegistrationSchema::formatSlot(RegistrationSchema::SLOT_MIN) }}" required
                         class="w-full rounded-xl border border-transparent bg-[#EEF3FF] py-3 pl-11 pr-12 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100" />
                 </div>
                 @error('fingerprintSlot')
                     <p class="mt-2 text-xs text-red-600">{{ $message }}</p>
                 @enderror
                 <p class="mt-2 text-xs leading-5 text-slate-500">
-                    Angka {{ RegistrationSchema::SLOT_MIN }}–{{ RegistrationSchema::SLOT_MAX }}, sesuai slot pada perangkat fingerprint dan belum dipakai karyawan lain.
+                    {{ RegistrationSchema::SLOT_DIGITS }} digit angka,
+                    {{ RegistrationSchema::formatSlot(RegistrationSchema::SLOT_MIN) }}–{{ RegistrationSchema::formatSlot(RegistrationSchema::SLOT_MAX) }},
+                    sesuai slot pada perangkat fingerprint dan belum dipakai karyawan lain.
                 </p>
             </div>
 
@@ -73,8 +77,8 @@
         </div>
 
         <p class="mt-6 text-xs leading-5 text-slate-500">
-            Email dan ID-Slot tersimpan sementara di draft; hanya email yang tersimpan ke akun MySQL. Password tidak disimpan ke file draft dan
-            perlu diisi ulang setelah halaman dimuat ulang.
+            Email dan ID-Slot tersimpan sementara di draft dan disimpan ke database saat pendaftaran difinalisasi.
+            Password tidak disimpan ke file draft dan perlu diisi ulang setelah halaman dimuat ulang.
         </p>
 
         <div class="mt-12 flex items-center justify-between gap-3">

@@ -50,6 +50,9 @@ final class RegistrationSchema
 
     public const SLOT_MAX = 127;
 
+    /** Jumlah digit input ID-Slot (001, 002, ... 127). */
+    public const SLOT_DIGITS = 3;
+
     /**
      * Definisi dokumen. Ukuran dalam KB agar langsung dapat dipakai
      * oleh aturan validasi "max" Laravel.
@@ -88,5 +91,11 @@ final class RegistrationSchema
     {
         return self::DOCUMENTS[$type]
             ?? throw new InvalidArgumentException('Jenis dokumen tidak valid.');
+    }
+
+    /** Format ID-Slot untuk tampilan, contoh: 1 menjadi "001". */
+    public static function formatSlot(int|string $slot): string
+    {
+        return str_pad((string) $slot, self::SLOT_DIGITS, '0', STR_PAD_LEFT);
     }
 }

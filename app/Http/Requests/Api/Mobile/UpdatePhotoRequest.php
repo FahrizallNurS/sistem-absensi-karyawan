@@ -31,4 +31,6 @@ final class UpdatePhotoRequest extends FormRequest
             'foto.max' => 'Ukuran foto maksimal 2 MB.',
         ];
     }
+
+    
 }

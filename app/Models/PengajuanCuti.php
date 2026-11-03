@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+#[Fillable([
+    'karyawan_id',
+    'jenis_cuti',
+    'tanggal_mulai',
+    'tanggal_selesai',
+    'keterangan',
+    'status',
+    'diproses_pada',
+    'alasan_penolakan',
+])]
+class PengajuanCuti extends Model
+{
+    protected $table = 'pengajuan_cuti';
+
+    protected function casts(): array
+    {
+        return [
+            'tanggal_mulai' => 'date',
+            'tanggal_selesai' => 'date',
+            'diproses_pada' => 'datetime',
+        ];
+    }
+
+    public function karyawan(): BelongsTo
+    {
+        return $this->belongsTo(Karyawan::class, 'karyawan_id');
+    }
+}

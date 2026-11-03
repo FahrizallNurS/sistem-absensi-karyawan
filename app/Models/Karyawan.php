@@ -2,14 +2,15 @@
 
 namespace App\Models;
 
-use App\Models\User; // Tambahkan import ini untuk mengatasi error Intelephense
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
-    'users_id', // Tambahkan ini agar relasi foreign key bisa di-insert
+    'users_id',
     'jk_karyawan',
     'jabatan',
     'pas_foto_path',
@@ -27,9 +28,60 @@ class Karyawan extends Model
 
     public function registrasiBiometrik(): HasOne
     {
-        return $this->hasOne(
-            RegistrasiBiometrik::class,
-            'karyawan_id'
+        return $this->hasOne(RegistrasiBiometrik::class, 'karyawan_id');
+    }
+
+    public function jadwalKaryawan(): HasMany
+    {
+        return $this->hasMany(JadwalKaryawan::class, 'karyawan_id');
+    }
+
+    /**
+     * Penugasan jadwal yang berlaku hari ini
+     * (berlaku_mulai <= hari ini, berlaku_sampai kosong atau >= hari ini).
+     * Kalau ada beberapa, diambil yang berlaku_mulai-nya paling baru.
+     */
+    public function jadwalAktif(): HasOne
+    {
+        return $this->hasOne(JadwalKaryawan::class, 'karyawan_id')->ofMany(
+            ['berlaku_mulai' => 'max', 'id' => 'max'],
+            function (Builder $query): void {
+                $query->whereDate('berlaku_mulai', '<=', today())
+                    ->where(function (Builder $q): void {
+                        $q->whereNull('berlaku_sampai')
+                            ->orWhereDate('berlaku_sampai', '>=', today());
+                    });
+            }
         );
+    }
+
+    public function rekapPresensi(): HasMany
+    {
+        return $this->hasMany(RekapPresensi::class, 'karyawan_id');
+    }
+
+    public function logPresensi(): HasMany
+    {
+        return $this->hasMany(LogPresensi::class, 'karyawan_id');
+    }
+
+    public function pengajuanIzin(): HasMany
+    {
+        return $this->hasMany(PengajuanIzin::class, 'karyawan_id');
+    }
+
+    public function pengajuanCuti(): HasMany
+    {
+        return $this->hasMany(PengajuanCuti::class, 'karyawan_id');
+    }
+
+    public function pengajuanLembur(): HasMany
+    {
+        return $this->hasMany(PengajuanLembur::class, 'karyawan_id');
+    }
+
+    public function pengajuanReimbursement(): HasMany
+    {
+        return $this->hasMany(PengajuanReimbursement::class, 'karyawan_id');
     }
 }

@@ -193,7 +193,7 @@ class Show extends Component
     {
         $user = User::with('karyawan')->findOrFail($this->employeeId);
 
-        $pasfotoPath = $user->profil_foto_path ?? $user->karyawan?->pas_foto_path;
+        $pasfotoPath = $user->karyawan?->pas_foto_path;
         $ktpPath = $user->karyawan?->ktp_path;
         $kkPath = $user->karyawan?->kk_path;
 
