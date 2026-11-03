@@ -12,6 +12,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
+
 #[Fillable(['nama', 'email', 'password', 'no_hp', 'alamat'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable

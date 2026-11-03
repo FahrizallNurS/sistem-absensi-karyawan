@@ -1,14 +1,13 @@
 <?php
 
-namespace App\Http\Controllers\Api\Mobile;
+namespace App\Http\Controllers\Api\Mobile\Profile;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\Mobile\UpdatePhotoRequest;
-use App\Http\Requests\Api\Mobile\UpdateProfileRequest;
+use App\Http\Requests\Api\Mobile\Profile\UpdatePhotoRequest;
+use App\Http\Requests\Api\Mobile\Profile\UpdateProfileRequest;
 use App\Http\Resources\Api\Mobile\UserResource;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -16,26 +15,17 @@ use Throwable;
 
 final class ProfileController extends Controller
 {
-   
     private const PHOTO_DISK = 'local';
     private const PHOTO_DIR = 'user-profile-photos';
 
+    /**
+     * PATCH /api/v1/mobile/me
+     * Hanya nama, email, no_hp, alamat. Ganti password: PUT me/password.
+     */
     public function update(UpdateProfileRequest $request): UserResource
     {
         $user = $request->user();
         $data = $request->validated();
-
-        $passwordChanged = ! empty($data['password']);
-
-        if ($passwordChanged) {
-            if (! Hash::check($data['current_password'], $user->password)) {
-                throw ValidationException::withMessages([
-                    'current_password' => ['Password saat ini tidak sesuai.'],
-                ]);
-            }
-
-            $user->password = $data['password'];
-        }
 
         $user->nama = trim($data['nama']);
         $user->email = $data['email'];
@@ -49,16 +39,12 @@ final class ProfileController extends Controller
 
         $user->save();
 
-        if ($passwordChanged) {
-            $user->tokens()
-                ->where('id', '!=', $user->currentAccessToken()->id)
-                ->delete();
-        }
-
         return new UserResource($user);
     }
 
-
+    /**
+     * POST /api/v1/mobile/me/photo
+     */
     public function updatePhoto(UpdatePhotoRequest $request): UserResource
     {
         $user = $request->user();

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Api\Mobile;
+namespace App\Http\Requests\Api\Mobile\Profile;
 
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -31,6 +31,4 @@ final class UpdatePhotoRequest extends FormRequest
             'foto.max' => 'Ukuran foto maksimal 2 MB.',
         ];
     }
-
-    
 }

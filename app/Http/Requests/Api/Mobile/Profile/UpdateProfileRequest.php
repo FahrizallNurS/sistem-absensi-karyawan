@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Api\Mobile;
+namespace App\Http\Requests\Api\Mobile\Profile;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -30,7 +30,6 @@ final class UpdateProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-
             'nama' => ['required', 'string', 'max:100'],
 
             'email' => [
@@ -44,10 +43,9 @@ final class UpdateProfileRequest extends FormRequest
             'no_hp' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9]{8,15}$/'],
             'alamat' => ['nullable', 'string', 'max:255'],
 
-            // Ganti password bersifat opsional, tapi kalau diisi harus lengkap:
-            // current_password + password + password_confirmation
-            'current_password' => ['required_with:password', 'nullable', 'string'],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed', 'different:current_password'],
+            // Password tidak boleh diganti lewat sini. "prohibited" = kalau
+            // field ini terisi, ditolak, supaya tidak gagal diam-diam.
+            'password' => ['prohibited'],
         ];
     }
 
@@ -64,10 +62,7 @@ final class UpdateProfileRequest extends FormRequest
             'email.unique' => 'Email ini sudah dipakai akun lain.',
             'no_hp.regex' => 'Nomor HP tidak valid. Contoh: 081234567890 atau +6281234567890.',
             'alamat.max' => 'Alamat maksimal 255 karakter.',
-            'current_password.required_with' => 'Password saat ini wajib diisi untuk mengganti password.',
-            'password.min' => 'Password baru minimal 8 karakter.',
-            'password.confirmed' => 'Konfirmasi password tidak cocok.',
-            'password.different' => 'Password baru tidak boleh sama dengan password saat ini.',
+            'password.prohibited' => 'Ganti password lewat menu Ubah Password, bukan lewat profil.',
         ];
     }
 }

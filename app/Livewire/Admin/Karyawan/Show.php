@@ -4,6 +4,7 @@ namespace App\Livewire\Admin\Karyawan;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -146,15 +147,47 @@ class Show extends Component
     }
 
     /**
-     * Method baru untuk mereset password ke default "crog2026"
+     * Reset password ke default "crog2026" menggunakan Hash::make secara eksplisit
      */
     public function resetPassword(): void
     {
         $user = User::findOrFail($this->employeeId);
-        $user->password = 'crog2026';
+        $user->password = Hash::make('crog2026');
         $user->save();
 
         $this->notice = 'Password akun ' . $user->nama . ' berhasil direset menjadi default "crog2026".';
+    }
+
+    /**
+     * Toggle status aktif / nonaktif akun karyawan
+     */
+    public function toggleActiveStatus(): void
+    {
+        $user = User::findOrFail($this->employeeId);
+        $user->is_active = ! $user->is_active;
+        $user->save();
+
+        $statusText = $user->is_active ? 'diaktifkan' : 'dinonaktifkan';
+        $this->notice = 'Akun karyawan berhasil ' . $statusText . '.';
+    }
+
+    /**
+     * Hapus karyawan menggunakan Soft Delete (User & Karyawan)
+     */
+    public function deleteEmployee(): void
+    {
+        DB::transaction(function () {
+            $user = User::with('karyawan')->findOrFail($this->employeeId);
+
+            if ($user->karyawan) {
+                $user->karyawan->delete();
+            }
+
+            $user->delete();
+        });
+
+        session()->flash('notice', 'Data karyawan berhasil dihapus.');
+        $this->redirect($this->backUrl, navigate: true);
     }
 
     private function buildBackUrl(): string
@@ -193,7 +226,7 @@ class Show extends Component
     {
         $user = User::with('karyawan')->findOrFail($this->employeeId);
 
-        $pasfotoPath = $user->karyawan?->pas_foto_path;
+        $pasfotoPath = $user->profil_foto_path ?? $user->karyawan?->pas_foto_path;
         $ktpPath = $user->karyawan?->ktp_path;
         $kkPath = $user->karyawan?->kk_path;
 
