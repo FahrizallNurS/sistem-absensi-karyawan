@@ -38,7 +38,15 @@
                 :coordinates="$coordinates"
             />
 
-            <x-presensi.location-map-placeholder />
+            <x-presensi.location-map
+                :latitude="$coordinates['latitude']"
+                :longitude="$coordinates['longitude']"
+                :radius="$radius"
+                :default-latitude="config('attendance.map.default_latitude')"
+                :default-longitude="config('attendance.map.default_longitude')"
+                :zoom="config('attendance.map.zoom')"
+                :auto-locate="! $isEditing"
+            />
         </div>
 
         <footer

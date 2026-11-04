@@ -1,3 +1,5 @@
+@use('App\Models\LokasiKantor')
+
 @props(['coordinates' => []])
 
 @php
@@ -9,6 +11,16 @@
         placeholder:text-slate-400
         focus:border-blue-500 focus:outline-none
         focus:ring-2 focus:ring-blue-100';
+
+    $hasCoordinates = ($coordinates['latitude'] ?? null) !== null
+        && ($coordinates['longitude'] ?? null) !== null;
+
+    $formatCoordinate = static fn (mixed $value): string => number_format(
+        (float) $value,
+        7,
+        '.',
+        ''
+    );
 @endphp
 
 <section
@@ -37,13 +49,13 @@
             <input
                 id="office-name"
                 type="text"
-                maxlength="120"
-                wire:model="form.name"
+                maxlength="{{ LokasiKantor::NAMA_MAX_LENGTH }}"
+                wire:model="form.nama_kantor"
                 class="{{ $inputClass }}"
                 placeholder="Masukkan nama kantor"
             />
 
-            @error('form.name')
+            @error('form.nama_kantor')
                 <p class="mt-1 text-xs text-red-600">
                     {{ $message }}
                 </p>
@@ -54,18 +66,31 @@
         <div>
             <label for="office-address" class="{{ $labelClass }}">
                 Alamat Kantor <span class="text-red-500">*</span>
+
+                <span
+                    wire:loading
+                    wire:target="updateCoordinates"
+                    class="ml-2 text-[11px] font-normal text-blue-600"
+                >
+                    Mengisi dari peta...
+                </span>
             </label>
 
             <textarea
                 id="office-address"
                 rows="3"
-                maxlength="500"
-                wire:model="form.address"
+                maxlength="{{ LokasiKantor::ALAMAT_MAX_LENGTH }}"
+                wire:model="form.alamat"
                 class="{{ $inputClass }}"
                 placeholder="Masukkan alamat lengkap kantor"
             ></textarea>
 
-            @error('form.address')
+            <p class="mt-1.5 text-[11px] text-slate-400">
+                Alamat terisi otomatis saat masih kosong dan tetap
+                dapat dihapus atau diubah manual.
+            </p>
+
+            @error('form.alamat')
                 <p class="mt-1 text-xs text-red-600">
                     {{ $message }}
                 </p>
@@ -83,10 +108,13 @@
                 <input
                     id="office-radius"
                     type="number"
-                    min="10"
-                    max="5000"
+                    min="{{ LokasiKantor::RADIUS_MIN }}"
+                    max="{{ LokasiKantor::RADIUS_MAX }}"
                     step="1"
-                    wire:model="form.radius_meters"
+                    wire:model="form.radius_meter"
+                    x-on:input="$dispatch('office-radius-updated', {
+                        value: $event.target.value,
+                    })"
                     class="{{ $inputClass }} pr-20"
                 />
 
@@ -105,7 +133,7 @@
                 untuk melakukan presensi mobile.
             </p>
 
-            @error('form.radius_meters')
+            @error('form.radius_meter')
                 <p class="mt-1 text-xs text-red-600">
                     {{ $message }}
                 </p>
@@ -129,7 +157,9 @@
             </span>
 
             <span class="text-[11px] text-slate-400">
-                Belum terhubung ke peta
+                {{ $hasCoordinates
+                    ? 'Titik sudah ditentukan'
+                    : 'Tentukan melalui peta' }}
             </span>
         </div>
 
@@ -153,10 +183,19 @@
                     <p class="mt-1 break-all text-xs text-slate-500">
                         {{ ($coordinates[$key] ?? null) === null
                             ? 'Belum ditentukan'
-                            : $coordinates[$key] }}
+                            : $formatCoordinate($coordinates[$key]) }}
                     </p>
                 </div>
             @endforeach
         </div>
+
+        @foreach (collect([
+            $errors->first('form.latitude'),
+            $errors->first('form.longitude'),
+        ])->filter()->unique() as $message)
+            <p class="mt-2 text-xs text-red-600">
+                {{ $message }}
+            </p>
+        @endforeach
     </div>
 </section>

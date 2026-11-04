@@ -3,8 +3,7 @@
 namespace App\Mock\Attendance;
 
 use App\Mock\EmployeeData;
-use App\Mock\OfficeLocationData;
-
+use App\Models\LokasiKantor;
 
 final class AttendancePreviewData
 {
@@ -17,12 +16,14 @@ final class AttendancePreviewData
         ['employee_id' => 41, 'check_in' => '13.10', 'check_out' => '16.40'],
     ];
 
-    
     public static function location(): array
     {
-        return OfficeLocationData::active() ?? [];
-    }
+        $active = LokasiKantor::active()->first();
 
+        return $active === null
+            ? []
+            : ['name' => $active->nama_kantor, 'is_active' => true];
+    }
 
     public static function dateLabel(): string
     {

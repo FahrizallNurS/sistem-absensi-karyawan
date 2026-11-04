@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Admin\Presensi;
 
-use App\Mock\OfficeLocationData;
+use App\Models\LokasiKantor;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -13,69 +13,124 @@ use Livewire\Component;
 ])]
 class Locations extends Component
 {
-    public bool $isActivationDialogOpen = false;
+    private const string ACTION_ACTIVATE = 'activate';
+
+    private const string ACTION_DELETE = 'delete';
+
+    // Dialog konfirmasi dipakai bersama oleh aktivasi dan hapus.
+    #[Locked]
+    public ?int $pendingId = null;
 
     #[Locked]
-    public ?int $pendingActivationId = null;
+    public ?string $pendingAction = null;
 
     public ?string $notice = null;
 
+    // 'success' atau 'error'; menentukan warna notifikasi.
+    public string $noticeTone = 'success';
+
     public function requestActivation(int $id): void
     {
-        $location = OfficeLocationData::find($id);
+        $this->openDialog(self::ACTION_ACTIVATE, $id);
+    }
 
-        abort_if($location === null, 404);
+    public function requestDeletion(int $id): void
+    {
+        $this->openDialog(self::ACTION_DELETE, $id);
+    }
 
-        if ($location['is_active']) {
+    public function cancelAction(): void
+    {
+        $this->pendingId = null;
+        $this->pendingAction = null;
+    }
+
+    public function confirmAction(): void
+    {
+        if ($this->pendingId === null || $this->pendingAction === null) {
+            $this->cancelAction();
+
             return;
         }
+
+        $location = LokasiKantor::query()->find($this->pendingId);
+
+        if ($location === null) {
+            $this->cancelAction();
+            $this->notify(
+                'Lokasi tidak ditemukan. Mungkin sudah dihapus.',
+                'error'
+            );
+
+            return;
+        }
+
+        match ($this->pendingAction) {
+            self::ACTION_ACTIVATE => $this->activate($location),
+            self::ACTION_DELETE => $this->delete($location),
+            default => null,
+        };
+
+        $this->cancelAction();
+    }
+
+    private function openDialog(string $action, int $id): void
+    {
+        $location = LokasiKantor::query()->findOrFail($id);
 
         $this->notice = null;
-        $this->pendingActivationId = $id;
-        $this->isActivationDialogOpen = true;
+        $this->pendingId = $location->getKey();
+        $this->pendingAction = $action;
     }
 
-    public function cancelActivation(): void
+    private function activate(LokasiKantor $location): void
     {
-        $this->pendingActivationId = null;
-        $this->isActivationDialogOpen = false;
+        $location->activate();
+
+        $this->notify("Lokasi aktif kini {$location->nama_kantor}.");
     }
 
-    public function confirmActivation(): void
+    private function delete(LokasiKantor $location): void
     {
-        if (
-            ! $this->isActivationDialogOpen
-            || $this->pendingActivationId === null
-        ) {
+        // Dicek ulang di server; tombol di UI hanya pencegahan awal.
+        if (! $location->isDeletable()) {
+            $this->notify(
+                'Lokasi yang sedang aktif tidak dapat dihapus. '
+                .'Aktifkan lokasi lain terlebih dahulu.',
+                'error'
+            );
+
             return;
         }
 
-        $location = OfficeLocationData::find(
-            $this->pendingActivationId
-        );
+        $location->delete();
 
-        abort_if($location === null, 404);
+        $this->notify("Lokasi {$location->nama_kantor} berhasil dihapus.");
+    }
 
-        OfficeLocationData::activate(
-            $this->pendingActivationId
-        );
-
-        $this->cancelActivation();
-
-        $this->notice = 'Lokasi aktif kini ' . $location['name']
-            . '. Perubahan hanya berlaku pada session simulasi.';
+    private function notify(string $message, string $tone = 'success'): void
+    {
+        $this->notice = $message;
+        $this->noticeTone = $tone;
     }
 
     public function render(): View
     {
+        $locations = LokasiKantor::query()->orderBy('id')->get();
+
+        $pending = $this->pendingId === null
+            ? null
+            : $locations->firstWhere('id', $this->pendingId);
+
         return view('livewire.admin.presensi.locations', [
-            'locations' => OfficeLocationData::all(),
-            'activeLocation' => OfficeLocationData::active(),
-            'pendingLocation' => $this->pendingActivationId === null
-                ? null
-                : OfficeLocationData::find(
-                    $this->pendingActivationId
-                ),
+            'locations' => $locations,
+            'activeLocation' => $locations->firstWhere('is_active', true),
+            'activationTarget' => $this->pendingAction === self::ACTION_ACTIVATE
+                ? $pending
+                : null,
+            'deletionTarget' => $this->pendingAction === self::ACTION_DELETE
+                ? $pending
+                : null,
         ]);
     }
 }
