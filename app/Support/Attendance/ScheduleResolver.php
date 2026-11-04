@@ -20,24 +20,38 @@ final class ScheduleResolver
         $assigned = JadwalKaryawan::query()
             ->with('jadwalKerja')
             ->where('karyawan_id', $karyawanId)
-            ->whereDate('berlaku_mulai', '<=', $day)
-            ->where(function ($query) use ($day): void {
-                $query->whereNull('berlaku_sampai')
-                    ->orWhereDate('berlaku_sampai', '>=', $day);
-            })
+            ->berlakuPada($day)
             ->whereHas('jadwalKerja', fn ($query) => $query->where('is_active', true))
             ->orderByDesc('berlaku_mulai')
             ->orderByDesc('id')
             ->first();
 
         if ($assigned !== null) {
-            return $assigned->jadwalKerja;
+            return $this->effectiveVersion($assigned->jadwalKerja->grupId(), $day);
         }
 
         return JadwalKerja::query()
             ->where('is_default', true)
-            ->where('is_active', true)
+            ->aktif()
             ->orderBy('id')
+            ->first()
+            ?? throw DeviceException::scheduleNotConfigured();
+    }
+
+    private function effectiveVersion(int $groupId, string $day): JadwalKerja
+    {
+        return JadwalKerja::query()
+            ->where(function ($query) use ($groupId): void {
+                $query->whereKey($groupId)
+                    ->orWhere('induk_jadwal_id', $groupId);
+            })
+            ->aktif()
+            ->where(function ($query) use ($day): void {
+                $query->whereNull('berlaku_mulai')
+                    ->orWhereDate('berlaku_mulai', '<=', $day);
+            })
+            ->orderByDesc('berlaku_mulai')
+            ->orderByDesc('id')
             ->first()
             ?? throw DeviceException::scheduleNotConfigured();
     }

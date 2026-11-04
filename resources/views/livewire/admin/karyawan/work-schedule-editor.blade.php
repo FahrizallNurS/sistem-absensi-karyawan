@@ -31,7 +31,7 @@
                 <h2 id="info-heading" class="border-l-4 border-blue-600 pl-3 text-lg font-semibold text-slate-900">Informasi Jam Kerja</h2>
                 <div class="mt-5">
                     <label for="schedule-name" class="block text-sm font-semibold text-slate-800">Nama Jam Kerja <span class="text-red-600">*</span></label>
-                    <input id="schedule-name" type="text" wire:model="form.name" maxlength="100"
+                    <input id="schedule-name" type="text" wire:model="form.name" maxlength="30"
                            placeholder="Contoh: Jam Kerja Kantor Pusat"
                            @class(['mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-100',
                                    'border-red-400' => $errors->has('form.name'), 'border-slate-200 focus:border-blue-500' => ! $errors->has('form.name')]) />

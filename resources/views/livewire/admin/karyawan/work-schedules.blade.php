@@ -44,6 +44,9 @@
                                     <x-ui.badge tone="info">Default</x-ui.badge>
                                 @endif
                             </div>
+                            @if ($schedule['pending_hours'] && $schedule['pending_hours']['name'] !== $schedule['name'])
+                                <p class="mt-1 text-xs text-blue-600">Besok: {{ $schedule['pending_hours']['name'] }}</p>
+                            @endif
                         </td>
                         <td class="px-6 py-5 text-sm text-slate-700">
                             {{ str_replace(':', '.', $schedule['start']) }}

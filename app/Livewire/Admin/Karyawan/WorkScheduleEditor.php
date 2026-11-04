@@ -2,9 +2,12 @@
 
 namespace App\Livewire\Admin\Karyawan;
 
-use App\Mock\EmployeeData;
-use App\Mock\WorkScheduleData;
+use App\Actions\Schedules\SaveWorkSchedule;
+use App\Livewire\Forms\WorkScheduleForm;
+use App\Models\JadwalKerja;
+use App\Models\Karyawan;
 use App\Support\ArrayPagination;
+use App\Support\Schedules\ScheduleOverview;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -22,16 +25,21 @@ class WorkScheduleEditor extends Component
     #[Locked]
     public ?int $scheduleId = null;
 
-    public array $form = [
-        'name' => '',
-        'start' => '08:00',
-        'end' => '17:00',
-        'grace_minutes' => 0,
-    ];
+    public WorkScheduleForm $form;
 
     public array $selectedEmployeeIds = [];
 
     public string $search = '';
+
+    private ScheduleOverview $overview;
+
+    private SaveWorkSchedule $saveSchedule;
+
+    public function boot(ScheduleOverview $overview, SaveWorkSchedule $saveSchedule): void
+    {
+        $this->overview = $overview;
+        $this->saveSchedule = $saveSchedule;
+    }
 
     public function mount(?int $schedule = null): void
     {
@@ -39,17 +47,20 @@ class WorkScheduleEditor extends Component
             return;
         }
 
-        $record = WorkScheduleData::find($schedule);
-        abort_if($record === null || $record['is_default'], 404);
+        $record = JadwalKerja::query()->findOrFail($schedule);
+        $root = $record->induk_jadwal_id === null
+            ? $record
+            : JadwalKerja::query()->findOrFail($record->induk_jadwal_id);
 
-        $this->scheduleId = $schedule;
-        $this->form = [
-            'name' => $record['name'],
-            'start' => $record['pending_hours']['start'] ?? $record['start'],
-            'end' => $record['pending_hours']['end'] ?? $record['end'],
-            'grace_minutes' => $record['pending_hours']['grace_minutes'] ?? $record['grace_minutes'],
-        ];
-        $this->selectedEmployeeIds = WorkScheduleData::members($schedule);
+        abort_if($root->is_default, 404);
+
+        $today = CarbonImmutable::today('Asia/Jakarta');
+        $current = $this->overview->effectiveVersion($root->id, $today) ?? $root;
+        $pending = $this->overview->pendingVersion($root->id, $today);
+
+        $this->scheduleId = $root->id;
+        $this->form->setSchedule($pending ?? $current);
+        $this->selectedEmployeeIds = $this->overview->memberIdsForTomorrow($root->id);
     }
 
     public function updatedSearch(): void
@@ -62,20 +73,48 @@ class WorkScheduleEditor extends Component
         return array_values(array_unique(array_map('intval', $this->selectedEmployeeIds)));
     }
 
+    private function indexPath(): string
+    {
+        return $this->scheduleId === null
+            ? route('admin.karyawan.work-schedules.create')
+            : route('admin.karyawan.work-schedules.edit', $this->scheduleId);
+    }
+
     private function filteredEmployees(): array
     {
         $keyword = trim($this->search);
 
-        return collect(EmployeeData::all())
-            ->filter(fn (array $employee): bool => $keyword === ''
-                || Str::contains($employee['name'], $keyword, ignoreCase: true))
+        return $this->overview->activeEmployees()
+            ->filter(fn (Karyawan $employee): bool => $keyword === ''
+                || Str::contains($employee->user->nama, $keyword, ignoreCase: true))
+            ->map(fn (Karyawan $employee): array => [
+                'id' => $employee->id,
+                'employee_code' => sprintf('EMP-%03d', $employee->id),
+                'name' => $employee->user->nama,
+                'position' => $employee->jabatan,
+            ])
             ->values()
             ->all();
     }
 
+    private function nameExists(string $name): bool
+    {
+        $normalized = mb_strtolower(trim($name));
+
+        return JadwalKerja::query()
+            ->get()
+            ->contains(fn (JadwalKerja $schedule): bool => $schedule->grupId() !== $this->scheduleId
+                && mb_strtolower($schedule->nama_jadwal) === $normalized);
+    }
+
     public function togglePageSelection(): void
     {
-        $page = ArrayPagination::make($this->filteredEmployees(), $this->getPage(), 5, route('admin.karyawan.work-schedules.create'));
+        $page = ArrayPagination::make(
+            $this->filteredEmployees(),
+            $this->getPage(),
+            5,
+            $this->indexPath(),
+        );
         $pageIds = array_column($page->items(), 'id');
         $selected = $this->normalizedSelection();
         $allSelected = count(array_diff($pageIds, $selected)) === 0;
@@ -87,99 +126,100 @@ class WorkScheduleEditor extends Component
 
     public function save(): void
     {
-        $validEmployeeIds = array_column(EmployeeData::all(), 'id');
-        $data = $this->validate([
-            'form.name' => ['required', 'string', 'min:3', 'max:100'],
-            'form.start' => ['required', 'date_format:H:i'],
-            'form.end' => ['required', 'date_format:H:i'],
-            'form.grace_minutes' => ['required', 'integer', 'between:0,'.WorkScheduleData::MAX_GRACE_MINUTES],
+        $activeEmployeeIds = $this->overview->activeEmployees()->pluck('id')->all();
+        $formRules = collect($this->form->rules())
+            ->mapWithKeys(fn (array $rules, string $field): array => ['form.'.$field => $rules])
+            ->all();
+        $formAttributes = collect($this->form->validationAttributes())
+            ->mapWithKeys(fn (string $label, string $field): array => ['form.'.$field => $label])
+            ->all();
+
+        $this->validate([
+            ...$formRules,
             'selectedEmployeeIds' => $this->scheduleId === null
                 ? ['required', 'array', 'min:1']
                 : ['array'],
-            'selectedEmployeeIds.*' => ['integer', Rule::in($validEmployeeIds)],
+            'selectedEmployeeIds.*' => ['integer', Rule::in($activeEmployeeIds)],
         ], [], [
-            'form.name' => 'nama jam kerja',
-            'form.start' => 'jam masuk',
-            'form.end' => 'jam pulang',
-            'form.grace_minutes' => 'toleransi keterlambatan',
+            ...$formAttributes,
             'selectedEmployeeIds' => 'karyawan',
         ]);
 
-        $details = $data['form'];
-        $details['name'] = trim($details['name']);
-        $details['grace_minutes'] = (int) $details['grace_minutes'];
+        $details = $this->form->normalized();
+        $invalid = false;
 
-        if ($details['end'] <= $details['start']) {
+        if ($details['jam_pulang'] <= $details['jam_masuk']) {
             $this->addError('form.end', 'Jam pulang harus setelah jam masuk.');
-            return;
+            $invalid = true;
         }
 
-        if (WorkScheduleData::nameExists($details['name'], $this->scheduleId)) {
+        if ($this->nameExists($details['nama_jadwal'])) {
             $this->addError('form.name', 'Nama jam kerja sudah digunakan.');
+            $invalid = true;
+        }
+
+        if ($invalid) {
             return;
         }
 
-        WorkScheduleData::save($this->scheduleId, $details, $this->normalizedSelection());
+        $this->saveSchedule->handle(
+            $this->scheduleId === null
+                ? null
+                : JadwalKerja::query()->findOrFail($this->scheduleId),
+            $details,
+            $this->normalizedSelection(),
+        );
 
         session()->flash('schedule_notice', $this->scheduleId === null
-            ? 'Jadwal kustom berhasil dibuat (simulasi). Penugasan berlaku mulai besok.'
-            : 'Perubahan jadwal berhasil disimpan (simulasi). Perubahan waktu, toleransi, dan penugasan berlaku mulai besok.');
+            ? 'Jadwal kustom berhasil dibuat. Penugasan berlaku mulai besok.'
+            : 'Perubahan jadwal berhasil disimpan. Perubahan jam dan penugasan berlaku mulai besok.');
 
         $this->redirectRoute('admin.karyawan.work-schedules.index');
-    }
-
-    /** Batas tepat waktu untuk preview form, bukan kalkulasi presensi backend. */
-    private function arrivalDeadlineLabel(): ?string
-    {
-        $start = $this->form['start'] ?? '';
-        $minutes = filter_var($this->form['grace_minutes'] ?? null, FILTER_VALIDATE_INT);
-
-        if (
-            ! is_string($start)
-            || ! preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $start)
-            || $minutes === false
-            || $minutes < 0
-            || $minutes > WorkScheduleData::MAX_GRACE_MINUTES
-        ) {
-            return null;
-        }
-
-        $startAt = CarbonImmutable::today('Asia/Jakarta')->setTimeFromTimeString($start);
-        $deadline = $startAt->addMinutes($minutes);
-
-        return $deadline->format('H:i').($deadline->isSameDay($startAt) ? '' : ' (+1 hari)');
     }
 
     public function render(): View
     {
         $rows = $this->filteredEmployees();
-        $employees = ArrayPagination::make($rows, $this->getPage(), 5, route('admin.karyawan.work-schedules.create'));
+        $employees = ArrayPagination::make(
+            $rows,
+            $this->getPage(),
+            5,
+            $this->indexPath(),
+        );
         $pageIds = array_column($employees->items(), 'id');
         $selected = $this->normalizedSelection();
         $alreadyAssigned = $this->scheduleId === null
             ? []
-            : WorkScheduleData::members($this->scheduleId);
+            : $this->overview->memberIdsForTomorrow($this->scheduleId);
 
         $incoming = array_diff($selected, $alreadyAssigned);
         $outgoing = array_diff($alreadyAssigned, $selected);
-        $nextScheduleByEmployee = [];
-        foreach (WorkScheduleData::employeeRows() as $employee) {
-            $nextScheduleByEmployee[$employee['id']] = $employee['schedule_tomorrow'];
-        }
-        $fromOther = count(array_filter($incoming, fn (int $id): bool =>
-            ($nextScheduleByEmployee[$id]['id'] ?? WorkScheduleData::DEFAULT_ID) !== WorkScheduleData::DEFAULT_ID));
+        $employeeSchedules = collect($this->overview->employeeRows())->keyBy('id');
+        $defaultRow = collect($this->overview->scheduleRows())->firstWhere('is_default', true);
+        $defaultGroupId = $defaultRow['id'] ?? null;
+        $fromOther = count(array_filter(
+            $incoming,
+            fn (int $employeeId): bool => data_get(
+                $employeeSchedules->get($employeeId),
+                'schedule_tomorrow.group_id',
+                $defaultGroupId,
+            ) !== $defaultGroupId,
+        ));
 
         return view('livewire.admin.karyawan.work-schedule-editor', [
             'isEditing' => $this->scheduleId !== null,
-            'maxGraceMinutes' => WorkScheduleData::MAX_GRACE_MINUTES,
-            'arrivalDeadlineLabel' => $this->arrivalDeadlineLabel(),
+            'maxGraceMinutes' => WorkScheduleForm::MAX_GRACE_MINUTES,
+            'arrivalDeadlineLabel' => $this->form->arrivalDeadlineLabel(),
             'employees' => $employees,
             'allPageSelected' => count($pageIds) > 0 && count(array_diff($pageIds, $selected)) === 0,
             'selectedCount' => count($selected),
             'incomingCount' => count($incoming),
             'outgoingCount' => count($outgoing),
             'fromOtherCount' => $fromOther,
-            'effectiveDateLabel' => CarbonImmutable::parse(WorkScheduleData::tomorrow())->locale('id')->translatedFormat('d F Y'),
+            'effectiveDateLabel' => CarbonImmutable::today('Asia/Jakarta')
+                ->addDay()
+                ->locale('id')
+                ->translatedFormat('d F Y'),
         ]);
     }
 }

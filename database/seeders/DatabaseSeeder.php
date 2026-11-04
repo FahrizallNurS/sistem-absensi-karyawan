@@ -10,5 +10,6 @@ class DatabaseSeeder extends Seeder
     {
         // Tidak membuat akun dummy pada database aplikasi.
         // Admin dibuat secara eksplisit melalui AdminUserSeeder.
+        $this->call(JadwalKerjaSeeder::class);
     }
 }
