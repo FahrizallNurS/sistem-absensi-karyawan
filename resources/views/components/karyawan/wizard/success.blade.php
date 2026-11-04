@@ -22,12 +22,12 @@
     </div>
 
     <span class="mt-1 inline-flex items-center rounded-full bg-green-50 px-4 py-1.5 text-xs font-semibold text-green-700">
-        Simulasi Selesai
+        Akun Tersimpan
     </span>
     <h2 id="registration-success-title" class="mt-4 text-2xl font-bold text-slate-900">Pendaftaran Berhasil!</h2>
     <p class="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-600">
         Alur pendaftaran <span class="font-semibold text-slate-800">{{ $summary['name'] }}</span>
-        berhasil diselesaikan pada simulasi frontend.
+        berhasil dibuat dan seluruh data telah tersimpan di database.
     </p>
 
     <div class="mx-auto mt-7 max-w-xl text-left">
@@ -35,10 +35,10 @@
         <x-karyawan.wizard.identity-card :summary="$summary" />
     </div>
 
-    <div class="mx-auto mt-5 max-w-xl rounded-xl border border-amber-200 bg-amber-50 p-4 text-left">
-        <p class="text-xs leading-6 text-amber-900">
-            <strong>Mode frontend:</strong> akun belum tersimpan di database dan sidik jari belum direkam.
-            Karyawan nantinya menggunakan ID-Slot yang dialokasikan saat enrollment di mesin fingerprint.
+    {{-- TEKS CATATAN DIUBAH DI SINI --}}
+    <div class="mx-auto mt-5 max-w-xl rounded-xl border border-green-200 bg-green-50 p-4 text-left">
+        <p class="text-xs leading-6 text-green-900">
+            <strong>Catatan:</strong> Akun karyawan, biodata, dokumen KTP/KK (jika diunggah), serta ID-Slot fingerprint sudah berhasil tersimpan. Silakan minta karyawan untuk melakukan rekam sidik jari di mesin presensi menggunakan ID-Slot yang telah didaftarkan.
         </p>
     </div>
 

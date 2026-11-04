@@ -1,6 +1,9 @@
 @props([
     'documents' => [],
     'selectedCount' => 0,
+    'profilePhoto' => null,
+    'ktpPhoto' => null,
+    'kkPhoto' => null,
 ])
 
 @php
@@ -10,18 +13,30 @@
             'label' => 'Pasfoto Karyawan',
             'color' => 'bg-blue-100 text-blue-700',
             'hint' => 'Panduan ukuran foto 3×4',
+            'model' => 'profilePhoto',
+            'accept' => '.jpg,.jpeg,.png,image/jpeg,image/png',
+            'formats' => 'JPG, JPEG, PNG',
+            'maxSize' => '2 MB',
         ],
         [
             'key' => 'ktp',
             'label' => 'Kartu Tanda Penduduk (KTP)',
             'color' => 'bg-indigo-100 text-indigo-700',
-            'hint' => 'Dokumen identitas simulasi',
+            'hint' => 'Dokumen identitas',
+            'model' => 'ktpPhoto',
+            'accept' => '.jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf',
+            'formats' => 'JPG, JPEG, PNG, PDF',
+            'maxSize' => '5 MB',
         ],
         [
             'key' => 'kk',
             'label' => 'Kartu Keluarga (KK)',
             'color' => 'bg-orange-100 text-orange-700',
-            'hint' => 'Dokumen keluarga simulasi',
+            'hint' => 'Dokumen keluarga',
+            'model' => 'kkPhoto',
+            'accept' => '.jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf',
+            'formats' => 'JPG, JPEG, PNG, PDF',
+            'maxSize' => '5 MB',
         ],
     ];
 @endphp
@@ -40,7 +55,6 @@
 >
     {{-- Header --}}
     <div class="mb-7 flex flex-wrap items-start justify-between gap-4">
-
         <div>
             <div class="flex flex-wrap items-center gap-2">
                 <h2
@@ -50,38 +64,23 @@
                     Dokumen Pendukung
                 </h2>
 
-                <span
-                    class="rounded-md bg-red-50 px-2 py-1
-                           text-[11px] font-medium text-red-600"
-                >
-                    Wajib Diisi
+                <span class="rounded-md bg-red-50 px-2 py-1 text-[11px] font-medium text-red-600">
+                    Wajib
                 </span>
             </div>
 
             <p class="mt-2 text-sm text-slate-500">
-                Siapkan tiga dokumen sebagai simulasi
-                pendaftaran karyawan.
+                Unggah seluruh dokumen pendukung sebelum melanjutkan pendaftaran.
             </p>
         </div>
 
-        <span
-            class="rounded-lg bg-blue-50 px-3 py-2
-                   text-xs font-medium text-blue-700"
-        >
+        <span class="rounded-lg bg-blue-50 px-3 py-2 text-xs font-medium text-blue-700">
             {{ $selectedCount }}/3 Dokumen Dipilih
         </span>
     </div>
 
-    {{-- Keterangan simulasi --}}
-    <p class="mb-5 text-xs leading-5 text-amber-700">
-        Mode frontend: hanya nama dan ukuran file yang disimpan.
-        Isi file belum diunggah. Gunakan file dummy, bukan
-        dokumen pribadi asli.
-    </p>
-
     {{-- Daftar dokumen --}}
     <div class="space-y-4">
-
         @foreach ($documentTypes as $document)
             @php
                 $key = $document['key'];
@@ -102,23 +101,12 @@
                 wire:key="wizard-document-{{ $key }}"
                 class="rounded-2xl bg-[#EEF3FF] p-5"
             >
-                <div
-                    class="flex flex-wrap items-center
-                           justify-between gap-4"
-                >
+                <div class="flex flex-wrap items-center justify-between gap-4">
                     <div class="flex min-w-0 flex-1 items-center gap-4">
-
-                        {{-- Thumbnail placeholder --}}
                         <div
-                            class="flex h-20 w-16 shrink-0
-                                   flex-col items-center
-                                   justify-center rounded-xl
-                                   {{ $document['color'] }}"
+                            class="flex h-20 w-16 shrink-0 flex-col items-center justify-center rounded-xl {{ $document['color'] }}"
                         >
-                            <x-ui.icon
-                                name="file-text"
-                                class="h-6 w-6"
-                            />
+                            <x-ui.icon name="file-text" class="h-6 w-6" />
 
                             @if ($key === 'pasfoto')
                                 <span class="mt-1 text-[10px]">
@@ -127,29 +115,26 @@
                             @endif
                         </div>
 
-                        {{-- Informasi dokumen --}}
                         <div class="min-w-0 flex-1">
                             <p class="text-sm font-semibold text-slate-900">
                                 {{ $document['label'] }}
-                                <span class="text-red-600">*</span>
+                                <span class="text-xs font-normal text-red-600">
+                                    (wajib)
+                                </span>
                             </p>
 
                             @if ($hasSelection)
                                 <p
-                                    class="mt-1 truncate text-xs
-                                           text-slate-600"
+                                    class="mt-1 truncate text-xs text-slate-600"
                                     title="{{ $selected['name'] }}"
                                 >
                                     {{ $selected['name'] }}
                                     · {{ $sizeLabel }}
                                 </p>
 
-                                <p
-                                    class="mt-2 text-xs font-medium
-                                           text-green-700"
-                                >
+                                <p class="mt-2 text-xs font-medium text-green-700">
                                     <span aria-hidden="true">●</span>
-                                    Disiapkan (Simulasi)
+                                    Siap disimpan
                                 </p>
                             @else
                                 <p class="mt-1 text-xs text-slate-500">
@@ -158,37 +143,25 @@
                             @endif
 
                             <p class="mt-1 text-[11px] text-slate-400">
-                                JPG, PNG (Maks. 2 MB)
+                                {{ $document['formats'] }}
+                                (Maks. {{ $document['maxSize'] }})
                                 · {{ $document['hint'] }}
                             </p>
                         </div>
                     </div>
 
-                    {{-- Input tidak mengunggah file --}}
+                    {{-- Input upload --}}
                     <input
                         type="file"
                         x-ref="file_{{ $key }}"
-                        accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                        accept="{{ $document['accept'] }}"
                         class="hidden"
                         aria-label="Pilih {{ $document['label'] }}"
-                        x-on:change="
-                            const file = $event.target.files?.[0];
-
-                            if (file) {
-                                $wire.selectDocument(
-                                    '{{ $key }}',
-                                    file.name,
-                                    file.size
-                                );
-                            }
-
-                            $event.target.value = '';
-                        "
+                        wire:model="{{ $document['model'] }}"
                     />
 
-                    {{-- Tombol Aksi --}}
+                    {{-- Tombol aksi --}}
                     <div class="flex shrink-0 flex-wrap items-center gap-2">
-
                         @if ($hasSelection)
                             <button
                                 type="button"
@@ -196,10 +169,7 @@
                                     preview = '{{ $key }}';
                                     $refs.previewDialog.showModal();
                                 "
-                                class="rounded-full bg-white
-                                       px-4 py-2 text-xs
-                                       font-semibold text-slate-700
-                                       transition-colors hover:bg-slate-50"
+                                class="rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
                             >
                                 Lihat Dokumen
                             </button>
@@ -208,18 +178,17 @@
                         <button
                             type="button"
                             x-on:click="$refs.file_{{ $key }}.click()"
-                            class="rounded-full px-4 py-2 text-xs
-                                   font-semibold transition-colors
-                                   {{ $hasSelection
-                                       ? 'bg-white text-blue-700 hover:bg-blue-50'
-                                       : 'bg-blue-700 text-white hover:bg-blue-800' }}"
+                            class="rounded-full px-4 py-2 text-xs font-semibold transition-colors
+                                {{ $hasSelection
+                                    ? 'bg-white text-blue-700 hover:bg-blue-50'
+                                    : 'bg-blue-700 text-white hover:bg-blue-800' }}"
                         >
                             {{ $hasSelection ? 'Ganti File' : 'Pilih File' }}
                         </button>
                     </div>
                 </div>
 
-                @error('documents.' . $key)
+                @error($document['model'])
                     <p class="mt-3 text-xs font-medium text-red-600">
                         {{ $message }}
                     </p>
@@ -230,17 +199,14 @@
 
     {{-- Navigasi --}}
     <div class="mt-10 flex items-center justify-between gap-3">
-
         <x-ui.button
             variant="soft"
             wire:click="backToBiodata"
+            wire:loading.attr="disabled"
+            wire:target="backToBiodata,profilePhoto,ktpPhoto,kkPhoto"
             class="bg-blue-100 text-slate-800 hover:bg-blue-200"
         >
-            <x-ui.icon
-                name="chevron-left"
-                class="h-5 w-5 stroke-[2.2]"
-            />
-
+            <x-ui.icon name="chevron-left" class="h-5 w-5 stroke-[2.2]" />
             Kembali ke Biodata
         </x-ui.button>
 
@@ -248,7 +214,7 @@
             variant="primary"
             wire:click="continueToAccount"
             wire:loading.attr="disabled"
-            wire:target="continueToAccount"
+            wire:target="continueToAccount,profilePhoto,ktpPhoto,kkPhoto"
         >
             Lanjut
 
@@ -267,15 +233,12 @@
         </x-ui.button>
     </div>
 
-    {{-- Modal preview simulasi --}}
+    {{-- Modal preview --}}
     <dialog
         x-ref="previewDialog"
         x-on:close="preview = null"
         aria-labelledby="wizard-preview-title"
-        class="m-auto w-[min(94vw,32rem)]
-               overflow-hidden rounded-2xl
-               border-0 bg-white p-0 shadow-2xl
-               backdrop:bg-slate-950/60"
+        class="m-auto w-[min(94vw,32rem)] overflow-hidden rounded-2xl border-0 bg-white p-0 shadow-2xl backdrop:bg-slate-950/60"
     >
         <div class="border-b border-slate-100 px-6 py-4">
             <h3
@@ -287,33 +250,68 @@
 
         <div class="p-6">
             <div
-                class="flex min-h-44 flex-col items-center
-                       justify-center rounded-xl
-                       border-2 border-dashed
-                       border-blue-200 bg-blue-50 p-6 text-center"
+                class="flex min-h-44 flex-col items-center justify-center rounded-xl border-2 border-dashed border-blue-200 bg-blue-50 p-6 text-center"
             >
-                <x-ui.icon
-                    name="file-text"
-                    class="h-10 w-10 text-blue-600"
-                />
+                {{-- Preview pasfoto --}}
+                @if ($profilePhoto && ! $errors->has('profilePhoto'))
+                    <img
+                        x-show="preview === 'pasfoto'"
+                        src="{{ $profilePhoto->temporaryUrl() }}"
+                        alt="Pratinjau pasfoto"
+                        class="max-h-64 rounded-lg object-contain"
+                    />
+                @endif
 
-                <p class="mt-4 text-sm font-semibold text-slate-800">
-                    Preview Simulasi
-                </p>
+                {{-- Preview KTP --}}
+                @if ($ktpPhoto && ! $errors->has('ktpPhoto'))
+                    @if (in_array(strtolower($ktpPhoto->getClientOriginalExtension()), ['jpg', 'jpeg', 'png'], true))
+                        <img
+                            x-show="preview === 'ktp'"
+                            src="{{ $ktpPhoto->temporaryUrl() }}"
+                            alt="Pratinjau KTP"
+                            class="max-h-64 rounded-lg object-contain"
+                        />
+                    @else
+                        <div x-show="preview === 'ktp'" class="text-sm text-slate-600">
+                            <x-ui.icon name="file-text" class="mx-auto mb-3 h-10 w-10 text-blue-600" />
+                            <p class="font-semibold">Dokumen KTP PDF</p>
+                            <p class="mt-1 text-xs text-slate-500">
+                                {{ $ktpPhoto->getClientOriginalName() }}
+                            </p>
+                            <p class="mt-2 text-xs text-slate-500">
+                                File PDF berhasil dipilih dan siap disimpan.
+                            </p>
+                        </div>
+                    @endif
+                @endif
 
-                <p class="mt-2 max-w-xs text-xs leading-5 text-slate-600">
-                    Nama file sudah tercatat dalam draft.
-                    Berkas aslinya belum diunggah ke server.
-                    Preview file asli akan tersedia saat
-                    mekanisme upload backend dibuat.
-                </p>
+                {{-- Preview KK --}}
+                @if ($kkPhoto && ! $errors->has('kkPhoto'))
+                    @if (in_array(strtolower($kkPhoto->getClientOriginalExtension()), ['jpg', 'jpeg', 'png'], true))
+                        <img
+                            x-show="preview === 'kk'"
+                            src="{{ $kkPhoto->temporaryUrl() }}"
+                            alt="Pratinjau KK"
+                            class="max-h-64 rounded-lg object-contain"
+                        />
+                    @else
+                        <div x-show="preview === 'kk'" class="text-sm text-slate-600">
+                            <x-ui.icon name="file-text" class="mx-auto mb-3 h-10 w-10 text-blue-600" />
+                            <p class="font-semibold">Dokumen KK PDF</p>
+                            <p class="mt-1 text-xs text-slate-500">
+                                {{ $kkPhoto->getClientOriginalName() }}
+                            </p>
+                            <p class="mt-2 text-xs text-slate-500">
+                                File PDF berhasil dipilih dan siap disimpan.
+                            </p>
+                        </div>
+                    @endif
+                @endif
             </div>
         </div>
 
         <div class="flex justify-end border-t border-slate-100 p-4">
-            <x-ui.button
-                x-on:click="$refs.previewDialog.close()"
-            >
+            <x-ui.button x-on:click="$refs.previewDialog.close()">
                 Tutup
             </x-ui.button>
         </div>

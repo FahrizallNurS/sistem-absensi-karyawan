@@ -2,7 +2,10 @@
 
 namespace App\Livewire\Admin\Karyawan;
 
-use App\Mock\EmployeeData;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -23,7 +26,6 @@ class Show extends Component
 
     public array $form = [];
 
-    // Hanya nama file simulasi, bukan isi file.
     public array $replacementNames = [];
 
     public ?string $notice = null;
@@ -35,7 +37,7 @@ class Show extends Component
         $this->employeeId = (int) $employee;
 
         abort_if(
-            EmployeeData::find($this->employeeId) === null,
+            !User::where('id', $this->employeeId)->where('role', 'karyawan')->exists(),
             404
         );
 
@@ -46,23 +48,21 @@ class Show extends Component
 
     private function loadForm(): void
     {
-        $employee = EmployeeData::find($this->employeeId);
+        $user = User::with('karyawan')->findOrFail($this->employeeId);
 
-        abort_if($employee === null, 404);
+        $phone = $user->no_hp ?? '';
+        if (str_starts_with($phone, '+62')) {
+            $phone = substr($phone, 3);
+        }
 
-        $fields = [
-            'name',
-            'address',
-            'gender',
-            'phone',
-            'position',
-            'email',
+        $this->form = [
+            'name' => $user->nama,
+            'address' => $user->alamat ?? '',
+            'gender' => $user->karyawan?->jk_karyawan === 'L' ? 'Laki-laki' : ($user->karyawan?->jk_karyawan === 'P' ? 'Perempuan' : ''),
+            'phone' => $phone,
+            'position' => $user->karyawan?->jabatan ?? '',
+            'email' => $user->email,
         ];
-
-        $this->form = array_intersect_key(
-            $employee,
-            array_flip($fields)
-        );
 
         $this->replacementNames = [];
 
@@ -92,29 +92,16 @@ class Show extends Component
         }
 
         $validated = $this->validate([
-            'form.name' => [
-                'required', 'string', 'min:2', 'max:150',
-            ],
-            'form.address' => [
-                'required', 'string', 'max:500',
-            ],
-            'form.gender' => [
-                'required', 'in:Laki-laki,Perempuan',
-            ],
-            'form.phone' => [
-                'required', 'string', 'min:8', 'max:25',
-            ],
-            'form.position' => [
-                'required', 'string', 'max:150',
-            ],
+            'form.name' => ['required', 'string', 'min:2', 'max:150'],
+            'form.address' => ['nullable', 'string', 'max:500'],
+            'form.gender' => ['required', 'in:Laki-laki,Perempuan'],
+            'form.phone' => ['nullable', 'string', 'min:8', 'max:25'],
+            'form.position' => ['required', 'string', 'max:150'],
             'form.email' => [
-                'required', 'email:rfc', 'max:255',
-            ],
-            'replacementNames' => [
-                'array',
-            ],
-            'replacementNames.*' => [
-                'string', 'max:255',
+                'required', 
+                'email:rfc', 
+                'max:255',
+                Rule::unique('users', 'email')->ignore($this->employeeId)
             ],
         ], [
             'required' => ':attribute wajib diisi.',
@@ -131,64 +118,76 @@ class Show extends Component
             'form.email' => 'Email login',
         ]);
 
-        // Periksa email tidak digunakan karyawan lain.
-        $email = mb_strtolower(
-            trim($validated['form']['email'])
-        );
+        DB::transaction(function () use ($validated) {
+            $user = User::findOrFail($this->employeeId);
+            $user->nama = trim($validated['form']['name']);
+            $user->email = mb_strtolower(trim($validated['form']['email']));
+            
+            $phone = trim($validated['form']['phone'] ?? '');
+            $user->no_hp = $phone === '' ? null : '+62' . $phone;
+            
+            $address = trim($validated['form']['address'] ?? '');
+            $user->alamat = $address === '' ? null : $address;
+            
+            $user->save();
 
-        if (EmployeeData::emailExists($email, $this->employeeId)) {
-            $this->addError('form.email', 'Email sudah digunakan karyawan lain.');
-
-            return;
-        }
-
-        $data = $validated['form'];
-
-        $data['name'] = trim($data['name']);
-        $data['address'] = trim($data['address']);
-        $data['position'] = trim($data['position']);
-        $data['phone'] = trim($data['phone']);
-        $data['email'] = $email;
-
-        $existing = EmployeeData::find($this->employeeId);
-
-        abort_if($existing === null, 404);
-
-        $documentNames = $existing['document_names'] ?? [];
-
-        // Hanya menyimpan nama berkas, tanpa upload.
-        foreach (
-            ($validated['replacementNames'] ?? [])
-            as $key => $filename
-        ) {
-            if (! in_array(
-                $key,
-                ['pasfoto', 'ktp', 'kk'],
-                true
-            )) {
-                continue;
+            $karyawan = $user->karyawan;
+            if ($karyawan) {
+                $karyawan->jabatan = trim($validated['form']['position']);
+                $karyawan->jk_karyawan = $validated['form']['gender'] === 'Laki-laki' ? 'L' : 'P';
+                $karyawan->save();
             }
-
-            if (trim($filename) !== '') {
-                $documentNames[$key] = basename(
-                    str_replace('\\', '/', $filename)
-                );
-            }
-        }
-
-        $data['document_names'] = $documentNames;
-
-        EmployeeData::update(
-            $this->employeeId,
-            $data
-        );
+        });
 
         $this->loadForm();
 
         $this->isEditing = false;
 
-        $this->notice = 'Perubahan berhasil disimpan '
-            . 'dalam session simulasi.';
+        $this->notice = 'Perubahan data karyawan berhasil disimpan ke database.';
+    }
+
+    /**
+     * Reset password ke default "crog2026" menggunakan Hash::make secara eksplisit
+     */
+    public function resetPassword(): void
+    {
+        $user = User::findOrFail($this->employeeId);
+        $user->password = Hash::make('crog2026');
+        $user->save();
+
+        $this->notice = 'Password akun ' . $user->nama . ' berhasil direset menjadi default "crog2026".';
+    }
+
+    /**
+     * Toggle status aktif / nonaktif akun karyawan
+     */
+    public function toggleActiveStatus(): void
+    {
+        $user = User::findOrFail($this->employeeId);
+        $user->is_active = ! $user->is_active;
+        $user->save();
+
+        $statusText = $user->is_active ? 'diaktifkan' : 'dinonaktifkan';
+        $this->notice = 'Akun karyawan berhasil ' . $statusText . '.';
+    }
+
+    /**
+     * Hapus karyawan menggunakan Soft Delete (User & Karyawan)
+     */
+    public function deleteEmployee(): void
+    {
+        DB::transaction(function () {
+            $user = User::with('karyawan')->findOrFail($this->employeeId);
+
+            if ($user->karyawan) {
+                $user->karyawan->delete();
+            }
+
+            $user->delete();
+        });
+
+        session()->flash('notice', 'Data karyawan berhasil dihapus.');
+        $this->redirect($this->backUrl, navigate: true);
     }
 
     private function buildBackUrl(): string
@@ -225,9 +224,39 @@ class Show extends Component
 
     public function render(): View
     {
-        $employee = EmployeeData::find($this->employeeId);
+        $user = User::with('karyawan')->findOrFail($this->employeeId);
 
-        abort_if($employee === null, 404);
+        $pasfotoPath = $user->profil_foto_path ?? $user->karyawan?->pas_foto_path;
+        $ktpPath = $user->karyawan?->ktp_path;
+        $kkPath = $user->karyawan?->kk_path;
+
+        $employee = [
+            'id' => $user->id,
+            'name' => $user->nama,
+            'email' => $user->email,
+            'role' => 'Karyawan',
+            'status' => $user->is_active ? 'aktif' : 'nonaktif',
+            'phone' => $user->no_hp ?? '-',
+            'address' => $user->alamat ?? '-',
+            'position' => $user->karyawan?->jabatan ?? '-',
+            'gender' => $user->karyawan?->jk_karyawan === 'L' ? 'Laki-laki' : ($user->karyawan?->jk_karyawan === 'P' ? 'Perempuan' : '-'),
+            'employee_code' => $user->karyawan ? 'EMP-' . str_pad($user->karyawan->id, 4, '0', STR_PAD_LEFT) : $user->id,
+            'documents' => [
+                'pasfoto' => (bool) $pasfotoPath,
+                'ktp' => (bool) $ktpPath,
+                'kk' => (bool) $kkPath,
+            ],
+            'document_paths' => [
+                'pasfoto' => $pasfotoPath,
+                'ktp' => $ktpPath,
+                'kk' => $kkPath,
+            ],
+            'document_names' => [
+                'pasfoto' => $pasfotoPath ? basename($pasfotoPath) : null,
+                'ktp' => $ktpPath ? basename($ktpPath) : null,
+                'kk' => $kkPath ? basename($kkPath) : null,
+            ],
+        ];
 
         return view('livewire.admin.karyawan.show', [
             'employee' => $employee,

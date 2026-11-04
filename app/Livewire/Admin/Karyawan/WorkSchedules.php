@@ -2,8 +2,8 @@
 
 namespace App\Livewire\Admin\Karyawan;
 
-use App\Mock\WorkScheduleData;
 use App\Support\ArrayPagination;
+use App\Support\Schedules\ScheduleOverview;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -25,20 +25,28 @@ class WorkSchedules extends Component
         $this->resetPage();
     }
 
-    public function render(): View
+    public function render(ScheduleOverview $overview): View
     {
         $keyword = trim($this->search);
 
-        $rows = collect(WorkScheduleData::employeeRows())
+        $rows = collect($overview->employeeRows())
             ->filter(fn (array $employee): bool => $keyword === ''
                 || Str::contains($employee['name'], $keyword, ignoreCase: true))
             ->values()
             ->all();
 
         return view('livewire.admin.karyawan.work-schedules', [
-            'schedules' => WorkScheduleData::schedulesWithCounts(),
-            'employees' => ArrayPagination::make($rows, $this->getPage(), 5, route('admin.karyawan.work-schedules.index')),
-            'effectiveDateLabel' => CarbonImmutable::parse(WorkScheduleData::tomorrow())->locale('id')->translatedFormat('d F Y'),
+            'schedules' => $overview->scheduleRows(),
+            'employees' => ArrayPagination::make(
+                $rows,
+                $this->getPage(),
+                5,
+                route('admin.karyawan.work-schedules.index'),
+            ),
+            'effectiveDateLabel' => CarbonImmutable::today('Asia/Jakarta')
+                ->addDay()
+                ->locale('id')
+                ->translatedFormat('d F Y'),
         ]);
     }
 }

@@ -53,8 +53,7 @@
             id="reset-password-description"
             class="mt-4 text-sm leading-6 text-slate-600"
         >
-            Apakah Anda yakin ingin mereset password
-            akun karyawan berikut?
+            Apakah Anda yakin ingin mereset password akun karyawan berikut menjadi <strong class="font-semibold text-slate-900">crog2026</strong>?
         </p>
 
         {{-- Identitas Karyawan --}}
@@ -72,7 +71,7 @@
         </div>
 
         {{-- Tombol Konfirmasi --}}
-        <div class="mt-16 flex items-center justify-end gap-3">
+        <div class="mt-8 flex items-center justify-end gap-3">
 
             {{-- Batal --}}
             <x-ui.button
@@ -81,19 +80,20 @@
                 autofocus
                 x-on:click="$refs.resetPasswordDialog.close()"
             >
-                Tidak
+                Batal
             </x-ui.button>
 
-            {{-- Simulasi Konfirmasi --}}
+            {{-- Konfirmasi Reset --}}
             <x-ui.button
                 variant="primary"
                 size="sm"
-                x-on:click="
-                    resetConfirmed = true;
-                    $refs.resetPasswordDialog.close();
-                "
+                wire:click="resetPassword"
+                x-on:click="$refs.resetPasswordDialog.close()"
+                wire:loading.attr="disabled"
+                wire:target="resetPassword"
             >
-                Ya, Reset
+                <span wire:loading.remove wire:target="resetPassword">Ya, Reset</span>
+                <span wire:loading wire:target="resetPassword">Mereset...</span>
             </x-ui.button>
 
         </div>

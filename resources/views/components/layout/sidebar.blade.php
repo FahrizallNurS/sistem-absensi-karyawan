@@ -1,3 +1,4 @@
+
 @php
     $menus = [
         [
@@ -48,6 +49,7 @@
             <p class="truncate text-sm font-bold text-slate-900">
                 Presensi Pintar
             </p>
+
             <p class="text-xs text-slate-400">
                 Panel Admin
             </p>
@@ -56,10 +58,10 @@
 
     {{-- Navigasi --}}
     <nav aria-label="Navigasi Admin" class="flex-1 space-y-1 px-3 py-5">
-
         @foreach ($menus as $menu)
             @php
                 $available = \Illuminate\Support\Facades\Route::has($menu['route']);
+
                 $active = request()->routeIs($menu['match']);
 
                 $baseClass = 'flex h-11 items-center gap-3 rounded-lg text-sm font-medium transition-colors';
@@ -74,6 +76,7 @@
             @if ($available)
                 <a
                     href="{{ route($menu['route']) }}"
+                    wire:navigate
                     @if ($active) aria-current="page" @endif
                     aria-label="{{ $menu['label'] }}"
                     class="{{ $baseClass }} {{ $stateClass }}"
@@ -100,7 +103,6 @@
                 </span>
             @endif
         @endforeach
-
     </nav>
 
     {{-- Profil Admin --}}
@@ -117,23 +119,105 @@
                 <p class="truncate text-sm font-semibold text-slate-900">
                     {{ $adminIdentity['name'] }}
                 </p>
+
                 <p class="text-xs text-slate-500">
                     {{ $adminIdentity['position'] }}
                 </p>
             </div>
         </div>
 
-        <button
-            type="button"
-            disabled
-            title="Tersedia setelah autentikasi dibuat"
-            class="mt-3 flex h-10 w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-slate-200 text-sm font-medium text-red-400 opacity-60"
-        >
-            <x-ui.icon name="log-out" />
+        {{-- Logout Confirmation --}}
+        <div x-data class="mt-3">
 
-            <span x-show="sidebarExpanded" x-cloak>
-                Keluar
-            </span>
-        </button>
+            {{-- Tombol pembuka modal --}}
+            <button
+                type="button"
+                x-on:click="$refs.logoutDialog.showModal()"
+                aria-haspopup="dialog"
+                aria-controls="logout-confirmation-dialog"
+                title="Keluar dari akun"
+                class="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-red-600 transition-colors hover:border-red-200 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
+            >
+                <x-ui.icon name="log-out" />
+
+                <span x-show="sidebarExpanded" x-cloak>
+                    Keluar
+                </span>
+            </button>
+
+            {{-- Reuse modal existing --}}
+            <x-ui.modal
+                :open-on-mount="false"
+                max-width="md"
+                x-ref="logoutDialog"
+                id="logout-confirmation-dialog"
+                role="alertdialog"
+                aria-labelledby="logout-confirmation-title"
+                aria-describedby="logout-confirmation-description"
+            >
+                <div class="p-6">
+
+                    {{-- Header Modal --}}
+                    <div class="flex items-center gap-3">
+                        <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                            <x-ui.icon
+                                name="log-out"
+                                class="size-5"
+                            />
+                        </div>
+
+                        <h2
+                            id="logout-confirmation-title"
+                            class="text-lg font-bold text-slate-900"
+                        >
+                            Keluar dari Akun?
+                        </h2>
+                    </div>
+
+                    {{-- Deskripsi --}}
+                    <p
+                        id="logout-confirmation-description"
+                        class="mt-4 text-sm leading-6 text-slate-600"
+                    >
+                        Apakah Anda yakin ingin keluar dari akun
+                        Presensi Pintar? Anda perlu masuk kembali
+                        untuk mengakses Dashboard Admin.
+                    </p>
+
+                    {{-- Form Logout --}}
+                    <form
+                        method="POST"
+                        action="{{ route('logout') }}"
+                        class="mt-7 flex flex-wrap justify-end gap-3"
+                    >
+                        @csrf
+
+                        {{-- Batal --}}
+                        <x-ui.button
+                            variant="outline"
+                            size="sm"
+                            autofocus
+                            x-on:click="$refs.logoutDialog.close()"
+                        >
+                            Batal
+                        </x-ui.button>
+
+                        {{-- Konfirmasi Logout --}}
+                        <x-ui.button
+                            variant="danger"
+                            size="sm"
+                            type="submit"
+                        >
+                            <x-ui.icon
+                                name="log-out"
+                                class="size-4"
+                            />
+
+                            Ya, Keluar
+                        </x-ui.button>
+                    </form>
+                </div>
+            </x-ui.modal>
+        </div>
     </div>
-</aside>    
+</aside>

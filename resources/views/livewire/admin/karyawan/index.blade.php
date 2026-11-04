@@ -178,15 +178,8 @@
                             <x-ui.button
                                 variant="soft"
                                 size="sm"
-                                :href="route(
-                                    'admin.karyawan.show',
-                                    [
-                                        'employee' => $employee['id'],
-                                        'search' => $search,
-                                        'status' => $status,
-                                        'page' => $employees->currentPage(),
-                                    ]
-                                )"
+                                href="{{ route('admin.karyawan.show', $employee['id']) }}"
+                                wire:navigate
                             >
                                 Lihat
                             </x-ui.button>
