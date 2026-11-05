@@ -17,6 +17,7 @@ class Index extends Component
     use WithPagination;
 
     private const PER_PAGE = 5;
+
     private const STATUSES = ['semua', 'aktif', 'nonaktif'];
 
     #[Url(except: '')]
@@ -51,7 +52,7 @@ class Index extends Component
     {
         // Eager load relasi 'karyawan' agar query efisien saat mengambil data jabatan
         $query = User::with('karyawan')->where('role', 'karyawan');
-        
+
         $keyword = trim($this->search);
 
         if ($keyword !== '') {
@@ -69,8 +70,7 @@ class Index extends Component
             ->through(static fn (User $user): array => [
                 'id' => $user->id,
                 'name' => $user->nama,
-                // Kita gunakan ID dari tabel Karyawan sebagai kode, atau fallback ke ID User jika Karyawan belum dibuat (mencegah error)
-                'employee_code' => $user->karyawan ? 'EMP-' . str_pad($user->karyawan->id, 4, '0', STR_PAD_LEFT) : $user->id,
+                'employee_code' => $user->karyawan?->employee_code ?? '-',
                 // Ambil jabatan asli dari tabel karyawan di database
                 'position' => $user->karyawan->jabatan ?? '-',
                 'email' => $user->email,

@@ -4,7 +4,9 @@
         :items="[
             [
                 'label' => 'Monitoring Presensi',
-                'url' => route('admin.presensi.index'),
+                'url' => $focusDate !== ''
+                    ? route('admin.presensi.index', ['date' => $focusDate])
+                    : route('admin.presensi.index'),
             ],
             ['label' => 'Riwayat'],
         ]"
@@ -26,6 +28,28 @@
         <x-presensi.employee-card
             :employee="$employee"
         />
+
+        @if ($focusDate !== '')
+            <div
+                class="flex flex-wrap items-center gap-x-2 gap-y-1
+                       rounded-2xl border border-blue-200
+                       bg-blue-50/70 px-4 py-3.5"
+            >
+                <span class="text-xs text-slate-500">
+                    Tanggal dipilih:
+                </span>
+
+                <span class="text-sm font-semibold text-slate-800">
+                    {{ $focusDateLabel }}
+                </span>
+
+                @unless ($focusDateFound)
+                    <span class="text-xs font-medium text-amber-700">
+                        Tidak ada catatan pada tanggal tersebut.
+                    </span>
+                @endunless
+            </div>
+        @endif
 
         <x-presensi.attendance-card
             mode="history"

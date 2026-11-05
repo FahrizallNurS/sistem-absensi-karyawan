@@ -2,11 +2,11 @@
 
 namespace App\Livewire\Admin\Presensi;
 
-use App\Enums\JenisPresensi;
 use App\Models\Karyawan;
-use App\Models\LogPresensi;
 use App\Models\LokasiKantor;
+use App\Models\RekapPresensi;
 use App\Support\ArrayPagination;
+use App\Support\Attendance\AttendanceRecordStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -47,42 +47,27 @@ class Index extends Component
             ->orderBy('id')
             ->get();
 
-        $logs = LogPresensi::query()
+        $recaps = RekapPresensi::query()
             ->whereIn('karyawan_id', $employees->modelKeys())
-            ->whereBetween('waktu_presensi', [
-                $date->copy()->startOfDay(),
-                $date->copy()->endOfDay(),
-            ])
-            ->orderBy('waktu_presensi')
-            ->orderBy('id')
+            ->whereDate('tanggal_presensi', $date->toDateString())
             ->get()
-            ->groupBy('karyawan_id');
+            ->keyBy('karyawan_id');
 
         $rows = $employees
-            ->map(function (Karyawan $employee) use ($logs): array {
-                $employeeLogs = $logs->get($employee->id, collect());
-                $checkIn = $employeeLogs->first(
-                    fn (LogPresensi $log): bool => $log->jenis_presensi === JenisPresensi::Masuk
-                );
-                $checkOut = $employeeLogs->last(
-                    fn (LogPresensi $log): bool => $log->jenis_presensi === JenisPresensi::Keluar
-                );
-                $status = $this->recordStatus($checkIn, $checkOut);
+            ->map(function (Karyawan $employee) use ($recaps): array {
+                $recap = $recaps->get($employee->id);
+                $status = AttendanceRecordStatus::fromRecap($recap);
 
                 return [
                     'id' => $employee->id,
-                    'employee_code' => 'EMP-'.str_pad((string) $employee->id, 4, '0', STR_PAD_LEFT),
+                    'employee_code' => $employee->employee_code,
                     'name' => $employee->user->nama,
                     'position' => $employee->jabatan,
                     'account_status' => $employee->user->is_active ? 'active' : 'inactive',
-                    'check_in' => $checkIn?->waktu_presensi?->format('H:i'),
-                    'check_out' => $checkOut?->waktu_presensi?->format('H:i'),
+                    'check_in' => $recap?->waktu_masuk?->format('H:i'),
+                    'check_out' => $recap?->waktu_keluar?->format('H:i'),
                     'status' => $status,
-                    'status_rank' => match ($status) {
-                        'complete' => 0,
-                        'missing_checkout' => 1,
-                        default => 2,
-                    },
+                    'status_rank' => AttendanceRecordStatus::rank($status),
                 ];
             })
             ->sortBy([
@@ -131,14 +116,5 @@ class Index extends Component
         }
 
         return $date->startOfDay();
-    }
-
-    private function recordStatus(?LogPresensi $checkIn, ?LogPresensi $checkOut): string
-    {
-        if ($checkIn === null) {
-            return 'unrecorded';
-        }
-
-        return $checkOut === null ? 'missing_checkout' : 'complete';
     }
 }

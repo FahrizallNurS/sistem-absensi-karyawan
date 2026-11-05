@@ -89,7 +89,7 @@ class WorkScheduleEditor extends Component
                 || Str::contains($employee->user->nama, $keyword, ignoreCase: true))
             ->map(fn (Karyawan $employee): array => [
                 'id' => $employee->id,
-                'employee_code' => sprintf('EMP-%03d', $employee->id),
+                'employee_code' => $employee->employee_code,
                 'name' => $employee->user->nama,
                 'position' => $employee->jabatan,
             ])

@@ -1,6 +1,7 @@
 @props([
     'records',
     'mode' => 'monitoring',
+    'date' => '',
 ])
 
 @php
@@ -56,7 +57,7 @@
                     'w-[32%]' => $isHistory,
                 ])
             >
-                {{ $isHistory ? 'Status' : 'Status Pencatatan' }}
+                Status
             </th>
 
             @unless ($isHistory)
@@ -75,11 +76,22 @@
 
         @forelse ($records as $row)
 
+            @php
+                $isHighlighted = $isHistory
+                    && ($row['is_highlighted'] ?? false);
+            @endphp
+
             <tr
                 wire:key="attendance-{{ $isHistory
-                    ? 'history-' . md5($row['date'])
+                    ? 'history-' . $row['date_iso']
                     : 'employee-' . $row['id'] }}"
-                class="transition-colors hover:bg-slate-50"
+                @if ($isHighlighted) aria-current="date" @endif
+                @class([
+                    'transition-colors',
+                    'bg-blue-50/70 ring-1 ring-inset ring-blue-200 hover:bg-blue-50'
+                        => $isHighlighted,
+                    'hover:bg-slate-50' => ! $isHighlighted,
+                ])
             >
 
                 {{-- Tanggal / Identitas Karyawan --}}
@@ -87,12 +99,25 @@
 
                     @if ($isHistory)
 
-                        <span
-                            class="whitespace-nowrap text-sm
-                                   font-semibold text-slate-800"
-                        >
-                            {{ $row['date'] }}
-                        </span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span
+                                class="whitespace-nowrap text-sm
+                                       font-semibold text-slate-800"
+                            >
+                                {{ $row['date'] }}
+                            </span>
+
+                            @if ($isHighlighted)
+                                <span
+                                    class="inline-flex items-center
+                                           rounded-full bg-blue-100
+                                           px-2 py-0.5 text-[11px]
+                                           font-semibold text-blue-700"
+                                >
+                                    Tanggal dipilih
+                                </span>
+                            @endif
+                        </div>
 
                     @else
 
@@ -151,6 +176,7 @@
                             class="font-semibold"
                             :href="route('admin.presensi.history', [
                                 'employee' => $row['id'],
+                                'date' => $date ?: null,
                             ])"
                         >
                             Lihat Riwayat

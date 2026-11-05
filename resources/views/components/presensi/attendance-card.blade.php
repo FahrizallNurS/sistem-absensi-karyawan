@@ -34,8 +34,8 @@
 
             <p class="mt-1 text-sm text-slate-600">
                 {{ $isHistory
-                    ? 'Riwayat waktu masuk dan keluar melalui Fingerprint dan Mobile.'
-                    : 'Catatan jam masuk dan keluar karyawan pada tanggal yang dipilih.' }}
+                    ? 'Riwayat status, waktu masuk, dan keluar melalui Fingerprint dan Mobile.'
+                    : 'Status kehadiran, jam masuk, dan jam keluar karyawan pada tanggal yang dipilih.' }}
             </p>
         </div>
 
@@ -63,6 +63,7 @@
     <x-presensi.attendance-table
         :records="$records"
         :mode="$mode"
+        :date="$date"
     />
 
     {{-- Pagination Existing --}}

@@ -4,12 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 #[Fillable([
     'users_id',
@@ -22,7 +23,20 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 class Karyawan extends Model
 {
     use HasFactory, SoftDeletes;
+
     protected $table = 'karyawan';
+
+    protected function employeeCode(): Attribute
+    {
+        return Attribute::get(
+            fn (): string => 'EMP-'.str_pad(
+                (string) $this->getKey(),
+                3,
+                '0',
+                STR_PAD_LEFT,
+            ),
+        );
+    }
 
     public function user(): BelongsTo
     {

@@ -76,7 +76,7 @@ final class AttendanceHistoryTest extends TestCase
         Livewire::test(History::class, ['employee' => $this->employee->id])
             ->assertSet('month', '2026-11')
             ->assertSee('Ajii Pratama')
-            ->assertSee('EMP-'.str_pad((string) $this->employee->id, 4, '0', STR_PAD_LEFT))
+            ->assertSee('EMP-'.str_pad((string) $this->employee->id, 3, '0', STR_PAD_LEFT))
             ->assertSee('04 Nov 2026')
             ->assertSee('07:51')
             ->assertSee('16:06')
@@ -100,6 +100,59 @@ final class AttendanceHistoryTest extends TestCase
             ->assertSee('30 Okt 2026')
             ->assertSee('Belum Keluar')
             ->assertDontSee('04 Nov 2026');
+    }
+
+    public function test_history_uses_selected_monitoring_date_and_highlights_it(): void
+    {
+        $this->recap('2026-10-30', '08:15', null, 'Hadir');
+        $this->recap('2026-11-04', '07:51', '16:06', 'Hadir');
+
+        Livewire::withQueryParams(['date' => '2026-10-30'])
+            ->test(History::class, ['employee' => $this->employee->id])
+            ->assertSet('month', '2026-10')
+            ->assertSet('date', '2026-10-30')
+            ->assertSee('Tanggal dipilih')
+            ->assertSee('30 Okt 2026')
+            ->assertDontSee('04 Nov 2026')
+            ->assertSeeHtml('aria-current="date"');
+    }
+
+    public function test_history_opens_the_page_containing_the_selected_date(): void
+    {
+        foreach ([2, 3, 4, 5, 6, 9, 10] as $day) {
+            $this->recap(sprintf('2026-11-%02d', $day), '07:51', '16:06', 'Hadir');
+        }
+
+        Livewire::withQueryParams(['date' => '2026-11-02'])
+            ->test(History::class, ['employee' => $this->employee->id])
+            ->assertSet('paginators.page', 2)
+            ->assertSee('02 Nov 2026')
+            ->assertDontSee('10 Nov 2026');
+    }
+
+    public function test_history_reports_when_selected_date_has_no_record(): void
+    {
+        $this->recap('2026-11-04', '07:51', '16:06', 'Hadir');
+
+        Livewire::withQueryParams(['date' => '2026-11-03'])
+            ->test(History::class, ['employee' => $this->employee->id])
+            ->assertSee('Tanggal dipilih')
+            ->assertSee('03 Nov 2026')
+            ->assertSee('Tidak ada catatan pada tanggal tersebut.')
+            ->assertDontSeeHtml('aria-current="date"');
+    }
+
+    public function test_changing_month_clears_the_selected_date(): void
+    {
+        $this->recap('2026-10-30', '08:15', null, 'Hadir');
+
+        Livewire::withQueryParams(['date' => '2026-10-30'])
+            ->test(History::class, ['employee' => $this->employee->id])
+            ->assertSet('date', '2026-10-30')
+            ->set('month', '2026-11')
+            ->assertSet('month', '2026-11')
+            ->assertSet('date', '')
+            ->assertDontSee('Tanggal dipilih');
     }
 
     public function test_history_rejects_unknown_employee(): void

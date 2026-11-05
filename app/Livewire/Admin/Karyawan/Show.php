@@ -37,7 +37,7 @@ class Show extends Component
         $this->employeeId = (int) $employee;
 
         abort_if(
-            !User::where('id', $this->employeeId)->where('role', 'karyawan')->exists(),
+            ! User::where('id', $this->employeeId)->where('role', 'karyawan')->exists(),
             404
         );
 
@@ -98,10 +98,10 @@ class Show extends Component
             'form.phone' => ['nullable', 'string', 'min:8', 'max:25'],
             'form.position' => ['required', 'string', 'max:150'],
             'form.email' => [
-                'required', 
-                'email:rfc', 
+                'required',
+                'email:rfc',
                 'max:255',
-                Rule::unique('users', 'email')->ignore($this->employeeId)
+                Rule::unique('users', 'email')->ignore($this->employeeId),
             ],
         ], [
             'required' => ':attribute wajib diisi.',
@@ -122,13 +122,13 @@ class Show extends Component
             $user = User::findOrFail($this->employeeId);
             $user->nama = trim($validated['form']['name']);
             $user->email = mb_strtolower(trim($validated['form']['email']));
-            
+
             $phone = trim($validated['form']['phone'] ?? '');
-            $user->no_hp = $phone === '' ? null : '+62' . $phone;
-            
+            $user->no_hp = $phone === '' ? null : '+62'.$phone;
+
             $address = trim($validated['form']['address'] ?? '');
             $user->alamat = $address === '' ? null : $address;
-            
+
             $user->save();
 
             $karyawan = $user->karyawan;
@@ -155,7 +155,7 @@ class Show extends Component
         $user->password = Hash::make('crog2026');
         $user->save();
 
-        $this->notice = 'Password akun ' . $user->nama . ' berhasil direset menjadi default "crog2026".';
+        $this->notice = 'Password akun '.$user->nama.' berhasil direset menjadi default "crog2026".';
     }
 
     /**
@@ -168,7 +168,7 @@ class Show extends Component
         $user->save();
 
         $statusText = $user->is_active ? 'diaktifkan' : 'dinonaktifkan';
-        $this->notice = 'Akun karyawan berhasil ' . $statusText . '.';
+        $this->notice = 'Akun karyawan berhasil '.$statusText.'.';
     }
 
     /**
@@ -240,7 +240,7 @@ class Show extends Component
             'address' => $user->alamat ?? '-',
             'position' => $user->karyawan?->jabatan ?? '-',
             'gender' => $user->karyawan?->jk_karyawan === 'L' ? 'Laki-laki' : ($user->karyawan?->jk_karyawan === 'P' ? 'Perempuan' : '-'),
-            'employee_code' => $user->karyawan ? 'EMP-' . str_pad($user->karyawan->id, 4, '0', STR_PAD_LEFT) : $user->id,
+            'employee_code' => $user->karyawan?->employee_code ?? '-',
             'documents' => [
                 'pasfoto' => (bool) $pasfotoPath,
                 'ktp' => (bool) $ktpPath,

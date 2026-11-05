@@ -81,11 +81,16 @@ class AttendanceHistorySeeder extends Seeder
             };
         }
 
+        $extraCutiDate = $this->nextWorkingDate();
+        $this->seedCuti($employee, $extraCutiDate);
+
         $first = $dates[0]->toDateString();
         $last = $dates[$lastIndex]->toDateString();
 
         $this->command?->info(
-            'Riwayat presensi '.self::EMAIL." dibuat: {$first} s/d {$last}."
+            'Riwayat presensi '.self::EMAIL
+            ." dibuat: {$first} s/d {$last}."
+            ." Cuti tambahan: {$extraCutiDate->toDateString()}."
         );
     }
 
@@ -300,6 +305,11 @@ class AttendanceHistorySeeder extends Seeder
             ->where('karyawan_id', $employee->id)
             ->where('alasan_lembur', 'like', self::MARKER.'%')
             ->delete();
+
+        RekapPresensi::query()
+            ->where('karyawan_id', $employee->id)
+            ->where('catatan', self::MARKER)
+            ->delete();
     }
 
     private function seedUuid(int $employeeId, CarbonImmutable $date, JenisPresensi $jenis): string
@@ -308,6 +318,17 @@ class AttendanceHistorySeeder extends Seeder
             Uuid::NAMESPACE_URL,
             "sistem-absensi:attendance-history:{$employeeId}:{$date->toDateString()}:{$jenis->value}",
         )->toString();
+    }
+
+    private function nextWorkingDate(): CarbonImmutable
+    {
+        $date = $this->now->addDay();
+
+        while ($date->isWeekend()) {
+            $date = $date->addDay();
+        }
+
+        return $date;
     }
 
     private function workingDates(): array

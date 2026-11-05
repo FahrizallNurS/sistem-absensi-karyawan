@@ -196,7 +196,7 @@ final class ScheduleOverview
 
                 return [
                     'id' => $employee->id,
-                    'employee_code' => sprintf('EMP-%03d', $employee->id),
+                    'employee_code' => $employee->employee_code,
                     'name' => $employee->user->nama,
                     'position' => $employee->jabatan,
                     'schedule_today' => $this->employeeSchedulePayload($todaySchedule),

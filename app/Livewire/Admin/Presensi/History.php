@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Presensi;
 use App\Actions\Attendance\GetAttendanceHistoryAction;
 use App\Models\Karyawan;
 use App\Support\ArrayPagination;
+use App\Support\Attendance\AttendanceRecordStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -44,6 +45,9 @@ class History extends Component
     #[Url(except: '')]
     public string $month = '';
 
+    #[Url(except: '')]
+    public string $date = '';
+
     public function mount(string $employee): void
     {
         $employeeId = filter_var($employee, FILTER_VALIDATE_INT);
@@ -52,11 +56,33 @@ class History extends Component
         abort_unless(Karyawan::query()->whereKey($employeeId)->exists(), 404);
 
         $this->employeeId = $employeeId;
+
+        $requestedDate = $this->parseDate($this->date)
+            ?? $this->parseDate((string) request()->query('date', ''));
+
+        if ($requestedDate !== null) {
+            $this->date = $requestedDate->toDateString();
+            $this->month = $requestedDate->format('Y-m');
+
+            return;
+        }
+
+        $this->date = '';
+
+        if ($this->month === '') {
+            $queryMonth = request()->query('month');
+
+            if (is_string($queryMonth)) {
+                $this->month = $queryMonth;
+            }
+        }
+
         $this->month = $this->selectedMonth()->format('Y-m');
     }
 
     public function updatedMonth(): void
     {
+        $this->date = '';
         $this->month = $this->selectedMonth()->format('Y-m');
         $this->resetPage();
     }
@@ -68,25 +94,44 @@ class History extends Component
             ->findOrFail($this->employeeId);
 
         $month = $this->selectedMonth();
+        $focusDate = $this->parseDate($this->date);
+        $focusDate = $focusDate?->format('Y-m') === $month->format('Y-m')
+            ? $focusDate
+            : null;
+        $focusDateIso = $focusDate?->toDateString();
+
         $history = app(GetAttendanceHistoryAction::class)->execute(
             $employee->user,
             $month->format('Y-m'),
         );
 
         $rows = collect($history['riwayat'])
-            ->map(function (array $item): array {
+            ->map(function (array $item) use ($focusDateIso): array {
                 return [
                     'date' => $this->formatDate($item['tanggal']),
+                    'date_iso' => $item['tanggal'],
                     'check_in' => $item['waktu_masuk'],
                     'check_out' => $item['waktu_keluar'],
-                    'status' => $this->recordStatus(
+                    'status' => AttendanceRecordStatus::resolve(
                         $item['status'],
-                        $item['waktu_masuk'],
-                        $item['waktu_keluar'],
+                        $item['waktu_masuk'] !== null,
+                        $item['waktu_keluar'] !== null,
                     ),
+                    'is_highlighted' => $focusDateIso !== null
+                        && $item['tanggal'] === $focusDateIso,
                 ];
             })
             ->all();
+
+        $focusIndex = $focusDateIso === null
+            ? false
+            : collect($rows)->search(
+                fn (array $row): bool => $row['is_highlighted']
+            );
+
+        if ($focusIndex !== false && ! array_key_exists('page', $this->paginators)) {
+            $this->setPage(intdiv($focusIndex, self::PER_PAGE) + 1);
+        }
 
         $records = ArrayPagination::make(
             $rows,
@@ -98,7 +143,7 @@ class History extends Component
         return view('livewire.admin.presensi.history', [
             'employee' => [
                 'id' => $employee->id,
-                'employee_code' => 'EMP-'.str_pad((string) $employee->id, 4, '0', STR_PAD_LEFT),
+                'employee_code' => $employee->employee_code,
                 'name' => $employee->user->nama,
                 'position' => $employee->jabatan,
                 'account_status' => $employee->user->is_active ? 'active' : 'inactive',
@@ -106,7 +151,31 @@ class History extends Component
             'records' => $records,
             'month' => $month->format('Y-m'),
             'periodLabel' => $this->formatPeriod($month),
+            'focusDate' => $focusDateIso ?? '',
+            'focusDateLabel' => $focusDateIso === null
+                ? ''
+                : $this->formatDate($focusDateIso),
+            'focusDateFound' => $focusIndex !== false,
         ]);
+    }
+
+    private function parseDate(string $date): ?CarbonImmutable
+    {
+        if ($date === '') {
+            return null;
+        }
+
+        try {
+            $parsed = CarbonImmutable::createFromFormat(
+                '!Y-m-d',
+                $date,
+                config('attendance.mobile.timezone'),
+            );
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $parsed === false ? null : $parsed;
     }
 
     private function selectedMonth(): CarbonImmutable
@@ -128,21 +197,6 @@ class History extends Component
         }
 
         return $month->startOfMonth();
-    }
-
-    private function recordStatus(string $status, ?string $checkIn, ?string $checkOut): string
-    {
-        return match ($status) {
-            'Hadir' => match (true) {
-                $checkIn === null => 'unrecorded',
-                $checkOut === null => 'missing_checkout',
-                default => 'complete',
-            },
-            'Izin' => 'izin',
-            'Cuti' => 'cuti',
-            'Tidak-Hadir' => 'absent',
-            default => 'unrecorded',
-        };
     }
 
     private function formatDate(string $date): string
