@@ -1,0 +1,256 @@
+/* =========================================
+   OWNER - POPUP KONFIRMASI LOGOUT
+   Gaya mengikuti modal Pengajuan dan warna utama Owner.
+========================================= */
+
+/* Browser/global CSS tidak boleh membuat elemen hidden terlihat. */
+.owner-logout-modal[hidden] {
+    display: none !important;
+}
+
+body.owner-logout-modal-open {
+    overflow: hidden;
+}
+
+.owner-logout-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    isolation: isolate;
+}
+
+.owner-logout-backdrop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: rgb(226 232 240 / 58%);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    cursor: default;
+}
+
+.owner-logout-dialog {
+    position: relative;
+    z-index: 1;
+    width: min(390px, 100%);
+    overflow: hidden;
+    border: 1px solid #e1e8f4;
+    border-radius: 11px;
+    background: #ffffff;
+    box-shadow: 0 18px 55px rgb(22 42 78 / 20%),
+                0 4px 12px rgb(22 42 78 / 8%);
+    animation: owner-logout-dialog-in 170ms ease-out;
+}
+
+.owner-logout-dialog-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 10px 15px;
+    background: #ed2828;
+}
+
+.owner-logout-dialog-header h2 {
+    width: 100%;
+    margin: 0;
+    text-align: center;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.4;
+    letter-spacing: -0.1px;
+}
+
+.owner-logout-dialog-close {
+    position: absolute;
+    right: 15px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    color: #ffffff;
+    background: rgb(255 255 255 / 12%);
+    font: inherit;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 150ms ease, transform 150ms ease;
+}
+
+.owner-logout-dialog-close:hover {
+    background: rgb(255 255 255 / 24%);
+    transform: rotate(90deg);
+}
+
+.owner-logout-dialog-body {
+    padding: 18px 20px 17px;
+}
+
+.owner-logout-dialog-body p {
+    margin: 0 0 18px;
+    color: #52627b;
+    font-size: 13px;
+    line-height: 1.65;
+}
+
+.owner-logout-dialog-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 10px;
+}
+
+.owner-logout-dialog-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 82px;
+    min-height: 36px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease,
+                color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.owner-logout-cancel {
+    border-color: #d8e5ff !important;
+    color: #d62424;
+    background: #ffeaea;
+}
+
+.owner-logout-cancel:hover {
+    border-color: #ffbfbf !important;
+    color: #bd1919;
+    background: #ffdcdc;
+}
+
+.owner-logout-confirm {
+    border-color: #ed2828 !important;
+    color: #ffffff;
+    background: #ed2828;
+    box-shadow: 0 3px 8px rgba(237, 40, 40, 0.18);
+}
+
+.owner-logout-confirm:hover {
+    border-color: #d21e1e !important;
+    background: #d21e1e;
+    box-shadow: 0 5px 13px rgba(237, 40, 40, 0.27);
+    transform: translateY(-1px);
+}
+
+.owner-logout-confirm:disabled {
+    opacity: 0.65;
+    cursor: wait;
+    transform: none;
+}
+
+.owner-logout-dialog-actions button:focus-visible,
+.owner-logout-dialog-close:focus-visible {
+    outline: 3px solid rgba(235, 37, 37, 0.25);
+    outline-offset: 2px;
+}
+
+@keyframes owner-logout-dialog-in {
+    from { opacity: 0; transform: translateY(7px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Hover tombol Keluar: highlight dan glow merah lembut. */
+.owner-sidebar .owner-logout {
+    min-height: 38px;
+    padding: 8px 9px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    color: #dc3545;
+    background: transparent;
+    cursor: pointer;
+    transition: color 160ms ease, background 160ms ease,
+                border-color 160ms ease, box-shadow 160ms ease,
+                transform 160ms ease;
+}
+
+.owner-sidebar .owner-logout:hover {
+    color: #e11d48;
+    border-color: #ffe0e5;
+    background: #fff1f3;
+    box-shadow: 0 5px 16px rgb(225 29 72 / 15%),
+                0 0 10px rgb(225 29 72 / 9%);
+    transform: translateY(-1px);
+}
+
+.owner-sidebar .owner-logout:hover svg {
+    filter: drop-shadow(0 0 3px rgb(225 29 72 / 28%));
+}
+
+.owner-sidebar .owner-logout:active {
+    background: #ffe4e8;
+    box-shadow: 0 2px 7px rgb(225 29 72 / 13%);
+    transform: translateY(0);
+}
+
+.owner-sidebar .owner-logout:focus-visible {
+    outline: 3px solid rgb(220 53 69 / 20%);
+    outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+    .owner-logout-modal { padding: 16px; }
+    .owner-logout-dialog { width: min(360px, 100%); }
+    .owner-logout-dialog-body { padding: 17px 16px 15px; }
+    .owner-logout-dialog-actions button { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .owner-logout-dialog,
+    .owner-logout-dialog-close,
+    .owner-logout-dialog-actions button,
+    .owner-sidebar .owner-logout {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+.owner-logout-close {
+    display: none !important;
+}
+
+/* Kunci seluruh halaman ketika popup logout aktif */
+body.owner-logout-modal-open {
+    overflow: hidden !important;
+    touch-action: none;
+}
+
+/* Nonaktifkan interaksi seluruh elemen di belakang modal */
+body.owner-logout-modal-open > *:not(.owner-logout-modal) {
+    pointer-events: none !important;
+    user-select: none !important;
+}
+
+/* Popup tetap bisa menerima interaksi */
+body.owner-logout-modal-open .owner-logout-modal {
+    pointer-events: auto !important;
+}
+
+body.owner-logout-modal-open .owner-logout-dialog {
+    pointer-events: auto !important;
+}

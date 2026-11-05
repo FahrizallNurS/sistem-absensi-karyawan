@@ -1,0 +1,491 @@
+/* Migrasi dari owner.css: Kelola Admin. */
+/* =========================================
+   OWNER - KELOLA ADMIN
+========================================= */
+
+.owner-admin-page {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    min-width: 0;
+}
+
+/* Heading */
+.owner-admin-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 19px;
+}
+
+.owner-admin-heading h1 {
+    margin: 0 0 6px;
+    color: #172033;
+    font-size: 25px;
+    font-weight: 700;
+}
+
+.owner-admin-heading p {
+    margin: 0;
+    color: #71819b;
+    font-size: 13px;
+}
+
+.owner-admin-add-button {
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 40px;
+    flex-shrink: 0;
+    padding: 0 17px;
+    border: 0;
+    border-radius: 9px;
+    color: #ffffff;
+    background: #2864ed;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: 0 2px 4px rgb(37 99 235 / 12%);
+    cursor: pointer;
+}
+
+.owner-admin-add-button:hover {
+    background: #1d4ed8;
+}
+
+.owner-admin-add-button span {
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1;
+}
+
+/* Pilihan kantor */
+.owner-admin-officebar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border: 1px solid #e0e8f4;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.owner-admin-location-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    color: #2563eb;
+    background: #e6efff;
+    font-size: 20px;
+}
+
+.owner-admin-office-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.owner-admin-office-info small {
+    color: #71819b;
+    font-size: 11px;
+}
+
+.owner-admin-office-info strong {
+    color: #172033;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.owner-admin-officebar select {
+    height: 35px;
+    min-width: 190px;
+    margin-left: auto;
+    padding: 0 10px;
+    border: 1px solid #bfd5ff;
+    border-radius: 9px;
+    color: #1d4ed8;
+    background: #eff6ff;
+    font-family: inherit;
+    font-size: 12px;
+}
+
+/* Toolbar */
+.owner-admin-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.owner-admin-search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: min(320px, 100%);
+    height: 39px;
+    padding: 0 12px;
+    border: 1px solid #dce4f0;
+    border-radius: 11px;
+    background: #ffffff;
+}
+
+.owner-admin-search > span {
+    color: #8ca0bd;
+    font-size: 23px;
+    line-height: 1;
+}
+
+.owner-admin-search input {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    color: #334155;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12px;
+}
+
+.owner-admin-search input::placeholder {
+    color: #8ca0bd;
+}
+
+.owner-admin-status-tabs {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 4px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #f1f5f9;
+}
+
+.owner-admin-status-tabs button {
+    min-width: 68px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 8px;
+    color: #475569;
+    background: transparent;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.owner-admin-status-tabs button.is-active {
+    color: #1d4ed8;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgb(15 23 42 / 7%);
+}
+
+/* Tabel */
+.owner-admin-table-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #e0e8f4;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 2px 3px rgb(15 23 42 / 3%);
+}
+
+.owner-admin-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.owner-admin-table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.owner-admin-table thead {
+    background: #f8fafc;
+}
+
+.owner-admin-table th {
+    padding: 15px 20px;
+    border-bottom: 1px solid #e1e8f2;
+    color: #8a9bb5;
+    font-size: 10px;
+    font-weight: 600;
+    text-align: center;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.owner-admin-table td {
+    padding: 15px 20px;
+    border-bottom: 1px solid #edf1f7;
+    color: #40506a;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.owner-admin-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.owner-admin-table tbody tr:hover {
+    background: #fbfcff;
+}
+
+.owner-admin-table tr[hidden] {
+    display: none;
+}
+
+.owner-admin-table th:last-child,
+.owner-admin-table td:last-child {
+    text-align: center;
+}
+
+.owner-admin-person {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.owner-admin-person strong {
+    color: #172033;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.owner-admin-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    color: #1d4ed8;
+    background: #dbeafe;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.owner-admin-table tbody tr:nth-child(2n) .owner-admin-avatar {
+    color: #7c3aed;
+    background: #ede9fe;
+}
+
+.owner-admin-email {
+    color: #647b9e !important;
+}
+
+/* Badge status */
+.owner-admin-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 74px;
+    padding: 4px 10px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    box-sizing: border-box;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.status-admin-active {
+    border-color: #a7f3d0;
+    color: #059669;
+    background: #ecfdf5;
+}
+
+.status-admin-inactive {
+    border-color: #e2e8f0;
+    color: #475569;
+    background: #f1f5f9;
+}
+
+/* Tombol Detail */
+.owner-admin-detail-button {
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 7px 11px;
+    border: 0;
+    border-radius: 8px;
+    color: #1458f5;
+    background: #eff6ff;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.owner-admin-detail-button:hover {
+    background: #dbeafe;
+}
+
+.owner-admin-detail-button span {
+    font-size: 17px;
+    line-height: 1;
+}
+
+/* Footer */
+.owner-admin-empty {
+    padding: 26px 16px;
+    color: #71819b;
+    text-align: center;
+    font-size: 12px;
+}
+
+.owner-admin-empty[hidden] {
+    display: none;
+}
+
+.owner-admin-table-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px 23px;
+    border-top: 1px solid #edf1f7;
+}
+
+.owner-admin-table-footer > span {
+    color: #71819b;
+    font-size: 11px;
+}
+
+.owner-admin-pagination {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.owner-admin-pagination button {
+    min-width: 32px;
+    height: 33px;
+    padding: 0 9px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: #475569;
+    background: transparent;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.owner-admin-pagination button.is-active {
+    color: #ffffff;
+    background: #2864ed;
+}
+
+.owner-admin-pagination button:disabled {
+    border-color: #e7ebf2;
+    color: #b9c4d5;
+    cursor: not-allowed;
+}
+
+.owner-admin-pagination button:last-child {
+    border-color: #dce3ed;
+}
+
+/* Responsive */
+@media (max-width: 700px) {
+    .owner-admin-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        margin-bottom: 8px;
+    }
+
+    .owner-admin-heading h1 {
+        font-size: 21px;
+    }
+
+    .owner-admin-officebar {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .owner-admin-officebar select {
+        width: calc(100% - 40px);
+        margin-left: 40px;
+    }
+
+    .owner-admin-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .owner-admin-search {
+        width: auto;
+    }
+
+    .owner-admin-status-tabs {
+        justify-content: space-between;
+    }
+
+    .owner-admin-status-tabs button {
+        flex: 1;
+    }
+
+    .owner-admin-table-footer {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 14px 16px;
+    }
+
+    .owner-admin-pagination {
+        flex-wrap: wrap;
+    }
+}
+
+/*
+ * CSS khusus halaman Kelola Admin.
+ * Gaya tabel dan layout halaman kini dipisahkan di file ini.
+ * Ubah variabel di bawah untuk menyesuaikan ikon dan bentuk badge status.
+ */
+:root {
+    --owner-admin-detail-icon-size: 17px;
+    --owner-admin-status-radius: 6px;
+}
+
+/* Ukuran ikon eye di tombol Detail; SVG asli dari Blade tidak diganti. */
+.owner-admin-page .owner-admin-detail-button svg {
+    display: block;
+    width: var(--owner-admin-detail-icon-size);
+    height: var(--owner-admin-detail-icon-size);
+    min-width: var(--owner-admin-detail-icon-size);
+    flex: 0 0 var(--owner-admin-detail-icon-size);
+}
+
+/* Badge Aktif/Nonaktif sedikit kotak, tidak membulat penuh. */
+.owner-admin-page .owner-admin-status {
+    border-radius: var(--owner-admin-status-radius);
+}
+
+/* Style state halaman pagination yang dibuat oleh admin.js. */
+.owner-admin-page .owner-admin-pagination button[aria-current="page"] {
+    color: #ffffff;
+    background: #2864ed;
+}
+
+.owner-admin-page .owner-admin-pagination button:focus-visible {
+    outline: 2px solid #2864ed;
+    outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+    .owner-admin-page .owner-admin-detail-button svg {
+        width: var(--owner-admin-detail-icon-size);
+        height: var(--owner-admin-detail-icon-size);
+    }
+}

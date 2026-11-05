@@ -1,0 +1,348 @@
+/* Migrasi dari owner.css: Detail Admin dan badge status bersama. */
+/* Badge status */
+.owner-admin-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 74px;
+    padding: 4px 10px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    box-sizing: border-box;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.status-admin-active {
+    border-color: #a7f3d0;
+    color: #059669;
+    background: #ecfdf5;
+}
+
+.status-admin-inactive {
+    border-color: #e2e8f0;
+    color: #475569;
+    background: #f1f5f9;
+}
+
+
+
+
+/* =========================================
+   OWNER - DETAIL ADMIN
+========================================= */
+
+.owner-admin-detail-page {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    min-width: 0;
+}
+
+.owner-admin-detail-heading h1 {
+    margin: 0 0 6px;
+    color: #172033;
+    font-size: 25px;
+    font-weight: 700;
+}
+
+.owner-admin-detail-heading p {
+    margin: 0;
+    color: #71819b;
+    font-size: 13px;
+}
+
+/* Profil admin */
+.owner-admin-profile-card {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 24px;
+    border: 1px solid #e1e8f2;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 2px 3px rgb(15 23 42 / 3%);
+}
+
+.owner-admin-profile-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    color: #1d4ed8;
+    background: #dbeafe;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.owner-admin-profile-info {
+    min-width: 0;
+}
+
+.owner-admin-profile-info h2 {
+    margin: 0 0 5px;
+    color: #111827;
+    font-size: 25px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.owner-admin-profile-info p {
+    margin: 0 0 5px;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.owner-admin-profile-info small {
+    color: #8ca0bd;
+    font-size: 11px;
+}
+
+.owner-admin-profile-card > .owner-admin-status {
+    margin-left: auto;
+}
+
+/* Grid informasi */
+.owner-admin-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: stretch;
+}
+
+.owner-admin-detail-card {
+    min-width: 0;
+    padding: 24px;
+    border: 1px solid #e1e8f2;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 2px 3px rgb(15 23 42 / 3%);
+}
+
+.owner-admin-detail-card h2 {
+    margin: 0 0 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #edf1f7;
+    color: #172033;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.owner-admin-info-row {
+    display: grid;
+    grid-template-columns: minmax(90px, 0.8fr) minmax(0, 1.2fr);
+    gap: 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid #edf1f7;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.owner-admin-info-row:last-child {
+    border-bottom: 0;
+}
+
+.owner-admin-info-row > span:first-child {
+    color: #71819b;
+}
+
+.owner-admin-info-row > strong {
+    color: #172033;
+    font-weight: 500;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.owner-admin-info-row > strong.owner-admin-status {
+    justify-self: end;
+}
+
+/* Panel aksi status */
+.owner-admin-status-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 20px 24px;
+    border: 1px solid #e1e8f2;
+    border-radius: 14px;
+    background: #ffffff;
+}
+
+.owner-admin-status-panel h2 {
+    margin: 0 0 5px;
+    color: #172033;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.owner-admin-status-panel p {
+    margin: 0;
+    color: #71819b;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+#admin-status-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 150px;
+    min-height: 39px;
+    padding: 9px 14px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+#admin-status-toggle.button-deactivate {
+    border-color: #fecaca;
+    color: #b91c1c;
+    background: #fff1f2;
+}
+
+#admin-status-toggle.button-deactivate:hover {
+    background: #ffe4e6;
+}
+
+#admin-status-toggle.button-activate {
+    border-color: #a7f3d0;
+    color: #047857;
+    background: #ecfdf5;
+}
+
+#admin-status-toggle.button-activate:hover {
+    background: #d1fae5;
+}
+
+/* Kembali */
+.owner-admin-detail-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 4px;
+}
+
+.owner-admin-back-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    color: #172033;
+    background: #dbeafe;
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.owner-admin-back-button:hover {
+    background: #bfdbfe;
+}
+
+/* Responsive */
+@media (max-width: 850px) {
+    .owner-admin-detail-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .owner-admin-detail-heading h1 {
+        font-size: 21px;
+    }
+
+    .owner-admin-profile-card {
+        flex-wrap: wrap;
+        padding: 18px;
+        gap: 13px;
+    }
+
+    .owner-admin-profile-avatar {
+        width: 52px;
+        height: 52px;
+    }
+
+    .owner-admin-profile-info {
+        flex: 1;
+    }
+
+    .owner-admin-profile-info h2 {
+        font-size: 21px;
+    }
+
+    .owner-admin-profile-card > .owner-admin-status {
+        margin-left: 0;
+    }
+
+    .owner-admin-detail-card {
+        padding: 18px 15px;
+    }
+
+    .owner-admin-status-panel {
+        align-items: stretch;
+        flex-direction: column;
+        padding: 18px;
+    }
+
+    #admin-status-toggle {
+        width: 100%;
+    }
+}
+
+:root {
+    --owner-admin-detail-back-gap: 12px;
+}
+
+/* Detail Admin: tombol Kembali berada di atas judul. */
+.owner-admin-detail-back {
+    margin: 0 0 var(--owner-admin-detail-back-gap);
+}
+
+.owner-admin-detail-back .owner-admin-back-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 8px 13px;
+    border: 1px solid #d8e3f5;
+    border-radius: 9px;
+    color: #24416e;
+    background: #ffffff;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+
+.owner-admin-detail-back .owner-admin-back-button:hover {
+    border-color: #bdd1f5;
+    background: #f1f6ff;
+
+}
+
+/* Detail Admin tidak lagi memiliki kontrol perubahan role. */
+.owner-admin-detail-page .owner-admin-status-panel {
+    /* Status akun tetap digunakan untuk aktivasi/nonaktivasi. */
+}
+
+/* Status tetap terlihat sedikit kotak, bukan pill penuh. */
+.owner-admin-detail-page .owner-admin-status {
+    border-radius: 6px;
+}
+
+/* Pastikan footer lama yang berisi tombol kembali tidak mengambil ruang. */
+.owner-admin-detail-page .owner-admin-detail-footer {
+    display: none;
+}
