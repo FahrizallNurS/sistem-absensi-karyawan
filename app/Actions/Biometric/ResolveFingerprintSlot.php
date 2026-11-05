@@ -23,6 +23,10 @@ final class ResolveFingerprintSlot
             throw DeviceException::slotNotFound();
         }
 
+        if ($registration->karyawan === null || $registration->karyawan->user === null) {
+            throw DeviceException::slotNotFound();
+        }
+
         if (! $registration->karyawan->user->is_active) {
             throw DeviceException::accountInactive();
         }

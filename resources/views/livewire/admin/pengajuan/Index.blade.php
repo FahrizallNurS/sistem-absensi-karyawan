@@ -34,7 +34,13 @@
     />
 
     {{-- Search dan Filter --}}
-    <x-pengajuan.filters />
+    <x-pengajuan.filters
+        :jenis="$jenis"
+        :start-date="$startDate"
+        :end-date="$endDate"
+        :sort="$sort"
+        :has-active-filters="$hasActiveFilters"
+    />
 
     {{-- Tabel Pengajuan --}}
     <section
@@ -78,7 +84,7 @@
             <tbody class="divide-y divide-slate-100">
                 @forelse ($submissions as $submission)
                     <tr
-                        wire:key="submission-{{ $submission['id'] }}"
+                        wire:key="submission-{{ $submission['type'] }}-{{ $submission['id'] }}"
                         class="transition-colors
                                hover:bg-slate-50"
                     >
@@ -120,7 +126,7 @@
                             class="px-6 py-4 text-sm
                                    font-semibold text-slate-800"
                         >
-                            {{ ucfirst($submission['type']) }}
+                            {{ $submission['type_label'] }}
                         </td>
 
                         {{-- Tanggal Pengajuan --}}
@@ -135,6 +141,12 @@
                                     $submission['submitted_at']
                                 )->locale('id')->translatedFormat('d M Y') }}
                             </time>
+
+                            <p class="mt-1 text-xs text-slate-400">
+                                {{ \Carbon\CarbonImmutable::parse(
+                                    $submission['submitted_at']
+                                )->format('H:i') }} WIB
+                            </p>
                         </td>
 
                         {{-- Status --}}
@@ -172,8 +184,8 @@
                                 class="mt-1 text-sm
                                        text-slate-500"
                             >
-                                Coba nama, ID karyawan,
-                                atau tab status lainnya.
+                                Coba ubah kata kunci, kategori,
+                                rentang tanggal, atau tab status.
                             </p>
                         </td>
                     </tr>

@@ -1,14 +1,8 @@
 @props(['submission'])
 
 @php
-    $routes = [
-        'cuti' => 'admin.pengajuan.cuti.show',
-        'izin' => 'admin.pengajuan.izin.show',
-        'lembur' => 'admin.pengajuan.lembur.show',
-        'reimbursement' => 'admin.pengajuan.reimbursement.show',
-    ];
-
-    $route = $routes[$submission['type']] ?? null;
+    $type = \App\Enums\JenisPengajuan::fromKey($submission['type']);
+    $route = $type?->routeName();
 @endphp
 
 <x-ui.button

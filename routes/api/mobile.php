@@ -30,6 +30,10 @@ Route::middleware(['auth:sanctum', EnsureMobileAccess::class])->group(function (
     Route::get('attendance/today', [AttendanceController::class, 'today'])
         ->name('attendance.today');
 
+    Route::post('attendance/location-check', [AttendanceController::class, 'locationCheck'])
+        ->name('attendance.location-check')
+        ->middleware('throttle:60,1');
+
     Route::post('attendance', [AttendanceController::class, 'store'])
         ->name('attendance.store')
         ->middleware('throttle:30,1');

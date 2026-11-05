@@ -48,7 +48,7 @@
 
                     <p class="text-xs text-slate-500">
                         {{ $attachment['size'] }}
-                        · Dokumen simulasi
+                        &middot; Dokumen lampiran
                     </p>
                 </div>
             </div>
@@ -64,7 +64,7 @@
                 </x-ui.button>
             @else
                 <span class="text-xs text-slate-500">
-                    Pratinjau tidak tersedia pada mode simulasi
+                    Pratinjau tidak tersedia
                 </span>
             @endif
         </div>

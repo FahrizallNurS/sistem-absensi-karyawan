@@ -17,17 +17,19 @@ class StoreAttendanceRequest extends FormRequest
         return [
             'uuid' => ['required', 'uuid'],
             'slot' => ['required', 'integer', 'between:1,65535'],
-            // Jam lokal dari mesin (NTP), contoh: 2026-11-03 07:58:12
-            'scanned_at' => ['required', 'date_format:Y-m-d H:i:s'],
+            // WIB tanpa offset, atau ISO 8601 dengan offset/Z.
+            'scanned_at' => [
+                'required',
+                'date_format:Y-m-d H:i:s,Y-m-d\TH:i:sP,Y-m-d\TH:i:s\Z',
+            ],
         ];
     }
 
     public function scannedAt(): CarbonImmutable
     {
-        return CarbonImmutable::createFromFormat(
-            'Y-m-d H:i:s',
-            $this->validated('scanned_at'),
-            config('app.timezone')
-        );
+        $timezone = config('app.timezone');
+
+        return CarbonImmutable::parse($this->validated('scanned_at'), $timezone)
+            ->setTimezone($timezone);
     }
 }

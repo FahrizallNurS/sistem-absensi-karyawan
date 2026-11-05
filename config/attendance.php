@@ -8,7 +8,7 @@ return [
     'scan_max_age_days' => 7,
 
     'mobile' => [
-        'timezone' => env('MOBILE_ATTENDANCE_TIMEZONE', 'Asia/Jakarta'),
+        'timezone' => env('APP_TIMEZONE', 'Asia/Jakarta'),
         'max_accuracy_m' => (int) env('MOBILE_ATTENDANCE_MAX_ACCURACY_M', 100),
     ],
 

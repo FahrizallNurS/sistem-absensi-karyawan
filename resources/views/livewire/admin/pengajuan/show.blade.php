@@ -1,5 +1,5 @@
 @php
-    $typeLabel = ucfirst($submission['type']);
+    $typeLabel = $submission['type_label'];
     $detail = $submission['detail'];
 
     $pending = $submission['status'] === 'menunggu';
@@ -39,20 +39,9 @@
         </h1>
 
         <p class="mt-1 text-sm text-slate-500">
-            Tinjau informasi pengajuan sebelum memberikan keputusan.
+            Tinjau informasi pengajuan yang dikirim karyawan.
         </p>
     </header>
-
-    {{-- Notifikasi sukses --}}
-    @if ($notice)
-        <div
-            role="status"
-            aria-live="polite"
-            class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-        >
-            {{ $notice }}
-        </div>
-    @endif
 
     {{-- Identitas Pemohon --}}
     <section
@@ -275,28 +264,10 @@
 
         </div>
 
-        {{-- Tombol Keputusan --}}
         @if ($pending)
-            <div class="mt-8 flex flex-col justify-end gap-4 border-t border-slate-100 pt-6 sm:flex-row">
-                <x-ui.button
-                    variant="danger-outline"
-                    wire:click="openDecisionDialog('reject')"
-                    class="w-full sm:w-64"
-                >
-                    <x-ui.icon name="x" class="h-4 w-4" />
-
-                    Tolak Pengajuan
-                </x-ui.button>
-
-                <x-ui.button
-                    variant="primary"
-                    wire:click="openDecisionDialog('approve')"
-                    class="w-full sm:w-64"
-                >
-                    <x-ui.icon name="check" class="h-4 w-4" />
-
-                    {{ $reimbursement ? 'Terima Pengajuan' : 'Setujui Pengajuan' }}
-                </x-ui.button>
+            <div class="mt-8 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-700">
+                Data pengajuan ditampilkan dalam mode baca. Aksi persetujuan
+                dan penolakan akan diaktifkan pada tahap berikutnya.
             </div>
         @endif
     </section>
@@ -312,14 +283,5 @@
             Kembali
         </x-ui.button>
     </div>
-
-    {{-- Modal reusable --}}
-    @if ($pending && $dialogAction !== null)
-        <x-pengajuan.decision-modal
-            :submission="$submission"
-            :mode="$dialogAction"
-            :transfer-proof="$transferProof"
-        />
-    @endif
 
 </div>
