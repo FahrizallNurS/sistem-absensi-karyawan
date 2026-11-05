@@ -2,17 +2,25 @@
 
 namespace App\Models;
 
+use App\Enums\JenisPresensi;
+use App\Enums\SumberPresensi;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use App\Enums\JenisPresensi;
-use App\Enums\SumberPresensi;
 
 #[Fillable([
     'uuid_presensi',
     'karyawan_id',
     'registrasi_biometrik_id',
     'lokasi_kantor_id',
+    'latitude',
+    'longitude',
+    'akurasi_meter',
+    'jarak_meter',
+    'kantor_nama',
+    'kantor_latitude',
+    'kantor_longitude',
+    'kantor_radius_meter',
     'jenis_presensi',
     'sumber_presensi',
     'waktu_presensi',
@@ -30,6 +38,13 @@ class LogPresensi extends Model
             'jenis_presensi' => JenisPresensi::class,
             'sumber_presensi' => SumberPresensi::class,
             'waktu_presensi' => 'datetime',
+            'latitude' => 'float',
+            'longitude' => 'float',
+            'akurasi_meter' => 'float',
+            'jarak_meter' => 'float',
+            'kantor_latitude' => 'float',
+            'kantor_longitude' => 'float',
+            'kantor_radius_meter' => 'integer',
         ];
     }
 
@@ -47,5 +62,4 @@ class LogPresensi extends Model
     {
         return $this->belongsTo(LokasiKantor::class, 'lokasi_kantor_id');
     }
-    
 }

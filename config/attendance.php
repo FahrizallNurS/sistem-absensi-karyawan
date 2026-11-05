@@ -7,6 +7,11 @@ return [
     // Antrean offline mesin tertua yang masih diterima (hari).
     'scan_max_age_days' => 7,
 
+    'mobile' => [
+        'timezone' => env('MOBILE_ATTENDANCE_TIMEZONE', 'Asia/Jakarta'),
+        'max_accuracy_m' => (int) env('MOBILE_ATTENDANCE_MAX_ACCURACY_M', 100),
+    ],
+
     'map' => [
         'default_latitude' => -7.7956,
         'default_longitude' => 110.3695,

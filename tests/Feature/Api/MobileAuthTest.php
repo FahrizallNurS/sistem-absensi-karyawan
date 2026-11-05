@@ -30,6 +30,10 @@ final class MobileAuthTest extends TestCase
         $this->withHeaders($headers)->postJson('/api/v1/mobile/auth/logout')
             ->assertOk();
 
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        $this->app['auth']->forgetGuards();
+
         $this->withHeaders($headers)->getJson('/api/v1/mobile/me')
             ->assertUnauthorized();
     }

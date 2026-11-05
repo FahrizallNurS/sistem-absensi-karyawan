@@ -1,5 +1,7 @@
 @props([
     'mode' => 'monitoring',
+    'date' => '',
+    'month' => '',
     'dateLabel' => '',
     'periodLabel' => '',
 ])
@@ -7,15 +9,21 @@
 @if ($mode === 'history')
     <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3">
-            <div class="flex items-center gap-2">
-                <span class="text-xs text-slate-500">Periode Presensi:</span>
-                <button type="button" disabled title="Filter periode belum tersedia"
-                    class="inline-flex h-10 cursor-not-allowed items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700">
-                    <x-ui.icon name="calendar" class="h-4 w-4 text-slate-400" />
-                    <span>{{ $periodLabel }}</span>
-                    <x-ui.icon name="chevron-down" class="h-4 w-4 text-slate-400" />
-                </button>
-            </div>
+            <label for="attendance-month" class="flex items-center gap-2">
+                <span class="text-xs text-slate-500">Periode:</span>
+                <input
+                    id="attendance-month"
+                    type="month"
+                    wire:model.live="month"
+                    value="{{ $month }}"
+                    title="{{ $periodLabel }}"
+                    class="h-10 rounded-xl border border-slate-200
+                           bg-white px-3 text-sm text-slate-700
+                           outline-none transition
+                           focus:border-blue-500
+                           focus:ring-2 focus:ring-blue-100"
+                />
+            </label>
             <div class="flex items-center gap-2">
                 <span class="text-xs text-slate-500">Status:</span>
                 <button type="button" disabled title="Filter status belum tersedia"
@@ -41,12 +49,20 @@
                 class="h-10 w-full cursor-not-allowed rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-4 text-sm text-slate-700 placeholder:text-slate-400" />
         </div>
         <div class="flex flex-wrap items-center gap-2">
-            <button type="button" disabled title="Filter tanggal belum tersedia"
-                class="inline-flex h-10 cursor-not-allowed items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700">
-                <x-ui.icon name="calendar" class="h-4 w-4 text-slate-400" />
-                <span>{{ $dateLabel }}</span>
-                <x-ui.icon name="chevron-down" class="h-4 w-4 text-slate-400" />
-            </button>
+            <label for="attendance-date" class="flex items-center gap-2">
+                <span class="text-xs text-slate-500">Tanggal:</span>
+                <input
+                    id="attendance-date"
+                    type="date"
+                    wire:model.live="date"
+                    value="{{ $date }}"
+                    class="h-10 rounded-xl border border-slate-200
+                           bg-white px-3 text-sm text-slate-700
+                           outline-none transition
+                           focus:border-blue-500
+                           focus:ring-2 focus:ring-blue-100"
+                />
+            </label>
             <button type="button" disabled title="Filter status belum tersedia"
                 class="inline-flex h-10 cursor-not-allowed items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700">
                 <span>Semua Status</span>

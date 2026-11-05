@@ -1,6 +1,8 @@
 @props([
     'records',
     'mode' => 'monitoring',
+    'date' => '',
+    'month' => '',
     'dateLabel' => '',
     'periodLabel' => '',
 ])
@@ -43,7 +45,7 @@
                        bg-slate-100 px-3 py-1
                        text-xs font-medium text-slate-600"
             >
-                Data Contoh
+                Data Aktual
             </span>
         @endunless
     </div>
@@ -51,6 +53,8 @@
     {{-- Filter Existing --}}
     <x-presensi.attendance-filters
         :mode="$mode"
+        :date="$date"
+        :month="$month"
         :date-label="$dateLabel"
         :period-label="$periodLabel"
     />

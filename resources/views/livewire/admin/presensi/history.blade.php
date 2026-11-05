@@ -30,6 +30,7 @@
         <x-presensi.attendance-card
             mode="history"
             :records="$records"
+            :month="$month"
             :period-label="$periodLabel"
         />
 

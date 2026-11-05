@@ -56,7 +56,7 @@
                     'w-[32%]' => $isHistory,
                 ])
             >
-                Status Pencatatan
+                {{ $isHistory ? 'Status' : 'Status Pencatatan' }}
             </th>
 
             @unless ($isHistory)

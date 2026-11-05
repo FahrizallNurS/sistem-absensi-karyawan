@@ -5,7 +5,6 @@ use App\Http\Controllers\Api\Device\EnrollmentController;
 use App\Http\Middleware\VerifyDeviceKey;
 use Illuminate\Support\Facades\Route;
 
-// throttle di depan supaya tebak-tebakan kunci ikut dibatasi.
 Route::middleware(['throttle:60,1', VerifyDeviceKey::class])->group(function (): void {
     // Pendaftaran sidik jari
     Route::get('enrollments/{slot}', [EnrollmentController::class, 'show'])

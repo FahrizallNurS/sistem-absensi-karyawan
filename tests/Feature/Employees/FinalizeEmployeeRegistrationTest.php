@@ -4,7 +4,9 @@ namespace Tests\Feature\Employees;
 
 use App\Actions\Employees\FinalizeEmployeeRegistration;
 use App\Models\User;
+use App\Services\Employees\EmployeeRegistrationDraft;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -15,12 +17,16 @@ class FinalizeEmployeeRegistrationTest extends TestCase
     public function test_employee_is_created_from_only_supported_fields(): void
     {
         Storage::fake('local');
+        Storage::fake('public');
+
+        $admin = User::factory()->create();
+        $draft = EmployeeRegistrationDraft::start($admin->id);
 
         $user = app(FinalizeEmployeeRegistration::class)->handle(
-            '00000000-0000-4000-8000-000000000001',
+            $draft,
             [
                 'biodata' => [
-                    'name' => 'Nadia', 'gender' => 'Perempuan',
+                    'name' => 'Nadia', 'gender' => 'P',
                     'phone' => '81234567890', 'position' => 'Staff',
                     'address' => 'Yogyakarta',
                 ],
@@ -28,9 +34,13 @@ class FinalizeEmployeeRegistrationTest extends TestCase
                 'account' => [
                     'accountEmail' => 'nadia@example.test',
                     'password' => 'SecurePass123',
-                    'fingerprintSlot' => '7',
+                    'passwordConfirmation' => 'SecurePass123',
+                    'fingerprintSlot' => '007',
                 ],
             ],
+            UploadedFile::fake()->image('pasfoto.jpg'),
+            UploadedFile::fake()->image('ktp.jpg'),
+            UploadedFile::fake()->image('kk.jpg'),
         );
 
         $this->assertDatabaseHas('users', [

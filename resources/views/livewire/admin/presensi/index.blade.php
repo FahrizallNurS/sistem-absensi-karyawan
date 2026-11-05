@@ -9,6 +9,7 @@
     {{-- Tabel Monitoring --}}
     <x-presensi.attendance-card
         :records="$records"
+        :date="$date"
         :date-label="$dateLabel"
     />
 

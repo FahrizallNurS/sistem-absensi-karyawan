@@ -27,6 +27,13 @@ Route::middleware(['auth:sanctum', EnsureMobileAccess::class])->group(function (
     Route::get('me/photo', [ProfileController::class, 'photo'])->name('me.photo.show');
     Route::post('me/photo', [ProfileController::class, 'updatePhoto'])->name('me.photo.update');
 
+    Route::get('attendance/today', [AttendanceController::class, 'today'])
+        ->name('attendance.today');
+
+    Route::post('attendance', [AttendanceController::class, 'store'])
+        ->name('attendance.store')
+        ->middleware('throttle:30,1');
+
     // Riwayat Presensi
     Route::get('attendance/history', [AttendanceController::class, 'history'])
         ->name('attendance.history');
