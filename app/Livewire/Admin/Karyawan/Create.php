@@ -2,61 +2,43 @@
 
 namespace App\Livewire\Admin\Karyawan;
 
-use App\Support\Drafts\EmployeeRegistrationDraft;
-use App\Support\Mock\EmployeeData;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
+use App\Actions\Employees\FinalizeEmployeeRegistration;
+use App\Services\Employees\EmployeeRegistrationDraft;
+use App\Support\Employees\EmployeeRegistrationPresentation;
+use App\Support\Employees\EmployeeRegistrationRules;
+use App\Support\Employees\RegistrationSchema;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Throwable;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+
 
 #[Layout('layouts::admin', [
     'title' => 'Tambah Karyawan | Presensi Pintar',
 ])]
 class Create extends Component
 {
-    private const ENROLLMENT_STEPS = [
-        'first_touch' => 'lift_finger',
-        'lift_finger' => 'second_touch',
-        'second_touch' => 'finalizing',
-        'finalizing' => 'completed',
-    ];
-
-    private const FAILURE_MESSAGES = [
-        'scan_failed' => 'Pembacaan sidik jari gagal. '
-            . 'Ulangi proses menggunakan jari yang sama.',
-
-        'mismatch' => 'Kedua pembacaan tidak cocok. '
-            . 'Silakan ulangi enrollment dari awal.',
-
-        'offline' => 'Simulasi perangkat terputus. '
-            . 'Proses enrollment dapat dicoba kembali.',
-
-        'finalization_failed' => 'Simulasi finalisasi gagal. '
-            . 'Data draft sebelumnya tetap tersimpan.',
-    ];
+    use WithFileUploads;
 
     #[Locked]
     public string $draftId;
 
     #[Locked]
-    public bool $draftReady = false;
+    public int $currentStep = RegistrationSchema::STEP_BIODATA;
 
     #[Locked]
-    public int $currentStep = 1;
+    public bool $registrationComplete = false;
 
     #[Locked]
     public array $documents = [];
 
-    #[Locked]
-    public string $enrollmentPhase = 'ready';
-
-    #[Locked]
-    public ?string $enrollmentError = null;
-
-    public string $saveState = 'loading';
+    public string $saveState = 'saved';
 
     public array $form = [
         'name' => '',
@@ -68,450 +50,516 @@ class Create extends Component
 
     public string $accountEmail = '';
 
+    public string $fingerprintSlot = '';
+
     public string $password = '';
 
     public string $passwordConfirmation = '';
 
-    // --------------------------------------------------
-    // Inisialisasi dan pemulihan draft
-    // --------------------------------------------------
+    public ?TemporaryUploadedFile $profilePhoto = null;
+
+    public ?TemporaryUploadedFile $ktpPhoto = null;
+
+    public ?TemporaryUploadedFile   $kkPhoto = null;
+
 
     public function mount(): void
     {
-        $this->draftId = (string) Str::uuid();
+        $adminId = (int) Auth::id();
+
+        $draft = EmployeeRegistrationDraft::activeFor($adminId)
+            ?? EmployeeRegistrationDraft::start($adminId);
+
+        $this->draftId = $draft->id();
+
+        $this->restoreFromDraft($draft->data());
     }
 
-    public function resumeDraft(?string $previousId = null): string
+    private function restoreFromDraft(array $draft): void
     {
-        $drafts = app(EmployeeRegistrationDraft::class);
+        $this->form = array_replace(
+            $this->form,
+            array_intersect_key(
+                $draft['fields'] ?? [],
+                array_flip(RegistrationSchema::BIODATA_FIELDS)
+            )
+        );
 
-        if ($previousId && Str::isUuid($previousId)) {
-            $this->draftId = $previousId;
+        $this->documents = array_intersect_key(
+            $draft['documents'] ?? [],
+            array_flip(RegistrationSchema::documentKeys())
+        );
+
+        /*
+         * Temporary upload Livewire tidak dapat dipulihkan
+         * hanya dari metadata draft.
+         *
+         * Karena itu, dokumen harus diunggah ulang setelah refresh.
+         */
+        unset(
+            $this->documents['pasfoto'],
+            $this->documents['ktp'],
+            $this->documents['kk']
+        );
+
+        $this->accountEmail = (string) (
+            $draft['account']['email'] ?? ''
+        );
+
+        $this->fingerprintSlot = (string) (
+            $draft['account']['fingerprint_slot'] ?? ''
+        );
+
+        // Password tidak pernah disimpan dalam draft.
+        $step = max(
+            RegistrationSchema::STEP_BIODATA,
+            min(
+                RegistrationSchema::totalSteps(),
+                (int) ($draft['step'] ?? 1)
+            )
+        );
+
+        if ($step === RegistrationSchema::STEP_REVIEW) {
+            $step = RegistrationSchema::STEP_ACCOUNT;
+
+            $this->drafts()->setStep($step);
         }
 
-        $draft = $drafts->find($this->draftId);
-
-        if ($draft) {
-            $this->form = array_replace(
-                $this->form,
-                array_intersect_key(
-                    $draft['fields'] ?? [],
-                    array_flip(EmployeeRegistrationDraft::BIODATA_FIELDS)
-                )
-            );
-
-            $this->documents = array_intersect_key(
-                $draft['documents'] ?? [],
-                array_flip(EmployeeRegistrationDraft::DOCUMENT_KEYS)
-            );
-
-            $this->accountEmail = (string) (
-                $draft['account']['email'] ?? ''
-            );
-
-            $this->currentStep = max(
-                1,
-                min(4, (int) ($draft['step'] ?? 1))
-            );
-        } else {
-            $drafts->save($this->draftId, $this->form);
-        }
-
-        $this->clearCredentials();
-        $this->resetEnrollmentSimulation();
-
-        $this->draftReady = true;
-        $this->saveState = 'saved';
-
-        return $this->draftId;
+        $this->currentStep = $step;
     }
-
-    // --------------------------------------------------
-    // Step 1: Biodata
-    // --------------------------------------------------
 
     public function updatedForm(
         mixed $value,
         ?string $key = null
     ): void {
         if (
-            ! $this->draftReady ||
-            ! in_array($key, EmployeeRegistrationDraft::BIODATA_FIELDS, true)
+            ! $this->isOnStep(RegistrationSchema::STEP_BIODATA)
+            || ! in_array($key, RegistrationSchema::BIODATA_FIELDS, true)
         ) {
             return;
         }
 
-        $this->resetValidation('form.' . $key);
+        $this->resetValidation('form.'.$key);
 
-        try {
-            app(EmployeeRegistrationDraft::class)
-                ->updateField($this->draftId, $key, $value);
-
-            $this->saveState = 'saved';
-            $this->resetValidation('draft');
-        } catch (Throwable $exception) {
-            $this->handleSaveError($exception);
-        }
+        $this->persistDraft(
+            fn () => $this->drafts()->saveFields([
+                $key => $value,
+            ])
+        );
     }
 
     public function continueToDocuments(): void
     {
-        if (! $this->isOnStep(1)) {
-            return;
-        }
+        $this->onStep(
+            RegistrationSchema::STEP_BIODATA,
+            function (): void {
+                $validated = $this->validateBiodata();
 
-        $validated = $this->validate([
-            'form.name' => 'required|string|min:2|max:150',
-            'form.gender' => 'required|in:Laki-laki,Perempuan',
-            'form.phone' => [
-                'required',
-                'regex:/^8[0-9]{8,12}$/',
-            ],
-            'form.position' => 'required|string|max:150',
-            'form.address' => 'required|string|min:5|max:500',
-        ], [
-            'required' => ':attribute wajib diisi.',
-            'form.phone.regex' =>
-                'Masukkan nomor WhatsApp tanpa 0 atau +62.',
-        ], [
-            'form.name' => 'Nama lengkap',
-            'form.gender' => 'Jenis kelamin',
-            'form.phone' => 'Nomor WhatsApp',
-            'form.position' => 'Jabatan',
-            'form.address' => 'Alamat lengkap',
-        ]);
+                $this->persistDraft(function () use ($validated): void {
+                    $this->drafts()->saveFields($validated['form']);
 
-        try {
-            $drafts = app(EmployeeRegistrationDraft::class);
-
-            $drafts->save($this->draftId, $validated['form']);
-            $this->changeStep(2);
-        } catch (Throwable $exception) {
-            $this->handleSaveError($exception);
-        }
+                    $this->applyStep(
+                        RegistrationSchema::STEP_DOCUMENTS
+                    );
+                });
+            }
+        );
     }
 
     public function backToBiodata(): void
     {
-        if ($this->isOnStep(2)) {
-            $this->changeStep(1);
-        }
+        $this->onStep(
+            RegistrationSchema::STEP_DOCUMENTS,
+            fn () => $this->changeStep(
+                RegistrationSchema::STEP_BIODATA
+            )
+        );
     }
 
-    // --------------------------------------------------
-    // Step 2: Dokumen simulasi
-    // --------------------------------------------------
+    public function updatedProfilePhoto(): void
+    {
+        $this->updateDocument(
+            'pasfoto',
+            'profilePhoto'
+        );
+    }
 
-    public function selectDocument(
+    public function updatedKtpPhoto(): void
+    {
+        $this->updateDocument(
+            'ktp',
+            'ktpPhoto'
+        );
+    }
+
+    public function updatedKkPhoto(): void
+    {
+        $this->updateDocument(
+            'kk',
+            'kkPhoto'
+        );
+    }
+
+    private function updateDocument(
         string $type,
-        string $filename,
-        int $size
+        string $property
     ): void {
-        if (
-            ! $this->isOnStep(2) ||
-            ! in_array(
-                $type,
-                EmployeeRegistrationDraft::DOCUMENT_KEYS,
-                true
-            )
-        ) {
+        $this->resetValidation($property);
+
+        $file = $this->{$property};
+
+        if ($file === null) {
+            unset($this->documents[$type]);
+
             return;
         }
 
-        $errorKey = 'documents.' . $type;
-        $this->resetValidation($errorKey);
+        // Hapus metadata lama sebelum memvalidasi file pengganti.
+        unset($this->documents[$type]);
 
-        $filename = basename(
-            str_replace('\\', '/', trim($filename))
+        $this->validate(
+            [
+                $property => EmployeeRegistrationRules::document($type),
+            ],
+            EmployeeRegistrationRules::messages(),
+            EmployeeRegistrationRules::attributes()
         );
 
-        $extension = strtolower(
-            pathinfo($filename, PATHINFO_EXTENSION)
+        $this->storeDocumentMetadata(
+            $type,
+            $file
         );
+    }
 
-        if (
-            $filename === '' ||
-            mb_strlen($filename) > 255 ||
-            ! in_array($extension, ['jpg', 'jpeg', 'png'], true)
-        ) {
-            $this->addError(
-                $errorKey,
-                'Gunakan file simulasi JPG atau PNG.'
-            );
-
-            return;
-        }
-
-        if ($size <= 0 || $size > 2 * 1024 * 1024) {
-            $this->addError(
-                $errorKey,
-                'Ukuran file maksimal 2 MB.'
-            );
-
-            return;
-        }
-
-        try {
-            app(EmployeeRegistrationDraft::class)
-                ->saveDocumentSelection(
-                    $this->draftId,
-                    $type,
-                    $filename,
-                    $size
-                );
-
-            $this->documents[$type] = [
-                'name' => $filename,
-                'size_bytes' => $size,
-                'simulated' => true,
-            ];
-
-            $this->saveState = 'saved';
-            $this->resetValidation('draft');
-        } catch (Throwable $exception) {
-            $this->handleSaveError($exception);
-        }
+    private function storeDocumentMetadata(
+        string $type,
+        UploadedFile $file
+    ): void {
+        $this->documents[$type] = [
+            'name' => $file->getClientOriginalName(),
+            'size_bytes' => $file->getSize(),
+            'simulated' => false,
+        ];
     }
 
     public function continueToAccount(): void
     {
-        if (! $this->isOnStep(2)) {
-            return;
-        }
+        $this->onStep(
+            RegistrationSchema::STEP_DOCUMENTS,
+            function (): void {
+                if (! $this->validateDocuments()) {
+                    return;
+                }
 
-        $this->resetValidation();
-
-        foreach (EmployeeRegistrationDraft::DOCUMENT_KEYS as $type) {
-            if (
-                empty($this->documents[$type]) ||
-                ($this->documents[$type]['simulated'] ?? false) !== true
-            ) {
-                $this->addError(
-                    'documents.' . $type,
-                    'Dokumen ini wajib dipilih.'
+                $this->changeStep(
+                    RegistrationSchema::STEP_ACCOUNT
                 );
             }
-        }
-
-        if ($this->getErrorBag()->isNotEmpty()) {
-            return;
-        }
-
-        $this->changeStep(3);
+        );
     }
 
     public function backToDocuments(): void
     {
-        if ($this->isOnStep(3)) {
-            $this->clearCredentials();
-            $this->changeStep(2);
-        }
-    }
+        $this->onStep(
+            RegistrationSchema::STEP_ACCOUNT,
+            function (): void {
+                $this->clearCredentials();
 
-    // --------------------------------------------------
-    // Step 3: Pembuatan akun
-    // --------------------------------------------------
+                $this->changeStep(
+                    RegistrationSchema::STEP_DOCUMENTS
+                );
+            }
+        );
+    }
 
     public function updatedAccountEmail(): void
     {
-        if (! $this->isOnStep(3)) {
-            return;
-        }
-
-        $this->resetValidation('accountEmail');
-
-        try {
-            app(EmployeeRegistrationDraft::class)
-                ->saveAccountEmail(
-                    $this->draftId,
-                    $this->accountEmail
-                );
-
-            $this->saveState = 'saved';
-            $this->resetValidation('draft');
-        } catch (Throwable $exception) {
-            $this->handleSaveError($exception);
-        }
+        $this->saveAccountDraftField(
+            'email',
+            'accountEmail'
+        );
     }
 
-    public function continueToFingerprint(): void
+    public function updatedFingerprintSlot(): void
     {
-        if (! $this->isOnStep(3)) {
-            return;
-        }
-
-        $validated = $this->validate([
-            'accountEmail' => [
-                'required',
-                'email:rfc',
-                'max:255',
-            ],
-            'password' => [
-                'required',
-                'string',
-                Password::min(8)->letters()->numbers(),
-            ],
-            'passwordConfirmation' => [
-                'required',
-                'same:password',
-            ],
-        ], [
-            'accountEmail.required' =>
-                'Email karyawan wajib diisi.',
-            'accountEmail.email' =>
-                'Format email tidak valid.',
-            'password.required' =>
-                'Password wajib diisi.',
-            'passwordConfirmation.required' =>
-                'Konfirmasi password wajib diisi.',
-            'passwordConfirmation.same' =>
-                'Konfirmasi password tidak cocok.',
-        ]);
-
-        $email = mb_strtolower(
-            trim($validated['accountEmail'])
+        // Hanya angka, maksimal 3 digit. Nol di depan dipertahankan ("001").
+        $this->fingerprintSlot = substr(
+            (string) preg_replace('/\D/', '', $this->fingerprintSlot),
+            0,
+            RegistrationSchema::SLOT_DIGITS
         );
 
-        if (EmployeeData::emailExists($email)) {
-            $this->addError('accountEmail', 'Email sudah digunakan karyawan lain.');
-
-            return;
-        }
-
-        try {
-            $drafts = app(EmployeeRegistrationDraft::class);
-
-            $drafts->saveAccountEmail(
-                $this->draftId,
-                $email
-            );
-
-            $this->accountEmail = $email;
-            $this->clearCredentials();
-            $this->resetEnrollmentSimulation();
-
-            $this->changeStep(4);
-        } catch (Throwable $exception) {
-            $this->handleSaveError($exception);
-        }
+        $this->saveAccountDraftField(
+            'fingerprint_slot',
+            'fingerprintSlot'
+        );
     }
 
-    public function backToAccount(): void
+    public function continueToReview(): void
     {
-        if ($this->isOnStep(4) &&
-            $this->enrollmentPhase !== 'completed') {
-            $this->editRegistrationStep(3);
-        }
-    }
+        $this->onStep(
+            RegistrationSchema::STEP_ACCOUNT,
+            function (): void {
+                $account = $this->validatedAccount();
 
-    // --------------------------------------------------
-    // Step 4: Simulasi enrollment fingerprint
-    // --------------------------------------------------
+                $this->persistDraft(function () use ($account): void {
+                    $this->drafts()->saveAccountData([
+                        'email' => $account['accountEmail'],
+                        'fingerprint_slot' => $account['fingerprintSlot'],
+                    ]);
 
-    public function startEnrollment(): void
-    {
-        if (
-            ! $this->isOnStep(4) ||
-            $this->enrollmentPhase !== 'ready'
-        ) {
-            return;
-        }
-
-        $this->enrollmentPhase = 'first_touch';
-        $this->enrollmentError = null;
-    }
-
-    public function advanceEnrollment(): void
-    {
-        if (! $this->isOnStep(4)) {
-            return;
-        }
-
-        $next = self::ENROLLMENT_STEPS[
-            $this->enrollmentPhase
-        ] ?? null;
-
-        if ($next === null) {
-            return;
-        }
-
-        // Ini hanya perpindahan state simulasi.
-        // Tidak mengirim perintah ke ESP32.
-        $this->enrollmentPhase = $next;
-        $this->enrollmentError = null;
-    }
-
-    public function simulateEnrollmentFailure(
-        string $reason
-    ): void {
-        if (! $this->isOnStep(4)) {
-            return;
-        }
-
-        $allowed = match ($this->enrollmentPhase) {
-            'first_touch' => ['scan_failed', 'offline'],
-            'lift_finger' => ['offline'],
-            'second_touch' => [
-                'scan_failed', 'mismatch', 'offline',
-            ],
-            'finalizing' => [
-                'finalization_failed', 'offline',
-            ],
-            default => [],
-        };
-
-        if (! in_array($reason, $allowed, true)) {
-            return;
-        }
-
-        $this->enrollmentError = self::FAILURE_MESSAGES[$reason];
-        $this->enrollmentPhase = 'failed';
-    }
-
-    public function retryEnrollment(): void
-    {
-        if (
-            $this->isOnStep(4) &&
-            $this->enrollmentPhase === 'failed'
-        ) {
-            $this->resetEnrollmentSimulation();
-        }
+                    $this->applyStep(
+                        RegistrationSchema::STEP_REVIEW
+                    );
+                });
+            }
+        );
     }
 
     public function editRegistrationStep(int $step): void
     {
+        $editable = [
+            RegistrationSchema::STEP_BIODATA,
+            RegistrationSchema::STEP_DOCUMENTS,
+            RegistrationSchema::STEP_ACCOUNT,
+        ];
+
         if (
-            ! $this->isOnStep(4) ||
-            $this->enrollmentPhase === 'completed' ||
-            ! in_array($step, [1, 2, 3], true)
+            ! $this->isOnStep(RegistrationSchema::STEP_REVIEW)
+            || ! in_array($step, $editable, true)
         ) {
             return;
         }
 
-        // Mengedit data membatalkan simulasi scan berjalan.
-        // Biodata, dokumen, dan email tetap tersimpan.
         $this->changeStep($step);
 
         if ($this->currentStep === $step) {
             $this->clearCredentials();
-            $this->resetEnrollmentSimulation();
         }
     }
 
-    private function resetEnrollmentSimulation(): void
+    public function finalizeRegistration(): void
     {
-        $this->enrollmentPhase = 'ready';
-        $this->enrollmentError = null;
+        if (! $this->isOnStep(RegistrationSchema::STEP_REVIEW)) {
+            return;
+        }
+
+        $biodata = $this->validatingStep(
+            RegistrationSchema::STEP_BIODATA,
+            fn () => $this->validateBiodata()
+        );
+
+        if (! $this->validateDocuments()) {
+            $this->changeStep(
+                RegistrationSchema::STEP_DOCUMENTS,
+                clearErrors: false
+            );
+
+            return;
+        }
+
+        $account = $this->validatingStep(
+            RegistrationSchema::STEP_ACCOUNT,
+            fn () => $this->validatedAccount()
+        );
+
+        try {
+            app(FinalizeEmployeeRegistration::class)->handle(
+                $this->drafts(),
+                [
+                    'biodata' => $biodata['form'],
+                    'documents' => $this->documents,
+                    'account' => $account,
+                ],
+                $this->profilePhoto,
+                $this->ktpPhoto,
+                $this->kkPhoto
+            );
+        } catch (ValidationException $exception) {
+            $errors = $exception->errors();
+
+            $documentErrorKeys = [
+                'profilePhoto',
+                'ktpPhoto',
+                'kkPhoto',
+            ];
+
+            $hasDocumentError = count(
+                array_intersect(
+                    array_keys($errors),
+                    $documentErrorKeys
+                )
+            ) > 0;
+
+            $targetStep = $hasDocumentError
+                ? RegistrationSchema::STEP_DOCUMENTS
+                : RegistrationSchema::STEP_ACCOUNT;
+
+            $this->changeStep(
+                $targetStep,
+                clearErrors: false
+            );
+
+            throw $exception;
+        } catch (Throwable $exception) {
+            $this->handleSaveError($exception);
+
+            return;
+        }
+
+        $this->registrationComplete = true;
+
+        $this->profilePhoto = null;
+        $this->ktpPhoto = null;
+        $this->kkPhoto = null;
+
+        $this->clearCredentials();
+
+        $this->resetValidation();
     }
 
-    // --------------------------------------------------
-    // Helpers
-    // --------------------------------------------------
+    private function validateBiodata(): array
+    {
+        return $this->validate(
+            EmployeeRegistrationRules::biodata(),
+            EmployeeRegistrationRules::messages(),
+            EmployeeRegistrationRules::attributes()
+        );
+    }
+
+    private function validatedAccount(): array
+    {
+        $this->accountEmail = mb_strtolower(
+            trim($this->accountEmail)
+        );
+
+        // Tetap string agar "001" tidak berubah menjadi 1 sebelum divalidasi.
+        $this->fingerprintSlot = trim(
+            $this->fingerprintSlot
+        );
+
+        return $this->validate(
+            EmployeeRegistrationRules::account(),
+            EmployeeRegistrationRules::messages(),
+            EmployeeRegistrationRules::attributes()
+        );
+    }
+
+    private function validateDocuments(): bool
+    {
+        try {
+            $this->validate(
+                [
+                    'profilePhoto' => EmployeeRegistrationRules::document(
+                        'pasfoto',
+                        true
+                    ),
+
+                    'ktpPhoto' => EmployeeRegistrationRules::document(
+                        'ktp',
+                        true
+                    ),
+
+                    'kkPhoto' => EmployeeRegistrationRules::document(
+                        'kk',
+                        true
+                    ),
+                ],
+                EmployeeRegistrationRules::messages(),
+                EmployeeRegistrationRules::attributes()
+            );
+
+            // Pastikan metadata selalu mengikuti file yang benar-benar dipilih.
+            $this->storeDocumentMetadata(
+                'pasfoto',
+                $this->profilePhoto
+            );
+
+            $this->storeDocumentMetadata(
+                'ktp',
+                $this->ktpPhoto
+            );
+
+            $this->storeDocumentMetadata(
+                'kk',
+                $this->kkPhoto
+            );
+
+            return true;
+        } catch (ValidationException) {
+            return false;
+        }
+    }
+
+    private function validatingStep(
+        int $step,
+        callable $validator
+    ): array {
+        try {
+            return $validator();
+        } catch (ValidationException $exception) {
+            $this->changeStep(
+                $step,
+                clearErrors: false
+            );
+
+            throw $exception;
+        }
+    }
+
+    private function saveAccountDraftField(
+        string $field,
+        string $property
+    ): void {
+        $this->onStep(
+            RegistrationSchema::STEP_ACCOUNT,
+            function () use ($field, $property): void {
+                $this->resetValidation($property);
+
+                $this->persistDraft(
+                    fn () => $this->drafts()->saveAccountData([
+                        $field => $this->{$property},
+                    ])
+                );
+            }
+        );
+    }
+
+    private function onStep(
+        int $step,
+        callable $action
+    ): void {
+        if ($this->isOnStep($step)) {
+            $action();
+        }
+    }
 
     private function isOnStep(int $step): bool
     {
-        return $this->draftReady &&
-            $this->currentStep === $step;
+        return ! $this->registrationComplete
+            && $this->currentStep === $step;
+    }
+
+    private function applyStep(
+        int $step,
+        bool $clearErrors = true
+    ): void {
+        $this->drafts()->setStep($step);
+
+        $this->currentStep = $step;
+
+        if ($clearErrors) {
+            $this->resetValidation();
+        }
+    }
+
+    private function changeStep(
+        int $step,
+        bool $clearErrors = true
+    ): void {
+        $this->persistDraft(
+            fn () => $this->applyStep($step, $clearErrors)
+        );
     }
 
     private function clearCredentials(): void
@@ -520,15 +568,14 @@ class Create extends Component
         $this->passwordConfirmation = '';
     }
 
-    private function changeStep(int $step): void
+    private function persistDraft(callable $operation): void
     {
         try {
-            app(EmployeeRegistrationDraft::class)
-                ->setStep($this->draftId, $step);
+            $operation();
 
-            $this->currentStep = $step;
             $this->saveState = 'saved';
-            $this->resetValidation();
+
+            $this->resetValidation('draft');
         } catch (Throwable $exception) {
             $this->handleSaveError($exception);
         }
@@ -542,20 +589,47 @@ class Create extends Component
 
         $this->addError(
             'draft',
-            'Draft gagal disimpan. Coba lagi tanpa '
-            . 'menutup halaman.'
+            'Draft gagal diproses. Coba lagi tanpa menutup halaman.'
+        );
+    }
+
+    private function drafts(): EmployeeRegistrationDraft
+    {
+        return EmployeeRegistrationDraft::open(
+            (int) Auth::id(),
+            $this->draftId
         );
     }
 
     public function render(): View
     {
+        $presenter = app(EmployeeRegistrationPresentation::class);
+
         return view('livewire.admin.karyawan.create', [
-            'selectedCount' => count(
-                array_intersect_key(
-                    $this->documents,
-                    array_flip(EmployeeRegistrationDraft::DOCUMENT_KEYS)
-                )
+            'totalSteps' => RegistrationSchema::totalSteps(),
+
+            'selectedCount' => count($this->documents),
+
+            'progress' => $presenter->progress(
+                $this->currentStep,
+                $this->registrationComplete
             ),
+
+            'summary' => $presenter->summary(
+                $this->form,
+                $this->documents,
+                $this->accountEmail,
+                $this->fingerprintSlot
+            ),
+
+            'accountEmailValid' => filter_var(
+                $this->accountEmail,
+                FILTER_VALIDATE_EMAIL
+            ) !== false,
+
+            'profilePhoto' => $this->profilePhoto,
+            'ktpPhoto' => $this->ktpPhoto,
+            'kkPhoto' => $this->kkPhoto,
         ]);
     }
 }

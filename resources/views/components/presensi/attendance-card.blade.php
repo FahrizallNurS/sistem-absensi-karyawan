@@ -1,6 +1,8 @@
 @props([
     'records',
     'mode' => 'monitoring',
+    'date' => '',
+    'month' => '',
     'dateLabel' => '',
     'periodLabel' => '',
 ])
@@ -32,8 +34,8 @@
 
             <p class="mt-1 text-sm text-slate-600">
                 {{ $isHistory
-                    ? 'Riwayat waktu masuk dan keluar melalui Fingerprint dan Mobile.'
-                    : 'Catatan jam masuk dan keluar karyawan pada tanggal yang dipilih.' }}
+                    ? 'Riwayat status, waktu masuk, dan keluar melalui Fingerprint dan Mobile.'
+                    : 'Status kehadiran, jam masuk, dan jam keluar karyawan pada tanggal yang dipilih.' }}
             </p>
         </div>
 
@@ -43,7 +45,7 @@
                        bg-slate-100 px-3 py-1
                        text-xs font-medium text-slate-600"
             >
-                Data Contoh
+                Data Aktual
             </span>
         @endunless
     </div>
@@ -51,6 +53,8 @@
     {{-- Filter Existing --}}
     <x-presensi.attendance-filters
         :mode="$mode"
+        :date="$date"
+        :month="$month"
         :date-label="$dateLabel"
         :period-label="$periodLabel"
     />
@@ -59,6 +63,7 @@
     <x-presensi.attendance-table
         :records="$records"
         :mode="$mode"
+        :date="$date"
     />
 
     {{-- Pagination Existing --}}

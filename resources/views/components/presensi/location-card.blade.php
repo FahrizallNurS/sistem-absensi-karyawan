@@ -1,7 +1,7 @@
 @props(['location'])
 
 @php
-    $active = (bool) $location['is_active'];
+    $active = $location->is_active;
 @endphp
 
 <article
@@ -36,7 +36,7 @@
 
             <h2 class="break-words text-lg font-bold
                        text-slate-900">
-                {{ $location['name'] }}
+                {{ $location->nama_kantor }}
             </h2>
         </div>
 
@@ -68,7 +68,7 @@
         />
 
         <p class="min-w-0 break-words">
-            {{ $location['address'] }}
+            {{ $location->alamat ?: 'Alamat belum diisi' }}
         </p>
     </div>
 
@@ -90,7 +90,7 @@
                 />
 
                 {{ number_format(
-                    $location['radius_meters'],
+                    $location->radius_meter ?? 0,
                     0,
                     ',',
                     '.'
@@ -100,21 +100,34 @@
 
         <div class="mt-5 flex flex-wrap justify-end
                     gap-3 border-t border-slate-100 pt-5">
-    
-        <x-ui.button
-            variant="outline"
-            size="sm"
-            :href="route('admin.presensi.locations.edit', [
-                'location' => $location['id'],
-            ])"
-        >
-            <x-ui.icon
-                name="square-pen"
-                class="h-4 w-4"
-            />
 
-            Edit Lokasi
-        </x-ui.button>
+            <x-ui.button
+                variant="outline"
+                size="sm"
+                class="text-red-600 hover:bg-red-50"
+                :disabled="! $location->isDeletable()"
+                :title="$location->isDeletable()
+                    ? null
+                    : 'Lokasi aktif tidak dapat dihapus'"
+                wire:click="requestDeletion({{ $location->id }})"
+            >
+                Hapus
+            </x-ui.button>
+
+            <x-ui.button
+                variant="outline"
+                size="sm"
+                :href="route('admin.presensi.locations.edit', [
+                    'location' => $location->id,
+                ])"
+            >
+                <x-ui.icon
+                    name="square-pen"
+                    class="h-4 w-4"
+                />
+
+                Edit Lokasi
+            </x-ui.button>
 
             @if ($active)
                 <x-ui.button
@@ -129,7 +142,7 @@
                 <x-ui.button
                     variant="success"
                     size="sm"
-                    wire:click="requestActivation({{ $location['id'] }})"
+                    wire:click="requestActivation({{ $location->id }})"
                 >
                     Aktifkan
                 </x-ui.button>

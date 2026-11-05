@@ -1,45 +1,15 @@
 <div class="mx-auto w-full max-w-[1440px] px-6 py-8 xl:px-8">
 
-    {{-- Breadcrumb --}}
-    <x-ui.breadcrumb
-        class="mb-7"
-        :items="[
-            ['label' => 'Karyawan'],
-            ['label' => 'Manajemen Karyawan'],
-        ]"
-    />
-
-    {{-- Header --}}
-    <div class="mb-8 flex items-center justify-between gap-6">
-
-        <div>
-            <h1
-                class="text-2xl font-bold tracking-tight text-slate-900"
-            >
-                Manajemen Karyawan
-            </h1>
-
-            <p class="mt-1 text-sm text-slate-500">
-                Kelola informasi dan status karyawan yang terdaftar.
-            </p>
-        </div>
-
-        <x-ui.button
-            variant="primary"
-            :href="route('admin.karyawan.create')"
-        >
-            <x-ui.icon
-                name="user-plus"
-                class="h-4 w-4"
-            />
-
+    <x-karyawan.page-header active="list">
+        <x-ui.button variant="primary" :href="route('admin.karyawan.create')">
+            <x-ui.icon name="user-plus" class="h-4 w-4" />
             Tambah Karyawan
         </x-ui.button>
-
-    </div>
+    </x-karyawan.page-header>
 
     {{-- Search dan Filter --}}
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+
+    <div class="mb-6 mt-8 flex flex-wrap items-center justify-between gap-4">
 
         <div class="relative w-full max-w-sm">
 
@@ -208,15 +178,8 @@
                             <x-ui.button
                                 variant="soft"
                                 size="sm"
-                                :href="route(
-                                    'admin.karyawan.show',
-                                    [
-                                        'employee' => $employee['id'],
-                                        'search' => $search,
-                                        'status' => $status,
-                                        'page' => $employees->currentPage(),
-                                    ]
-                                )"
+                                href="{{ route('admin.karyawan.show', $employee['id']) }}"
+                                wire:navigate
                             >
                                 Lihat
                             </x-ui.button>

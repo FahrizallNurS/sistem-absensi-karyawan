@@ -22,6 +22,24 @@
             'tone' => 'neutral',
             'dot' => 'bg-slate-400',
         ],
+
+        'izin' => [
+            'label' => 'Izin',
+            'tone' => 'info',
+            'dot' => 'bg-blue-500',
+        ],
+
+        'cuti' => [
+            'label' => 'Cuti',
+            'tone' => 'info',
+            'dot' => 'bg-blue-500',
+        ],
+
+        'absent' => [
+            'label' => 'Tidak Hadir',
+            'tone' => 'danger',
+            'dot' => 'bg-red-500',
+        ],
     ];
 
     $appearance = $statuses[$status]

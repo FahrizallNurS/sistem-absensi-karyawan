@@ -2,9 +2,7 @@
 
 namespace App\Livewire\Admin\Karyawan;
 
-use App\Support\Mock\EmployeeData;
-use App\Support\ArrayPagination;
-use Illuminate\Support\Str;
+use App\Models\User;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -12,7 +10,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 
 #[Layout('layouts::admin', [
-    'title' => 'Manajemen Karyawan | Presensi Pintar'
+    'title' => 'Manajemen Karyawan | Presensi Pintar',
 ])]
 class Index extends Component
 {
@@ -20,11 +18,7 @@ class Index extends Component
 
     private const PER_PAGE = 5;
 
-    private const STATUSES = [
-        'semua',
-        'aktif',
-        'nonaktif',
-    ];
+    private const STATUSES = ['semua', 'aktif', 'nonaktif'];
 
     #[Url(except: '')]
     public string $search = '';
@@ -46,49 +40,43 @@ class Index extends Component
 
     public function setStatus(string $status): void
     {
-        if (! in_array($status, self::STATUSES, true)) {
-            return;
-        }
-
-        if ($this->status === $status) {
+        if (! in_array($status, self::STATUSES, true) || $this->status === $status) {
             return;
         }
 
         $this->status = $status;
-
         $this->resetPage();
     }
 
     public function render(): View
     {
+        // Eager load relasi 'karyawan' agar query efisien saat mengambil data jabatan
+        $query = User::with('karyawan')->where('role', 'karyawan');
+
         $keyword = trim($this->search);
 
-        $employees = collect(EmployeeData::all())
-            ->filter(function (array $employee) use ($keyword): bool {
-                $matchesStatus = $this->status === 'semua'
-                    || $employee['status'] === $this->status;
+        if ($keyword !== '') {
+            $query->where('nama', 'like', '%'.$keyword.'%');
+        }
 
-                $matchesName = $keyword === ''
-                    || Str::contains(
-                        $employee['name'],
-                        $keyword,
-                        ignoreCase: true
-                    );
+        if ($this->status !== 'semua') {
+            $query->where('is_active', $this->status === 'aktif');
+        }
 
-                return $matchesStatus && $matchesName;
-            })
-            ->sortByDesc('registered_at')
-            ->values();
+        $employees = $query
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE)
+            ->through(static fn (User $user): array => [
+                'id' => $user->id,
+                'name' => $user->nama,
+                'employee_code' => $user->karyawan?->employee_code ?? '-',
+                // Ambil jabatan asli dari tabel karyawan di database
+                'position' => $user->karyawan->jabatan ?? '-',
+                'email' => $user->email,
+                'status' => $user->is_active ? 'aktif' : 'nonaktif',
+            ]);
 
-        $paginatedEmployees = ArrayPagination::make(
-            $employees->all(),
-            $this->getPage(),
-            self::PER_PAGE,
-            route('admin.karyawan.index')
-        );
-
-        return view('livewire.admin.karyawan.index', [
-            'employees' => $paginatedEmployees,
-        ]);
+        return view('livewire.admin.karyawan.index', compact('employees'));
     }
 }

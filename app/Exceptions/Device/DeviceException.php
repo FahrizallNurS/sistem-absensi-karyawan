@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Exceptions\Device;
+
+use Illuminate\Http\JsonResponse;
+use RuntimeException;
+
+/**
+ * Penolakan bisnis untuk mesin IoT. Dirender sendiri menjadi JSON seragam,
+ * jadi controller dan action tidak perlu if/else untuk error.
+ */
+final class DeviceException extends RuntimeException
+{
+    private function __construct(
+        public readonly string $errorCode,
+        string $message,
+        public readonly int $status,
+    ) {
+        parent::__construct($message);
+    }
+
+    public static function unauthorized(): self
+    {
+        return new self('DEVICE_UNAUTHORIZED', 'Perangkat tidak diizinkan.', 401);
+    }
+
+    public static function slotNotFound(): self
+    {
+        return new self('SLOT_NOT_FOUND', 'Slot tidak terdaftar.', 404);
+    }
+
+    public static function slotAlreadyEnrolled(): self
+    {
+        return new self('SLOT_ALREADY_ENROLLED', 'Slot sudah terdaftar sidik jari.', 409);
+    }
+
+    public static function slotNotEnrolled(): self
+    {
+        return new self('SLOT_NOT_ENROLLED', 'Sidik jari belum didaftarkan.', 409);
+    }
+
+    public static function accountInactive(): self
+    {
+        return new self('ACCOUNT_INACTIVE', 'Akun karyawan tidak aktif.', 403);
+    }
+
+    public static function invalidTemplate(): self
+    {
+        return new self('TEMPLATE_INVALID', 'Template sidik jari tidak valid.', 422);
+    }
+
+    public static function scanTimeInvalid(): self
+    {
+        return new self('SCAN_TIME_INVALID', 'Waktu scan tidak valid.', 422);
+    }
+
+    public static function scheduleNotConfigured(): self
+    {
+        return new self('SCHEDULE_NOT_CONFIGURED', 'Jadwal kerja belum diatur.', 503);
+    }
+
+    public function render(): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'code' => $this->errorCode,
+            'message' => $this->getMessage(),
+        ], $this->status);
+    }
+}

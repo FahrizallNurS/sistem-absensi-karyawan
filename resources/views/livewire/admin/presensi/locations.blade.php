@@ -10,15 +10,19 @@
     </x-presensi.page-header>
 
     {{-- Notifikasi --}}
-    @if (session('office_notice') || $notice)
+    @if ($notice || session('office_notice'))
         <div
-            role="status"
+            role="{{ $noticeTone === 'error' ? 'alert' : 'status' }}"
             aria-live="polite"
-            class="mt-6 rounded-xl border
-                   border-emerald-200 bg-emerald-50
-                   px-4 py-3 text-sm text-emerald-800"
+            @class([
+                'mt-6 rounded-xl border px-4 py-3 text-sm',
+                'border-emerald-200 bg-emerald-50 text-emerald-800'
+                    => $noticeTone === 'success',
+                'border-red-200 bg-red-50 text-red-800'
+                    => $noticeTone === 'error',
+            ])
         >
-            {{ session('office_notice') ?? $notice }}
+            {{ $notice ?? session('office_notice') }}
         </div>
     @endif
 
@@ -27,19 +31,49 @@
         class="mt-10 grid grid-cols-1 items-stretch
                gap-6 lg:grid-cols-2"
     >
-        @foreach ($locations as $location)
+        @forelse ($locations as $location)
             <x-presensi.location-card
                 :location="$location"
-                wire:key="office-location-{{ $location['id'] }}"
+                wire:key="office-location-{{ $location->id }}"
             />
-        @endforeach
+        @empty
+            <p
+                class="col-span-full rounded-2xl border border-dashed
+                       border-slate-300 bg-white p-10 text-center
+                       text-sm text-slate-500"
+            >
+                Belum ada lokasi kantor. Klik
+                <strong>Tambah Lokasi</strong> untuk memulai.
+            </p>
+        @endforelse
     </div>
 
-    {{-- Modal Konfirmasi Aktivasi existing --}}
-    @if ($isActivationDialogOpen && $pendingLocation)
-        <x-presensi.location-activation-modal
-            :location="$pendingLocation"
-            :active-location="$activeLocation"
-        />
+    {{-- Konfirmasi Aktivasi --}}
+    @if ($activationTarget)
+        <x-presensi.location-confirm-modal
+            title="Aktifkan Lokasi Kantor?"
+            confirm-label="Ya, Aktifkan"
+        >
+            <strong>{{ $activationTarget->nama_kantor }}</strong>
+            akan menggantikan
+            <strong>
+                {{ $activeLocation?->nama_kantor ?? 'lokasi sebelumnya' }}
+            </strong>
+            sebagai satu-satunya lokasi presensi mobile
+            aktif untuk semua karyawan.
+        </x-presensi.location-confirm-modal>
+    @endif
+
+    {{-- Konfirmasi Hapus --}}
+    @if ($deletionTarget)
+        <x-presensi.location-confirm-modal
+            title="Hapus Lokasi Kantor?"
+            confirm-label="Ya, Hapus"
+            confirm-variant="danger"
+        >
+            <strong>{{ $deletionTarget->nama_kantor }}</strong>
+            akan dihapus dari daftar lokasi. Data presensi yang
+            sudah tercatat di lokasi ini tetap tersimpan.
+        </x-presensi.location-confirm-modal>
     @endif
 </div>

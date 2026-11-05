@@ -89,7 +89,7 @@
 
             </div>
 
-            {{-- Tindakan akun: belum terhubung backend --}}
+            {{-- Tindakan akun --}}
             <div
                 x-data="{ open: false }"
                 x-on:click.outside="open = false"
@@ -119,13 +119,13 @@
                            w-52 rounded-xl border border-slate-200
                            bg-white p-2 shadow-lg"
                 >
+                    {{-- Tombol Toggle Nonaktif / Aktif --}}
                     <button
                         type="button"
-                        disabled
-                        title="Fitur belum tersedia"
-                        class="w-full cursor-not-allowed
-                               rounded-lg px-3 py-2 text-left
-                               text-sm text-slate-400"
+                        wire:click="toggleActiveStatus"
+                        x-on:click="open = false"
+                        class="w-full rounded-lg px-3 py-2 text-left
+                               text-sm text-slate-700 hover:bg-slate-100 transition-colors"
                     >
                         {{ $employee['status'] === 'aktif'
                             ? 'Nonaktifkan Akun'
@@ -134,13 +134,14 @@
 
                     <div class="my-1 border-t border-slate-100"></div>
 
+                    {{-- Tombol Hapus Karyawan (Soft Delete dengan konfirmasi sederhana) --}}
                     <button
                         type="button"
-                        disabled
-                        title="Fitur belum tersedia"
-                        class="w-full cursor-not-allowed
-                               rounded-lg px-3 py-2 text-left
-                               text-sm text-red-400"
+                        wire:click="deleteEmployee"
+                        wire:confirm="Apakah Anda yakin ingin menghapus data karyawan ini?"
+                        x-on:click="open = false"
+                        class="w-full rounded-lg px-3 py-2 text-left
+                               text-sm text-red-600 hover:bg-red-50 transition-colors"
                     >
                         Hapus Karyawan
                     </button>
