@@ -10,6 +10,7 @@ use App\Models\PengajuanLembur;
 use App\Models\PengajuanReimbursement;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Storage;
 
 final class FindSubmissionAction
 {
@@ -226,7 +227,7 @@ final class FindSubmissionAction
         return [
             'name' => basename(str_replace('\\', '/', $path)),
             'size' => 'Lampiran',
-            'path' => $path,
+            'path' => Storage::url($path),
         ];
     }
 

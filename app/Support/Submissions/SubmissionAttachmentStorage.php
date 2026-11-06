@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class SubmissionAttachmentStorage
 {
-    private const DISK = 'local';
+    private const DISK = 'public';
 
     public function store(UploadedFile $file, JenisPengajuan $jenis): string
     {

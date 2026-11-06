@@ -8,6 +8,7 @@ use App\Models\LogPresensi;
 use App\Models\LokasiKantor;
 use App\Models\RekapPresensi;
 use App\Support\Attendance\AttendanceDay;
+use App\Support\Attendance\DailyPunches;
 use App\Support\Attendance\ScheduleResolver;
 use Carbon\CarbonImmutable;
 
@@ -15,6 +16,7 @@ final class GetAttendanceDay
 {
     public function __construct(
         private readonly ScheduleResolver $schedules,
+        private readonly DailyPunches $punches,
     ) {}
 
     public function handle(Karyawan $karyawan, CarbonImmutable $at): AttendanceDay
@@ -31,11 +33,13 @@ final class GetAttendanceDay
             ->orderBy('id')
             ->get();
 
+        $schedule = $this->schedules->forDate($karyawan->id, $at);
+
         // Yang dihitung selalu tap pertama per jenis, sama seperti RebuildDailyRecap.
         return new AttendanceDay(
             date: $at,
             karyawan: $karyawan,
-            schedule: $this->schedules->forDate($karyawan->id, $at),
+            schedule: $schedule,
             office: LokasiKantor::query()->active()->orderBy('id')->first(),
             checkIn: $logs->first(
                 fn (LogPresensi $log): bool => $log->jenis_presensi === JenisPresensi::Masuk
@@ -47,6 +51,7 @@ final class GetAttendanceDay
                 ->where('karyawan_id', $karyawan->id)
                 ->whereDate('tanggal_presensi', $at->toDateString())
                 ->first(),
+            expectedPunch: $this->punches->expectedType($schedule, $karyawan->id, $at),
         );
     }
 }

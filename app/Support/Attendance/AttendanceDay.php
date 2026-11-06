@@ -20,6 +20,8 @@ final readonly class AttendanceDay
         public ?LogPresensi $checkIn,
         public ?LogPresensi $checkOut,
         public ?RekapPresensi $recap,
+        // Jenis yang berlaku untuk tap sekarang (aturan sama dengan mesin IoT).
+        public JenisPresensi $expectedPunch,
     ) {}
 
     public function hasCheckedIn(): bool
@@ -39,14 +41,10 @@ final readonly class AttendanceDay
 
     public function nextAction(): ?JenisPresensi
     {
-        if (! $this->hasCheckedIn()) {
-            return JenisPresensi::Masuk;
+        if ($this->isComplete()) {
+            return null;
         }
 
-        if (! $this->hasCheckedOut()) {
-            return JenisPresensi::Keluar;
-        }
-
-        return null;
+        return $this->expectedPunch;
     }
 }

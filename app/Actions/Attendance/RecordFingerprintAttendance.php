@@ -5,9 +5,10 @@ namespace App\Actions\Attendance;
 use App\Actions\Biometric\ResolveFingerprintSlot;
 use App\Enums\SumberPresensi;
 use App\Exceptions\Device\DeviceException;
+use App\Models\Karyawan;
 use App\Models\LogPresensi;
 use App\Models\RekapPresensi;
-use App\Support\Attendance\PunchTypeResolver;
+use App\Support\Attendance\DailyPunches;
 use App\Support\Attendance\ScheduleResolver;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -18,7 +19,7 @@ final class RecordFingerprintAttendance
     public function __construct(
         private readonly ResolveFingerprintSlot $slots,
         private readonly ScheduleResolver $schedules,
-        private readonly PunchTypeResolver $punchTypes,
+        private readonly DailyPunches $punches,
         private readonly RebuildDailyRecap $recap,
     ) {
     }
@@ -54,17 +55,21 @@ final class RecordFingerprintAttendance
             throw DeviceException::slotNotEnrolled();
         }
 
-        $schedule = $this->schedules->forDate($registration->karyawan_id, $receivedAt);
+        // Kunci juga baris karyawan, sama seperti presensi mobile, supaya tap mesin
+        // dan tap mobile karyawan yang sama tidak bisa sama-sama menjadi tap pertama.
+        Karyawan::query()
+            ->whereKey($registration->karyawan_id)
+            ->lockForUpdate()
+            ->firstOrFail();
 
-        // Tap pertama karyawan di hari itu (dari sumber mana pun) selalu Masuk.
-        $hasPunchedToday = $this->hasPunchedToday($registration->karyawan_id, $receivedAt);
+        $schedule = $this->schedules->forDate($registration->karyawan_id, $receivedAt);
 
         // Semua tap dicatat sebagai jejak audit, termasuk tap masuk kedua.
         $log = LogPresensi::create([
             'uuid_presensi' => $uuid,
             'karyawan_id' => $registration->karyawan_id,
             'registrasi_biometrik_id' => $registration->id,
-            'jenis_presensi' => $this->punchTypes->resolve($schedule, $receivedAt, $hasPunchedToday),
+            'jenis_presensi' => $this->punches->expectedType($schedule, $registration->karyawan_id, $receivedAt),
             'sumber_presensi' => SumberPresensi::IotFingerprint,
             'waktu_presensi' => $receivedAt,
         ]);
@@ -72,14 +77,6 @@ final class RecordFingerprintAttendance
         $this->recap->handle($registration->karyawan_id, $receivedAt);
 
         return $this->resultFor($log, duplicate: false);
-    }
-
-    private function hasPunchedToday(int $karyawanId, CarbonImmutable $at): bool
-    {
-        return LogPresensi::query()
-            ->where('karyawan_id', $karyawanId)
-            ->whereBetween('waktu_presensi', [$at->startOfDay(), $at->endOfDay()])
-            ->exists();
     }
 
     private function findByUuid(string $uuid): ?LogPresensi
@@ -95,7 +92,7 @@ final class RecordFingerprintAttendance
     {
         $log->loadMissing('karyawan.user');
 
-        $shown = $this->firstTapOfDay($log);
+        $shown = $this->punches->firstOfType($log->karyawan_id, $log->jenis_presensi, $log->waktu_presensi) ?? $log;
 
         $recap = RekapPresensi::query()
             ->where('karyawan_id', $log->karyawan_id)
@@ -110,19 +107,5 @@ final class RecordFingerprintAttendance
             menitTerlambat: (int) ($recap?->menit_terlambat ?? 0),
             duplikat: $duplicate,
         );
-    }
-
-    private function firstTapOfDay(LogPresensi $log): LogPresensi
-    {
-        return LogPresensi::query()
-            ->where('karyawan_id', $log->karyawan_id)
-            ->where('jenis_presensi', $log->jenis_presensi->value)
-            ->whereBetween('waktu_presensi', [
-                $log->waktu_presensi->copy()->startOfDay(),
-                $log->waktu_presensi->copy()->endOfDay(),
-            ])
-            ->orderBy('waktu_presensi')
-            ->orderBy('id')
-            ->first() ?? $log;
     }
 }

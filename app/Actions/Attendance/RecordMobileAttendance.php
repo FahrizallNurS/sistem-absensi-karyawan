@@ -10,6 +10,7 @@ use App\Models\LogPresensi;
 use App\Models\RekapPresensi;
 use App\Models\User;
 use App\Support\Attendance\AttendanceDay;
+use App\Support\Attendance\DailyPunches;
 use App\Support\Attendance\Geofence;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -21,6 +22,7 @@ final class RecordMobileAttendance
         private readonly GetAttendanceDay $days,
         private readonly Geofence $geofence,
         private readonly RebuildDailyRecap $recap,
+        private readonly DailyPunches $punches,
     ) {}
 
     public function handle(
@@ -148,23 +150,25 @@ final class RecordMobileAttendance
         return $this->resultFor($log, duplicate: false, recap: $recap);
     }
 
+    /**
+     * Jenis ditentukan server dengan aturan yang sama seperti mesin IoT.
+     * Jenis dari aplikasi yang tidak cocok ditolak, bukan dicatat diam-diam
+     * sebagai jenis lain.
+     */
     private function assertPunchIsAllowed(AttendanceDay $day, JenisPresensi $jenis): void
     {
-        if ($jenis === JenisPresensi::Masuk) {
-            if ($day->hasCheckedIn()) {
-                throw MobileAttendanceException::alreadyCheckedIn();
-            }
+        $expected = $day->expectedPunch;
 
+        if ($jenis === $expected) {
             return;
         }
 
-        if (! $day->hasCheckedIn()) {
+        // Aplikasi mengirim Keluar padahal belum ada tap masuk hari ini.
+        if ($jenis === JenisPresensi::Keluar && ! $day->hasCheckedIn()) {
             throw MobileAttendanceException::notCheckedIn();
         }
 
-        if ($day->hasCheckedOut()) {
-            throw MobileAttendanceException::alreadyCheckedOut();
-        }
+        throw MobileAttendanceException::punchTypeMismatch($expected);
     }
 
     private function resultFor(
@@ -174,6 +178,10 @@ final class RecordMobileAttendance
     ): MobileAttendanceResult {
         $log->loadMissing('karyawan.user');
 
+        // Yang ditampilkan selalu tap pertama untuk jenis yang sama di hari itu,
+        // sama seperti hasil mesin IoT.
+        $shown = $this->punches->firstOfType($log->karyawan_id, $log->jenis_presensi, $log->waktu_presensi) ?? $log;
+
         $recap ??= RekapPresensi::query()
             ->where('karyawan_id', $log->karyawan_id)
             ->whereDate('tanggal_presensi', $log->waktu_presensi->toDateString())
@@ -182,13 +190,13 @@ final class RecordMobileAttendance
         return new MobileAttendanceResult(
             uuid: $log->uuid_presensi,
             nama: $log->karyawan->user->nama,
-            jenis: $log->jenis_presensi,
-            waktu: $log->waktu_presensi,
+            jenis: $shown->jenis_presensi,
+            waktu: $shown->waktu_presensi,
             waktuMasuk: $recap?->waktu_masuk,
             menitTerlambat: (int) ($recap?->menit_terlambat ?? 0),
             duplikat: $duplicate,
-            jarakMeter: $log->jarak_meter,
-            kantorNama: $log->kantor_nama ?? $log->lokasiKantor?->nama_kantor,
+            jarakMeter: $shown->jarak_meter,
+            kantorNama: $shown->kantor_nama ?? $shown->lokasiKantor?->nama_kantor,
         );
     }
 }
