@@ -23,10 +23,8 @@ final class RecordFingerprintAttendance
     ) {
     }
 
-    public function handle(string $uuid, int $slot, CarbonImmutable $scannedAt): AttendanceResult
+    public function handle(string $uuid, int $slot, CarbonImmutable $receivedAt): AttendanceResult
     {
-        $this->assertScanTimeIsPlausible($scannedAt);
-
         // Kiriman ulang dari mesin: balas sukses dengan hasil yang sama.
         $existing = $this->findByUuid($uuid);
         if ($existing !== null) {
@@ -34,7 +32,7 @@ final class RecordFingerprintAttendance
         }
 
         try {
-            return DB::transaction(fn () => $this->record($uuid, $slot, $scannedAt));
+            return DB::transaction(fn () => $this->record($uuid, $slot, $receivedAt));
         } catch (UniqueConstraintViolationException $e) {
             // Dua request dengan uuid sama masuk bersamaan.
             $existing = $this->findByUuid($uuid);
@@ -47,7 +45,7 @@ final class RecordFingerprintAttendance
         }
     }
 
-    private function record(string $uuid, int $slot, CarbonImmutable $scannedAt): AttendanceResult
+    private function record(string $uuid, int $slot, CarbonImmutable $receivedAt): AttendanceResult
     {
         // Kunci baris registrasi: tap satu karyawan diproses berurutan.
         $registration = $this->slots->handle($slot, lock: true);
@@ -56,31 +54,21 @@ final class RecordFingerprintAttendance
             throw DeviceException::slotNotEnrolled();
         }
 
-        $schedule = $this->schedules->forDate($registration->karyawan_id, $scannedAt);
+        $schedule = $this->schedules->forDate($registration->karyawan_id, $receivedAt);
 
         // Semua tap dicatat sebagai jejak audit, termasuk tap masuk kedua.
         $log = LogPresensi::create([
             'uuid_presensi' => $uuid,
             'karyawan_id' => $registration->karyawan_id,
             'registrasi_biometrik_id' => $registration->id,
-            'jenis_presensi' => $this->punchTypes->resolve($schedule, $scannedAt),
+            'jenis_presensi' => $this->punchTypes->resolve($schedule, $receivedAt),
             'sumber_presensi' => SumberPresensi::IotFingerprint,
-            'waktu_presensi' => $scannedAt,
+            'waktu_presensi' => $receivedAt,
         ]);
 
-        $this->recap->handle($registration->karyawan_id, $scannedAt);
+        $this->recap->handle($registration->karyawan_id, $receivedAt);
 
         return $this->resultFor($log, duplicate: false);
-    }
-
-    private function assertScanTimeIsPlausible(CarbonImmutable $scannedAt): void
-    {
-        $latest = now()->addMinutes((int) config('attendance.scan_max_future_minutes'));
-        $earliest = now()->subDays((int) config('attendance.scan_max_age_days'));
-
-        if ($scannedAt->gt($latest) || $scannedAt->lt($earliest)) {
-            throw DeviceException::scanTimeInvalid();
-        }
     }
 
     private function findByUuid(string $uuid): ?LogPresensi
