@@ -26,8 +26,9 @@ final class RebuildDailyRecap
             ->orderBy('id')
             ->get();
 
+        // Yang dihitung selalu tap pertama per jenis; tap berulang hanya jejak audit.
         $firstIn = $logs->first(fn (LogPresensi $log) => $log->jenis_presensi === JenisPresensi::Masuk);
-        $lastOut = $logs->last(fn (LogPresensi $log) => $log->jenis_presensi === JenisPresensi::Keluar);
+        $firstOut = $logs->first(fn (LogPresensi $log) => $log->jenis_presensi === JenisPresensi::Keluar);
 
         $schedule = $this->schedules->forDate($karyawanId, $date);
 
@@ -39,7 +40,7 @@ final class RebuildDailyRecap
             [
                 'jadwal_kerja_id' => $schedule->id,
                 'waktu_masuk' => $firstIn?->waktu_presensi,
-                'waktu_keluar' => $lastOut?->waktu_presensi,
+                'waktu_keluar' => $firstOut?->waktu_presensi,
                 'status_kehadiran' => 'Hadir',
                 'menit_terlambat' => $firstIn !== null
                     ? $this->lateness->minutesLate($schedule, $firstIn->waktu_presensi)

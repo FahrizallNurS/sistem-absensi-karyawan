@@ -56,12 +56,15 @@ final class RecordFingerprintAttendance
 
         $schedule = $this->schedules->forDate($registration->karyawan_id, $receivedAt);
 
+        // Tap pertama karyawan di hari itu (dari sumber mana pun) selalu Masuk.
+        $hasPunchedToday = $this->hasPunchedToday($registration->karyawan_id, $receivedAt);
+
         // Semua tap dicatat sebagai jejak audit, termasuk tap masuk kedua.
         $log = LogPresensi::create([
             'uuid_presensi' => $uuid,
             'karyawan_id' => $registration->karyawan_id,
             'registrasi_biometrik_id' => $registration->id,
-            'jenis_presensi' => $this->punchTypes->resolve($schedule, $receivedAt),
+            'jenis_presensi' => $this->punchTypes->resolve($schedule, $receivedAt, $hasPunchedToday),
             'sumber_presensi' => SumberPresensi::IotFingerprint,
             'waktu_presensi' => $receivedAt,
         ]);
@@ -71,14 +74,28 @@ final class RecordFingerprintAttendance
         return $this->resultFor($log, duplicate: false);
     }
 
+    private function hasPunchedToday(int $karyawanId, CarbonImmutable $at): bool
+    {
+        return LogPresensi::query()
+            ->where('karyawan_id', $karyawanId)
+            ->whereBetween('waktu_presensi', [$at->startOfDay(), $at->endOfDay()])
+            ->exists();
+    }
+
     private function findByUuid(string $uuid): ?LogPresensi
     {
         return LogPresensi::query()->where('uuid_presensi', $uuid)->first();
     }
 
+    /**
+     * Yang ditampilkan ke karyawan selalu tap pertama untuk jenis yang sama di hari itu.
+     * Tap berulang tetap tersimpan sebagai jejak audit, tapi tidak mengubah tampilan.
+     */
     private function resultFor(LogPresensi $log, bool $duplicate): AttendanceResult
     {
         $log->loadMissing('karyawan.user');
+
+        $shown = $this->firstTapOfDay($log);
 
         $recap = RekapPresensi::query()
             ->where('karyawan_id', $log->karyawan_id)
@@ -87,11 +104,25 @@ final class RecordFingerprintAttendance
 
         return new AttendanceResult(
             nama: $log->karyawan->user->nama,
-            jenis: $log->jenis_presensi,
-            waktu: $log->waktu_presensi,
+            jenis: $shown->jenis_presensi,
+            waktu: $shown->waktu_presensi,
             waktuMasuk: $recap?->waktu_masuk,
             menitTerlambat: (int) ($recap?->menit_terlambat ?? 0),
             duplikat: $duplicate,
         );
+    }
+
+    private function firstTapOfDay(LogPresensi $log): LogPresensi
+    {
+        return LogPresensi::query()
+            ->where('karyawan_id', $log->karyawan_id)
+            ->where('jenis_presensi', $log->jenis_presensi->value)
+            ->whereBetween('waktu_presensi', [
+                $log->waktu_presensi->copy()->startOfDay(),
+                $log->waktu_presensi->copy()->endOfDay(),
+            ])
+            ->orderBy('waktu_presensi')
+            ->orderBy('id')
+            ->first() ?? $log;
     }
 }

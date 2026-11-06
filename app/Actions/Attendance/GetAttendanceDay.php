@@ -31,6 +31,7 @@ final class GetAttendanceDay
             ->orderBy('id')
             ->get();
 
+        // Yang dihitung selalu tap pertama per jenis, sama seperti RebuildDailyRecap.
         return new AttendanceDay(
             date: $at,
             karyawan: $karyawan,
@@ -39,7 +40,7 @@ final class GetAttendanceDay
             checkIn: $logs->first(
                 fn (LogPresensi $log): bool => $log->jenis_presensi === JenisPresensi::Masuk
             ),
-            checkOut: $logs->last(
+            checkOut: $logs->first(
                 fn (LogPresensi $log): bool => $log->jenis_presensi === JenisPresensi::Keluar
             ),
             recap: RekapPresensi::query()
