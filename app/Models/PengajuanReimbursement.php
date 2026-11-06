@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'karyawan_id',
+    'uuid_pengajuan',
     'tanggal_transaksi',
     'keperluan_pengeluaran',
     'file_lampiran_path',

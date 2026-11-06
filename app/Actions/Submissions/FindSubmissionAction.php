@@ -13,22 +13,43 @@ use Carbon\CarbonInterface;
 
 final class FindSubmissionAction
 {
-    public function execute(JenisPengajuan $type, int $id): ?array
-    {
+    public function execute(
+        JenisPengajuan $type,
+        int $id,
+        ?int $karyawanId = null,
+    ): ?array {
         return match ($type) {
             JenisPengajuan::Cuti => $this->fromCuti(
-                PengajuanCuti::query()->with('karyawan.user')->find($id)
+                $this->findSubmission(PengajuanCuti::class, $id, $karyawanId)
             ),
             JenisPengajuan::Izin => $this->fromIzin(
-                PengajuanIzin::query()->with('karyawan.user')->find($id)
+                $this->findSubmission(PengajuanIzin::class, $id, $karyawanId)
             ),
             JenisPengajuan::Lembur => $this->fromLembur(
-                PengajuanLembur::query()->with('karyawan.user')->find($id)
+                $this->findSubmission(PengajuanLembur::class, $id, $karyawanId)
             ),
             JenisPengajuan::Reimbursement => $this->fromReimbursement(
-                PengajuanReimbursement::query()->with('karyawan.user')->find($id)
+                $this->findSubmission(
+                    PengajuanReimbursement::class,
+                    $id,
+                    $karyawanId,
+                )
             ),
         };
+    }
+
+    private function findSubmission(
+        string $modelClass,
+        int $id,
+        ?int $karyawanId,
+    ): PengajuanCuti|PengajuanIzin|PengajuanLembur|PengajuanReimbursement|null {
+        $query = $modelClass::query()->with('karyawan.user');
+
+        if ($karyawanId !== null) {
+            $query->where('karyawan_id', $karyawanId);
+        }
+
+        return $query->find($id);
     }
 
     private function fromCuti(?PengajuanCuti $submission): ?array

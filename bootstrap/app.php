@@ -2,6 +2,7 @@
 
 use App\Exceptions\Device\DeviceException;
 use App\Exceptions\Mobile\MobileAttendanceException;
+use App\Exceptions\Mobile\MobileSubmissionException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->dontReport(DeviceException::class);
         $exceptions->dontReport(MobileAttendanceException::class);
+        $exceptions->dontReport(MobileSubmissionException::class);
         $exceptions->render(function (ValidationException $e, Request $request) {
             if ($request->is('api/v1/device/*')) {
                 return response()->json([

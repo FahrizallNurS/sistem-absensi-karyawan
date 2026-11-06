@@ -25,8 +25,17 @@ final class ListSubmissionsAction
         string $startDate = '',
         string $endDate = '',
         string $sort = 'terlama',
-        int $perPage = 10,
+        ?int $perPage = null,
+        ?int $karyawanId = null,
     ): LengthAwarePaginator {
+        $perPage = max(
+            1,
+            min(
+                $perPage ?? (int) config('submission.per_page_default'),
+                (int) config('submission.per_page_max'),
+            ),
+        );
+
         $query = DB::query()
             ->fromSub($this->submissionUnion(), 'submissions')
             ->join('karyawan', 'karyawan.id', '=', 'submissions.karyawan_id')
@@ -42,6 +51,10 @@ final class ListSubmissionsAction
                 'users.nama',
                 'karyawan.jabatan',
             ]);
+
+        if ($karyawanId !== null) {
+            $query->where('submissions.karyawan_id', $karyawanId);
+        }
 
         $keyword = trim($search);
 
@@ -84,7 +97,7 @@ final class ListSubmissionsAction
             ->orderBy('submissions.id', $direction);
 
         return $query
-            ->paginate(max(1, min($perPage, 50)))
+            ->paginate($perPage)
             ->through(fn (object $row): array => $this->mapRow($row));
     }
 
