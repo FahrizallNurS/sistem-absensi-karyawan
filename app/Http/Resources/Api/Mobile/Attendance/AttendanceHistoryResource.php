@@ -25,6 +25,7 @@ final class AttendanceHistoryResource extends JsonResource
                     'is_lembur' => $item['is_lembur'],
                     'waktu_masuk' => $item['waktu_masuk'],
                     'waktu_keluar' => $item['waktu_keluar'],
+                    'menit_terlambat' => $item['menit_terlambat'] ?? 0,
                 ];
             }, $this['riwayat']),
         ];

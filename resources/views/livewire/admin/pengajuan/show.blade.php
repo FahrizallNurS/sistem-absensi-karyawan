@@ -265,9 +265,23 @@
         </div>
 
         @if ($pending)
-            <div class="mt-8 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-700">
-                Data pengajuan ditampilkan dalam mode baca. Aksi persetujuan
-                dan penolakan akan diaktifkan pada tahap berikutnya.
+            <div class="mt-8 flex flex-wrap items-center justify-end gap-3">
+                <x-ui.button
+                    variant="outline"
+                    wire:click="openRejectModal"
+                >
+                    <x-ui.icon name="x" class="h-4 w-4" />
+
+                    Tolak
+                </x-ui.button>
+
+                <x-ui.button
+                    wire:click="openApproveModal"
+                >
+                    <x-ui.icon name="check" class="h-4 w-4" />
+
+                    Setujui
+                </x-ui.button>
             </div>
         @endif
     </section>
@@ -283,5 +297,13 @@
             Kembali
         </x-ui.button>
     </div>
+
+    {{-- Decision Modal --}}
+    @if ($showDecisionModal)
+        <x-pengajuan.decision-modal
+            :submission="$submission"
+            :mode="$decisionMode"
+        />
+    @endif
 
 </div>

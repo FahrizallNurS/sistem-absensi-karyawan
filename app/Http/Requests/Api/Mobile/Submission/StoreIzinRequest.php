@@ -37,7 +37,8 @@ final class StoreIzinRequest extends FormRequest
             'uuid_pengajuan' => ['required', 'uuid'],
             'jenis_izin' => [
                 'required',
-                Rule::in(config('submission.jenis_izin')),
+                'string',
+                'max:30',
             ],
             'tanggal_mulai' => [
                 'required',
@@ -76,8 +77,9 @@ final class StoreIzinRequest extends FormRequest
         return [
             'uuid_pengajuan.required' => 'Kode pengajuan wajib dikirim.',
             'uuid_pengajuan.uuid' => 'Kode pengajuan tidak valid.',
-            'jenis_izin.required' => 'Jenis izin wajib dipilih.',
-            'jenis_izin.in' => 'Jenis izin tidak valid.',
+            'jenis_izin.required' => 'Jenis izin wajib diisi.',
+            'jenis_izin.string' => 'Jenis izin tidak valid.',
+            'jenis_izin.max' => 'Jenis izin maksimal 30 karakter.',
             'tanggal_mulai.required' => 'Tanggal mulai izin wajib diisi.',
             'tanggal_mulai.date_format' => 'Format tanggal mulai harus YYYY-MM-DD.',
             'tanggal_mulai.after_or_equal' => 'Tanggal mulai tidak boleh lebih awal dari '.$backDays.' hari yang lalu.',
