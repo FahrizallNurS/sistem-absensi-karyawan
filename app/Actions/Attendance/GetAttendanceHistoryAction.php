@@ -27,12 +27,12 @@ class GetAttendanceHistoryAction
         $startDate = $targetMonth->copy()->startOfMonth();
         $endDate = $targetMonth->copy()->endOfMonth();
 
-        // 1. Ambil Rekap Presensi bulan ini
+        // Ambil Rekap Presensi bulan ini
         $rekapList = RekapPresensi::query()
             ->where('karyawan_id', $karyawan->id)
             ->whereBetween('tanggal_presensi', [$startDate->format('Y-m-d'), $endDate->format('Y-m-d')])
             ->get()
-            ->keyBy(fn ($item) => Carbon::parse($item->tanggal_presensi)->format('Y-m-d'));
+            ->keyBy(fn ($item) => $item->tanggal_presensi->format('Y-m-d'));
 
         // 2. Ambil pengajuan lembur yang Disetujui
         $lemburDates = PengajuanLembur::query()
@@ -65,17 +65,18 @@ class GetAttendanceHistoryAction
 
         // Olah data dari Rekap Presensi
         foreach ($rekapList as $dateStr => $rekap) {
-            $carbonDate = Carbon::parse($dateStr);
-            if ($carbonDate->isWeekend()) {
-                continue; // Sabtu dan Minggu diabaikan
+            $carbonDate = Carbon::parse($dateStr)->startOfDay();
+            if ($carbonDate->isSunday()) {
+                continue; // Minggu diabaikan
             }
 
-            $itemsMap->put($dateStr, [
-                'tanggal' => $dateStr,
+            $itemsMap->put($carbonDate->toDateString(), [
+                'tanggal' => $carbonDate->toDateString(),
                 'status' => $rekap->status_kehadiran,
-                'is_lembur' => in_array($dateStr, $lemburDates, true),
+                'is_lembur' => in_array($carbonDate->toDateString(), $lemburDates, true),
                 'waktu_masuk' => $rekap->waktu_masuk ? Carbon::parse($rekap->waktu_masuk)->format('H:i') : null,
                 'waktu_keluar' => $rekap->waktu_keluar ? Carbon::parse($rekap->waktu_keluar)->format('H:i') : null,
+                'menit_terlambat' => $rekap->menit_terlambat ?? 0,
             ]);
         }
 
@@ -83,7 +84,7 @@ class GetAttendanceHistoryAction
         foreach ($approvedIzin as $izin) {
             $period = CarbonPeriod::create($izin->tanggal_mulai, $izin->tanggal_selesai);
             foreach ($period as $date) {
-                if ($date->lt($startDate) || $date->gt($endDate) || $date->isWeekend()) {
+                if ($date->lt($startDate) || $date->gt($endDate) || $date->isSunday()) {
                     continue;
                 }
                 $dateStr = $date->format('Y-m-d');
@@ -94,6 +95,7 @@ class GetAttendanceHistoryAction
                         'is_lembur' => in_array($dateStr, $lemburDates, true),
                         'waktu_masuk' => null,
                         'waktu_keluar' => null,
+                        'menit_terlambat' => 0,
                     ]);
                 }
             }
@@ -103,7 +105,7 @@ class GetAttendanceHistoryAction
         foreach ($approvedCuti as $cuti) {
             $period = CarbonPeriod::create($cuti->tanggal_mulai, $cuti->tanggal_selesai);
             foreach ($period as $date) {
-                if ($date->lt($startDate) || $date->gt($endDate) || $date->isWeekend()) {
+                if ($date->lt($startDate) || $date->gt($endDate) || $date->isSunday()) {
                     continue;
                 }
                 $dateStr = $date->format('Y-m-d');
@@ -114,6 +116,7 @@ class GetAttendanceHistoryAction
                         'is_lembur' => in_array($dateStr, $lemburDates, true),
                         'waktu_masuk' => null,
                         'waktu_keluar' => null,
+                        'menit_terlambat' => 0,
                     ]);
                 }
             }

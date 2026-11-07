@@ -7,6 +7,7 @@ use App\Models\LokasiKantor;
 use App\Models\RekapPresensi;
 use App\Support\ArrayPagination;
 use App\Support\Attendance\AttendanceRecordStatus;
+use App\Support\Attendance\LatenessFormatter;
 use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -58,6 +59,9 @@ class Index extends Component
                 $recap = $recaps->get($employee->id);
                 $status = AttendanceRecordStatus::fromRecap($recap);
 
+                $late = $recap?->menit_terlambat ?? 0;
+                $lateLabel = LatenessFormatter::format($late);
+
                 return [
                     'id' => $employee->id,
                     'employee_code' => $employee->employee_code,
@@ -66,6 +70,7 @@ class Index extends Component
                     'account_status' => $employee->user->is_active ? 'active' : 'inactive',
                     'check_in' => $recap?->waktu_masuk?->format('H:i'),
                     'check_out' => $recap?->waktu_keluar?->format('H:i'),
+                    'late' => $lateLabel,
                     'status' => $status,
                     'status_rank' => AttendanceRecordStatus::rank($status),
                 ];
