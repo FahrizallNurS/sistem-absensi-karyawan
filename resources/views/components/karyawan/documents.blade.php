@@ -1,7 +1,6 @@
 @props([
     'employee',
     'editing' => false,
-    'replacementNames' => [],
 ])
 
 @php
@@ -38,31 +37,14 @@
         Dokumen Pendukung
     </h2>
 
-    @if ($editing)
-        <p
-            wire:transition
-            class="mt-3 text-xs text-amber-700"
-        >
-            Mode simulasi: hanya nama file yang dicatat.
-            Jangan gunakan dokumen pribadi asli.
-        </p>
-    @endif
-
     <div class="mt-4 space-y-3">
 
         @foreach ($documents as $document)
 
             @php
                 $key = $document['key'];
-
-                $available = $employee['documents'][$key]
-                    ?? false;
-
-                $savedName = $employee['document_names'][$key]
-                    ?? null;
-
-                $newName = $replacementNames[$key]
-                    ?? null;
+                $available = $employee['documents'][$key] ?? false;
+                $savedName = $employee['document_names'][$key] ?? null;
             @endphp
 
             <div
@@ -98,27 +80,16 @@
                                 'text-slate-400' => ! $available,
                             ])
                         >
-                            {{ $available
-                                ? '● Tersedia (Simulasi)'
-                                : 'Tidak tersedia' }}
+                            {{ $available ? '● Tersedia' : 'Tidak tersedia' }}
                         </p>
 
-                        @if ($newName)
-                            <p
-                                class="mt-1 max-w-sm truncate
-                                       text-xs text-blue-700"
-                                title="{{ $newName }}"
-                            >
-                                Dipilih: {{ $newName }}
-                            </p>
-
-                        @elseif ($savedName)
+                        @if ($savedName)
                             <p
                                 class="mt-1 max-w-sm truncate
                                        text-xs text-slate-500"
                                 title="{{ $savedName }}"
                             >
-                                Nama file simulasi: {{ $savedName }}
+                                {{ $savedName }}
                             </p>
                         @endif
 
@@ -130,20 +101,15 @@
 
                     @if ($editing)
 
-                        <div wire:transition>
+                        <div wire:transition x-data>
 
                             <input
+                                wire:model="{{ $key }}File"
                                 x-ref="file_{{ $key }}"
                                 type="file"
                                 accept=".jpg,.jpeg,.png,.pdf"
                                 aria-label="Pilih pengganti {{ $document['label'] }}"
                                 class="hidden"
-                                x-on:change="
-                                    $wire.set(
-                                        'replacementNames.{{ $key }}',
-                                        $event.target.files?.[0]?.name ?? ''
-                                    )
-                                "
                             />
 
                             <button
@@ -156,13 +122,20 @@
                             >
                                 Ganti
                             </button>
+
+                            @error($key . 'File')
+                                <p class="mt-1 text-xs text-red-600">
+                                    {{ $message }}
+                                </p>
+                            @enderror
+
                         </div>
 
                     @endif
 
                     <button
                         type="button"
-                        @disabled(! $available)
+                        @disabled(! $available && ! ${$key . 'File'})
                         x-on:click="
                             preview = '{{ $key }}';
                             $refs.previewDialog.showModal();

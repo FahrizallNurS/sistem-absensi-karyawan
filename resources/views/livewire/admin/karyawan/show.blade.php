@@ -177,7 +177,6 @@
     <x-karyawan.documents
         :employee="$employee"
         :editing="$isEditing"
-        :replacement-names="$replacementNames"
     />
 
     {{-- Navigasi Bawah --}}

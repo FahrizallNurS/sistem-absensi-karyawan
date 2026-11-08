@@ -15,6 +15,7 @@ final class DeviceException extends RuntimeException
         public readonly string $errorCode,
         string $message,
         public readonly int $status,
+        public readonly mixed $data = null,
     ) {
         parent::__construct($message);
     }
@@ -29,9 +30,9 @@ final class DeviceException extends RuntimeException
         return new self('SLOT_NOT_FOUND', 'Slot tidak terdaftar.', 404);
     }
 
-    public static function slotAlreadyEnrolled(): self
+    public static function slotAlreadyEnrolled(mixed $data = null): self
     {
-        return new self('SLOT_ALREADY_ENROLLED', 'Slot sudah terdaftar sidik jari.', 409);
+        return new self('SLOT_ALREADY_ENROLLED', 'Slot sudah terdaftar sidik jari.', 409, $data);
     }
 
     public static function slotNotEnrolled(): self
@@ -61,10 +62,16 @@ final class DeviceException extends RuntimeException
 
     public function render(): JsonResponse
     {
-        return response()->json([
+        $payload = [
             'success' => false,
             'code' => $this->errorCode,
             'message' => $this->getMessage(),
-        ], $this->status);
+        ];
+
+        if ($this->data !== null) {
+            $payload['data'] = $this->data;
+        }
+
+        return response()->json($payload, $this->status);
     }
 }

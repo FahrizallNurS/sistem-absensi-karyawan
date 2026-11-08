@@ -16,12 +16,15 @@ final class SubmissionListItemResource extends JsonResource
             ?? StatusPengajuan::Pending;
 
         return [
+            'id' => (int) $this->resource['id'],
             'jenis' => $type->value,
             'jenis_label' => $type->label(),
-            'id' => (int) $this->resource['id'],
             'status' => $status->key(),
             'status_label' => $status->label(),
             'submitted_at' => (string) $this->resource['submitted_at'],
+            'purpose' => $this->resource['purpose'] ?? null,
+            'start_date' => $this->resource['start_date'] ?? null,
+            'end_date' => $this->resource['end_date'] ?? null,
         ];
     }
 }

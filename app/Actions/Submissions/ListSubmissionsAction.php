@@ -48,6 +48,9 @@ final class ListSubmissionsAction
                 'submissions.jenis',
                 'submissions.status',
                 'submissions.created_at',
+                'submissions.purpose',
+                'submissions.start_date',
+                'submissions.end_date',
                 'users.nama',
                 'karyawan.jabatan',
             ]);
@@ -139,8 +142,15 @@ final class ListSubmissionsAction
             JenisPengajuan::Reimbursement => 'pengajuan_reimbursement',
         };
 
+        $fields = match ($type) {
+            JenisPengajuan::Izin => 'jenis_izin as purpose, tanggal_mulai as start_date, tanggal_selesai as end_date',
+            JenisPengajuan::Cuti => 'jenis_cuti as purpose, tanggal_mulai as start_date, tanggal_selesai as end_date',
+            JenisPengajuan::Lembur => 'alasan_lembur as purpose, tanggal_lembur as start_date, tanggal_lembur as end_date',
+            JenisPengajuan::Reimbursement => 'keperluan_pengeluaran as purpose, tanggal_transaksi as start_date, tanggal_transaksi as end_date',
+        };
+
         return DB::table($table)->selectRaw(
-            "'{$type->value}' as jenis, id, karyawan_id, status, created_at"
+            "'{$type->value}' as jenis, id, karyawan_id, status, created_at, {$fields}"
         );
     }
 
@@ -156,6 +166,9 @@ final class ListSubmissionsAction
      *     type_label: string,
      *     submitted_at: string,
      *     status: string,
+     *     purpose: string,
+     *     start_date: string,
+     *     end_date: string,
      *     rejection_reason: null,
      *     detail: null
      * }
@@ -183,6 +196,9 @@ final class ListSubmissionsAction
             'submitted_at' => CarbonImmutable::parse($row->created_at)
                 ->toIso8601String(),
             'status' => $status?->key() ?? 'menunggu',
+            'purpose' => (string) $row->purpose,
+            'start_date' => (string) $row->start_date,
+            'end_date' => (string) $row->end_date,
             'rejection_reason' => null,
             'detail' => null,
         ];
