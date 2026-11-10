@@ -296,6 +296,10 @@ class Show extends Component
         $pasfotoPath = $user->karyawan?->pas_foto_path;
         $ktpPath = $user->karyawan?->ktp_path;
         $kkPath = $user->karyawan?->kk_path;
+        $profilePhotoPath = $user->profil_foto_path;
+        $profilePhotoUrl = $profilePhotoPath 
+            ? asset('storage/' . $profilePhotoPath) 
+            : null;
 
         $employee = [
             'id' => $user->id,
@@ -308,6 +312,7 @@ class Show extends Component
             'position' => $user->karyawan?->jabatan ?? '-',
             'gender' => $user->karyawan?->jk_karyawan === 'L' ? 'Laki-laki' : ($user->karyawan?->jk_karyawan === 'P' ? 'Perempuan' : '-'),
             'employee_code' => $user->karyawan?->employee_code ?? '-',
+            'profile_photo_url' => $profilePhotoUrl,
             'documents' => [
                 'pasfoto' => (bool) $pasfotoPath,
                 'ktp' => (bool) $ktpPath,
