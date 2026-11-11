@@ -24,7 +24,7 @@
                 </div>
 
                 <span class="shrink-0 rounded-full bg-blue-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-blue-700">
-                    Admin Panel
+                    {{ $loginAs === 'owner' ? 'Owner Panel' : 'Admin Panel' }}
                 </span>
             </header>
 
@@ -38,10 +38,23 @@
                     Silakan masuk untuk melanjutkan ke sistem Presensi Pintar.
                 </p>
 
+                <div class="mt-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="group" aria-label="Pilih jenis akun">
+                    <button type="button" wire:click="$set('loginAs', 'admin')"
+                        @class(['rounded-lg px-4 py-2.5 text-sm font-semibold transition', 'bg-white text-blue-700 shadow-sm' => $loginAs === 'admin', 'text-slate-500 hover:text-slate-800' => $loginAs !== 'admin'])
+                        aria-pressed="{{ $loginAs === 'admin' ? 'true' : 'false' }}">
+                        Admin
+                    </button>
+                    <button type="button" wire:click="$set('loginAs', 'owner')"
+                        @class(['rounded-lg px-4 py-2.5 text-sm font-semibold transition', 'bg-white text-blue-700 shadow-sm' => $loginAs === 'owner', 'text-slate-500 hover:text-slate-800' => $loginAs !== 'owner'])
+                        aria-pressed="{{ $loginAs === 'owner' ? 'true' : 'false' }}">
+                        Owner
+                    </button>
+                </div>
+
                 {{-- Form autentikasi Livewire --}}
                 <form
                     wire:submit="login"
-                    class="mt-9 space-y-5"
+                    class="mt-6 space-y-5"
                     novalidate
                 >
                     {{-- Email --}}
@@ -128,16 +141,24 @@
                         @enderror
                     </div>
 
-                    {{-- Remember Me --}}
-                    <label class="inline-flex cursor-pointer select-none items-center gap-2.5 text-sm text-slate-600">
-                        <input
-                            type="checkbox"
-                            wire:model="remember"
-                            class="size-4 rounded border-slate-300 accent-blue-600 focus-visible:outline-blue-600"
-                        />
+                    <div class="flex min-h-6 items-center justify-between gap-4">
+                        {{-- Remember Me --}}
+                        <label class="inline-flex cursor-pointer select-none items-center gap-2.5 text-sm text-slate-600">
+                            <input
+                                type="checkbox"
+                                wire:model="remember"
+                                class="size-4 rounded border-slate-300 accent-blue-600 focus-visible:outline-blue-600"
+                            />
 
-                        <span>Ingat saya</span>
-                    </label>
+                            <span>Ingat saya</span>
+                        </label>
+
+                        @if ($loginAs === 'owner')
+                            <a href="{{ route('owner.password.request') }}" class="shrink-0 text-sm font-semibold text-blue-700 hover:text-blue-800">
+                                Lupa password?
+                            </a>
+                        @endif
+                    </div>
 
                     {{-- Login Button --}}
                     <div class="pt-1">
@@ -244,8 +265,6 @@
             {{-- Top Label --}}
             <div class="relative z-10">
                 <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-blue-100 backdrop-blur-sm">
-                    <span class="size-2 rounded-full bg-emerald-300"></span>
-
                     Portal Administrasi Terpadu
                 </span>
             </div>

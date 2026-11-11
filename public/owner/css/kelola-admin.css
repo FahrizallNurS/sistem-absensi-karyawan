@@ -333,9 +333,180 @@
     background: #dbeafe;
 }
 
+.owner-admin-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.owner-admin-delete-button {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid #fee2e2;
+    border-radius: 8px;
+    color: #dc2626;
+    background: #fff5f5;
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease,
+                color 150ms ease, transform 150ms ease;
+}
+
+.owner-admin-delete-button:hover {
+    border-color: #fecaca;
+    color: #b91c1c;
+    background: #fee2e2;
+    transform: translateY(-1px);
+}
+
+.owner-admin-delete-button svg {
+    width: 17px;
+    height: 17px;
+}
+
+.owner-admin-delete-button:focus-visible,
+.owner-admin-delete-actions button:focus-visible {
+    outline: 3px solid rgb(220 38 38 / 20%);
+    outline-offset: 2px;
+}
+
+.owner-admin-feedback {
+    padding: 12px 15px;
+    border: 1px solid #a7f3d0;
+    border-radius: 10px;
+    color: #047857;
+    background: #ecfdf5;
+    font-size: 13px;
+}
+
 .owner-admin-detail-button span {
     font-size: 17px;
     line-height: 1;
+}
+
+.owner-admin-delete-modal[hidden] {
+    display: none !important;
+}
+
+.owner-admin-delete-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+
+.owner-admin-delete-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(15 23 42 / 58%);
+    backdrop-filter: blur(3px);
+}
+
+.owner-admin-delete-dialog {
+    position: relative;
+    width: min(430px, 100%);
+    padding: 28px;
+    border: 1px solid #e5eaf2;
+    border-radius: 18px;
+    background: #ffffff;
+    box-shadow: 0 24px 70px rgb(15 23 42 / 24%);
+    animation: owner-admin-delete-in 160ms ease-out;
+}
+
+.owner-admin-delete-icon {
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    margin-bottom: 17px;
+    border-radius: 15px;
+    color: #dc2626;
+    background: #fff1f2;
+}
+
+.owner-admin-delete-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.owner-admin-delete-dialog h2 {
+    margin: 0 0 10px;
+    color: #172033;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.owner-admin-delete-dialog p {
+    margin: 0 0 25px;
+    color: #52627b;
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+.owner-admin-delete-dialog p strong {
+    color: #26364f;
+}
+
+.owner-admin-delete-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.owner-admin-delete-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 16px;
+    border: 1px solid #dbe4f1;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease,
+                color 150ms ease, transform 150ms ease;
+}
+
+.owner-admin-delete-cancel {
+    color: #334155;
+    background: #ffffff;
+}
+
+.owner-admin-delete-cancel:hover {
+    background: #f8fafc;
+}
+
+.owner-admin-delete-confirm {
+    border-color: #dc2626 !important;
+    color: #ffffff;
+    background: #dc2626;
+}
+
+.owner-admin-delete-confirm:hover {
+    border-color: #b91c1c !important;
+    background: #b91c1c;
+}
+
+.owner-admin-delete-confirm svg {
+    width: 17px;
+    height: 17px;
+}
+
+@keyframes owner-admin-delete-in {
+    from { opacity: 0; transform: translateY(6px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+body.owner-admin-delete-open {
+    overflow: hidden;
 }
 
 /* Footer */

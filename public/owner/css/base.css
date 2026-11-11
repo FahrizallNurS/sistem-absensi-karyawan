@@ -448,17 +448,98 @@ button {
 
 .owner-sidebar,
 .owner-main {
-    transition: transform 0.25s ease, margin-left 0.25s ease;
+    transition: width 0.25s ease, transform 0.25s ease, margin-left 0.25s ease;
 }
 
 @media (min-width: 901px) {
+    body.owner-sidebar-collapsed {
+        --owner-sidebar-width: 80px;
+    }
+
     body.owner-sidebar-collapsed .owner-sidebar {
-        transform: translateX(-100%);
+        transform: translateX(0);
+    }
+
+    body.owner-sidebar-collapsed .owner-brand {
+        justify-content: center;
+        gap: 0;
+        padding: 0;
+    }
+
+    body.owner-sidebar-collapsed .owner-brand > span:last-child {
+        display: none;
+    }
+
+    body.owner-sidebar-collapsed .owner-sidebar-nav {
+        padding: 12px 10px;
+    }
+
+    body.owner-sidebar-collapsed .owner-nav-link {
+        justify-content: center;
+        gap: 0;
+        width: 56px;
+        min-height: 56px;
+        margin: 0 auto 8px;
+        padding: 0;
+        border-radius: 14px;
+    }
+
+    body.owner-sidebar-collapsed .owner-nav-link > span,
+    body.owner-sidebar-collapsed .owner-nav-chevron {
+        display: none;
+    }
+
+    body.owner-sidebar-collapsed .owner-nav-divider {
+        margin: 12px 4px;
+    }
+
+    body.owner-sidebar-collapsed .owner-sidebar-footer {
+        padding: 13px 10px;
+    }
+
+    body.owner-sidebar-collapsed .owner-sidebar .owner-logout {
+        justify-content: center;
+        gap: 0;
+        min-height: 56px;
+        padding: 0;
+        font-size: 0;
+    }
+
+    body.owner-sidebar-collapsed .owner-sidebar .owner-logout svg {
+        width: 20px;
+        height: 20px;
     }
 
     body.owner-sidebar-collapsed .owner-main {
-        margin-left: 0;
+        margin-left: var(--owner-sidebar-width);
     }
+}
+
+.owner-subnav-floating {
+    position: fixed;
+    z-index: 300;
+    width: 210px;
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--owner-border);
+    border-radius: 12px;
+    background: var(--owner-white);
+    box-shadow: 0 12px 30px rgb(24 36 59 / 16%);
+}
+
+.owner-subnav-floating[hidden] {
+    display: none !important;
+}
+
+.owner-subnav-floating.is-open {
+    display: grid;
+}
+
+.owner-subnav-floating .owner-subnav-link {
+    min-height: 38px;
+    padding: 0 10px;
 }
 
 @media (max-width: 560px) {

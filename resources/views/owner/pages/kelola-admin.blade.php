@@ -4,7 +4,7 @@
 @section('title', 'Kelola Admin')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('owner/css/kelola-admin.css') }}">
+    <link rel="stylesheet" href="{{ asset('owner/css/kelola-admin.css') }}?v=3">
 @endpush
 
 @section('content')
@@ -31,6 +31,12 @@
             Tambah Admin
         </a>
     </header>
+
+    @if (session('success'))
+        <div class="owner-admin-feedback" role="status" aria-live="polite">
+            {{ session('success') }}
+        </div>
+    @endif
 
     {{-- Pencarian dan filter status --}}
     <div class="owner-admin-toolbar">
@@ -85,7 +91,7 @@
                 <thead>
                     <tr>
                         <th>ADMIN</th>
-                        <th>ID ADMIN</th>
+                        <th>ID-SLOT FINGERPRINT</th>
                         <th>JABATAN</th>
                         <th>EMAIL</th>
                         <th>STATUS</th>
@@ -114,7 +120,9 @@
                                 </div>
                             </td>
 
-                            <td>{{ $admin['id'] }}</td>
+                            <td>
+                                {{ $admin['fingerprint_slot'] ?? 'Belum dialokasikan' }}
+                            </td>
 
                             <td>{{ $admin['position'] }}</td>
 
@@ -132,6 +140,7 @@
                             </td>
 
                             <td>
+                                <div class="owner-admin-actions">
                                 <a
                                     href="{{ route('owner.admin.detail', ['adminId' => $admin['id']]) }}"
                                     class="owner-admin-detail-button"
@@ -139,6 +148,20 @@
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-eye preview-icon"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
                                     Detail
                                 </a>
+                                <button
+                                    type="button"
+                                    class="owner-admin-delete-button"
+                                    data-admin-delete-open
+                                    data-delete-url="{{ route('owner.admin.destroy', ['adminId' => $admin['id']]) }}"
+                                    data-admin-name="{{ $admin['name'] }}"
+                                    aria-label="Hapus akun admin {{ $admin['name'] }}"
+                                    title="Hapus Admin"
+                                >
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" />
+                                    </svg>
+                                </button>
+                                </div>
                             </td>
                         </tr>
                     @endforeach
@@ -167,7 +190,46 @@
         </footer>
 
     </section>
+
+    <div class="owner-admin-delete-modal" data-owner-admin-delete-modal hidden>
+        <div class="owner-admin-delete-backdrop" data-admin-delete-backdrop></div>
+
+        <section
+            class="owner-admin-delete-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="owner-admin-delete-title"
+            aria-describedby="owner-admin-delete-description"
+        >
+            <div class="owner-admin-delete-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" />
+                </svg>
+            </div>
+            <h2 id="owner-admin-delete-title">Hapus akun Admin?</h2>
+            <p id="owner-admin-delete-description">
+                Akun <strong data-admin-delete-name></strong> akan dihapus permanen. Profil karyawan dan riwayat presensinya tetap disimpan sebagai arsip. Tindakan ini tidak dapat dibatalkan.
+            </p>
+
+            <form method="POST" data-admin-delete-form>
+                @csrf
+                @method('DELETE')
+
+                <div class="owner-admin-delete-actions">
+                    <button type="button" class="owner-admin-delete-cancel" data-admin-delete-cancel>
+                        Batal
+                    </button>
+                    <button type="submit" class="owner-admin-delete-confirm">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6" />
+                        </svg>
+                        Ya, Hapus
+                    </button>
+                </div>
+            </form>
+        </section>
+    </div>
 </div>
 
-<script src="{{ asset('owner/js/admin.js') }}"></script>
+<script src="{{ asset('owner/js/admin.js') }}?v=3"></script>
 @endsection

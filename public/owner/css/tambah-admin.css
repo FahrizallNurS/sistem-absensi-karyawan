@@ -27,8 +27,8 @@
 .owner-add-admin-heading p { margin: 8px 0 0; color: #626b7c; font-size: 14px; line-height: 1.6; }
 .owner-add-admin-step-counter { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 9px; margin-bottom: 3px; padding: 10px 14px; border: 1px solid #edf1fb; border-radius: 999px; background: #f0f4ff; color: #15253c; font-size: 13px; font-weight: 650; white-space: nowrap; }
 .owner-add-admin-step-counter svg { width: 18px; height: 18px; fill: none; stroke: var(--add-admin-blue); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.owner-add-admin-progress { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 0; min-height: 124px; margin: 0 8px 28px; padding: 20px 28px 18px; overflow: hidden; border: 1px solid #f0f2f8; border-radius: 21px; background: #fff; box-shadow: 0 2px 3px rgba(17,36,73,.02); }
-.owner-add-admin-progress-line { position: absolute; top: 38px; left: 16.5%; right: 16.5%; height: 4px; border-radius: 5px; background: #dfe8ff; }
+.owner-add-admin-progress { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 0; min-height: 124px; margin: 0 8px 28px; padding: 20px 28px 18px; overflow: hidden; border: 1px solid #f0f2f8; border-radius: 21px; background: #fff; box-shadow: 0 2px 3px rgba(17,36,73,.02); }
+.owner-add-admin-progress-line { position: absolute; top: 38px; left: 12.5%; right: 12.5%; height: 4px; border-radius: 5px; background: #dfe8ff; }
 .owner-add-admin-progress-line span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--add-admin-blue-dark); transition: width .25s ease; }
 .owner-add-admin-progress-step { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; color: #777f90; min-width: 0; }
 .owner-add-admin-step-number { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin-bottom: 9px; border-radius: 50%; background: #deE8ff; color: #6e7b96; font-size: 14px; font-weight: 600; transition: background .2s ease, color .2s ease, box-shadow .2s ease; }
@@ -45,6 +45,7 @@
 .owner-add-admin-card { margin: 0 0 12px; padding: 28px 30px 24px; border: 1px solid #f0f2f8; border-radius: var(--add-admin-radius); background: #fff; box-shadow: 0 5px 22px rgba(28,49,93,.025); }
 .owner-add-admin-card-heading { margin-bottom: 26px; }
 .owner-add-admin-card-heading h2 { margin: 0; color: #142238; font-size: 20px; font-weight: 750; letter-spacing: -.025em; }
+.owner-add-admin-card-heading h2:focus { outline: none; }
 .owner-add-admin-card-heading p { margin: 5px 0 0; color: #6c7382; font-size: 13px; line-height: 1.6; }
 .owner-add-admin-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 24px; }
 .owner-add-admin-field { display: flex; flex-direction: column; min-width: 0; }
@@ -132,6 +133,15 @@
 .owner-add-admin-input-valid { color: #087b42; font-size: 20px; font-weight: 800; }
 .owner-add-admin-password-toggle { flex: 0 0 auto; border: 0; background: transparent; color: #778296; font-size: 18px; cursor: pointer; }
 .owner-add-admin-password-toggle:hover { color: var(--add-admin-blue); }
+.owner-add-admin-field label[for="add-admin-password"] { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.owner-add-admin-field label .owner-add-admin-password-strength { margin-left: auto; color: #778296; font-size: 11px; font-weight: 450; white-space: nowrap; }
+.owner-add-admin-field label .owner-add-admin-password-strength strong { color: #778296; font-weight: 650; }
+.owner-add-admin-field label .owner-add-admin-password-strength[data-level="weak"] strong { color: #d12d36; }
+.owner-add-admin-field label .owner-add-admin-password-strength[data-level="medium"] strong { color: #bd7800; }
+.owner-add-admin-field label .owner-add-admin-password-strength[data-level="good"] strong { color: #087b42; }
+.owner-add-admin-field label .owner-add-admin-password-strength[data-level="strong"] strong { color: #075e36; }
+.owner-add-admin-field label[for="add-admin-password-confirm"] { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.owner-add-admin-field label .owner-add-admin-password-match { display: inline-flex; align-items: center; margin: 0 0 0 auto; padding: 5px 10px; border-radius: 999px; background: #dcfce9; color: #078344; font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
 .owner-add-admin-security-note { margin-top: 24px; }
 .owner-add-admin-success { position: relative; isolation: isolate; overflow: hidden; margin: 30px 0 12px; padding: 46px 28px 38px; border: 1px solid #edf1fa; border-radius: 26px; background: linear-gradient(125deg, #fff 0%, #fff 55%, #f1fff5 100%); text-align: center; box-shadow: 0 8px 28px rgba(27,49,95,.035); }
 .owner-add-admin-success-glow { position: absolute; z-index: -1; top: -75px; right: -70px; width: 300px; height: 300px; border-radius: 50%; background: rgba(147,255,182,.28); filter: blur(24px); pointer-events: none; }
@@ -186,14 +196,55 @@
 .owner-add-admin-document-viewer p { padding: 20px; color: #647087; font-size: 13px; text-align: center; }
 .owner-add-admin-document-modal-dialog .owner-add-admin-modal-actions { margin-top: 15px; }
 
+.owner-add-admin-review-summary { display: grid; gap: 22px; }
+.owner-add-admin-review-identity { display: flex; align-items: center; gap: 14px; min-width: 0; margin: 0 0 2px; padding: 15px; border-radius: 16px; background: #eef3ff; }
+.owner-add-admin-review-avatar { display: flex; align-items: center; justify-content: center; flex: 0 0 56px; width: 56px; height: 56px; border-radius: 50%; background: #bfdbfe; color: #1647ba; font-size: 16px; font-weight: 750; }
+.owner-add-admin-review-person { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 3px; }
+.owner-add-admin-review-person strong { overflow: hidden; color: #17253c; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.owner-add-admin-review-person span { color: #2054c6; font-size: 12px; }
+.owner-add-admin-review-person small { overflow-wrap: anywhere; color: #65738c; font-size: 11px; }
+.owner-add-admin-review-slot { display: flex; flex: 0 0 auto; flex-direction: column; align-items: center; gap: 2px; min-width: 58px; padding: 9px 12px; border-radius: 12px; background: #fff; }
+.owner-add-admin-review-slot small { color: #77839a; font-size: 10px; }
+.owner-add-admin-review-slot strong { color: #1748c5; font-size: 16px; }
+.owner-add-admin-review-section { min-width: 0; }
+.owner-add-admin-review-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.owner-add-admin-review-section-heading h3 { margin: 0; color: #182943; font-size: 13px; font-weight: 750; }
+.owner-add-admin-review-edit { padding: 3px 0; border: 0; background: transparent; color: #1748c5; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.owner-add-admin-review-edit:hover { text-decoration: underline; }
+.owner-add-admin-review-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; margin: 0; padding: 14px 16px; border-radius: 15px; background: #f5f7fc; }
+.owner-add-admin-review-fields > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 8px 0; }
+.owner-add-admin-review-fields dt { color: #77839a; font-size: 11px; }
+.owner-add-admin-review-fields dd { margin: 0; overflow-wrap: anywhere; color: #192a44; font-size: 12px; font-weight: 600; }
+.owner-add-admin-review-documents { display: grid; gap: 7px; padding: 12px; border-radius: 15px; background: #f5f7fc; }
+.owner-add-admin-review-document { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 11px 13px; border-radius: 11px; background: #fff; }
+.owner-add-admin-review-document > div { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
+.owner-add-admin-review-document strong { color: #28364b; font-size: 11px; font-weight: 650; }
+.owner-add-admin-review-document > div span { overflow-wrap: anywhere; color: #748096; font-size: 10px; }
+.owner-add-admin-review-document > span { flex: 0 0 auto; padding: 5px 9px; border-radius: 999px; font-size: 10px; }
+.owner-add-admin-review-document > .is-ready { background: #e8fbef; color: #087b42; }
+.owner-add-admin-review-document > .is-missing { background: #fff0f0; color: #c52d36; }
+.owner-add-admin-review-account { display: flex; flex-direction: column; gap: 5px; padding: 15px 16px; border-radius: 15px; background: #eef3ff; }
+.owner-add-admin-review-account small,.owner-add-admin-review-account > span { color: #76839a; font-size: 10px; }
+.owner-add-admin-review-account strong { color: #192a44; font-size: 12px; font-weight: 600; }
+.owner-add-admin-review-confirmation { margin-top: 18px; padding: 16px; border: 1px solid #dce7ff; border-radius: 14px; background: #f1f6ff; }
+.owner-add-admin-review-confirmation h3 { margin: 0 0 7px; color: #192a44; font-size: 13px; }
+.owner-add-admin-review-confirmation p { margin: 5px 0 0; color: #67758b; font-size: 11px; line-height: 1.6; }
+.owner-add-admin-review-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid #dce7ff; }
+.owner-add-admin-review-heading > span { flex: 0 0 auto; padding: 6px 9px; border-radius: 999px; background: #fff9e9; color: #a76300; font-size: 10px; font-weight: 600; }
+.owner-add-admin-field input[readonly] { border-color: #e8edf7; background: #eef2f9; color: #52617a; cursor: default; }
+.owner-add-admin-fingerprint-status[data-state="available"] { color: #087b42; }
+.owner-add-admin-fingerprint-status[data-state="used"],
+.owner-add-admin-fingerprint-status[data-state="invalid"],
+.owner-add-admin-fingerprint-status[data-state="error"] { color: #bd2933; }
+
 @media (min-width: 1450px) {
-    .owner-add-admin-page { max-width: 1260px; margin-inline: auto; }
+    .owner-add-admin-page { max-width: 960px; margin-inline: auto; }
 }
 @media (max-width: 900px) {
     .owner-add-admin-heading { align-items: flex-start; flex-direction: column; }
     .owner-add-admin-step-counter { margin: 0; }
     .owner-add-admin-progress { margin-inline: 0; padding-inline: 12px; }
-    .owner-add-admin-progress-line { left: 18%; right: 18%; }
+    .owner-add-admin-progress-line { left: 13%; right: 13%; }
     .owner-add-admin-card { padding: 23px 20px; }
     .owner-add-admin-document-row { align-items: flex-start; flex-wrap: wrap; }
     .owner-add-admin-document-copy { min-width: calc(100% - 110px); }
@@ -205,7 +256,7 @@
     .owner-add-admin-heading p { font-size: 13px; }
     .owner-add-admin-eyebrows { gap: 6px; }
     .owner-add-admin-progress { min-height: 112px; margin-bottom: 18px; padding: 15px 3px 13px; border-radius: 15px; }
-    .owner-add-admin-progress-line { top: 31px; left: 17%; right: 17%; height: 3px; }
+    .owner-add-admin-progress-line { top: 31px; left: 13%; right: 13%; height: 3px; }
     .owner-add-admin-step-number { width: 34px; height: 34px; margin-bottom: 8px; font-size: 12px; }
     .owner-add-admin-progress-step strong { max-width: 100px; font-size: 10px; }
     .owner-add-admin-progress-step small { font-size: 9px; }
@@ -213,6 +264,7 @@
     .owner-add-admin-card-heading h2 { font-size: 18px; }
     .owner-add-admin-fields { grid-template-columns: 1fr; gap: 17px; }
     .owner-add-admin-field-full { grid-column: auto; }
+    .owner-add-admin-review-fields { grid-template-columns: 1fr; }
     .owner-add-admin-fingerprint { align-items: flex-start; flex-wrap: wrap; padding: 14px; gap: 12px; }
     .owner-add-admin-fingerprint-symbol { width: 42px; height: 42px; flex-basis: 42px; }
     .owner-add-admin-fingerprint-copy { width: calc(100% - 56px); flex: 1 1 calc(100% - 56px); }
@@ -305,6 +357,16 @@
     width: calc(var(--add-admin-password-icon-size) + 14px);
     height: 42px;
     padding: 0;
+}
+.owner-add-admin-password-toggle svg {
+    display: block;
+    width: var(--add-admin-password-icon-size);
+    height: var(--add-admin-password-icon-size);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 .owner-add-admin-self-fingerprint-note {
     max-width: 760px;

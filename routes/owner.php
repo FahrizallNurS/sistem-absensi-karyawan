@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Owner\AdminAccountController;
+use App\Http\Controllers\Owner\AdminDocumentController;
+use App\Http\Controllers\Owner\OwnerPasswordResetController;
+use App\Http\Controllers\Owner\ProfileController;
 use App\Http\Middleware\EnsureOwnerAuthenticated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -15,76 +19,25 @@ use Illuminate\Validation\ValidationException;
 */
 Route::middleware('web')->group(function () {
 
-    // Public login routes.
-    Route::prefix('owner')->name('owner.')->group(function () {
-        Route::get('/login', function (Request $request) {
-            if ($request->session()->get('owner_authenticated', false)) {
-                return redirect()->route('owner.dashboard');
-            }
-            return response()->view('owner.auth.login');
-        })->name('login');
+    // URL login Owner lama diarahkan ke halaman login bersama.
+    Route::get('/owner/login', function () {
+        return redirect()->route('login', ['mode' => 'owner']);
+    })->name('owner.login');
 
-        Route::view('/lupa-password', 'owner.auth.forgot-password')
-            ->name('password.request');
-            
-        Route::post('/login', function (Request $request) {
-            $validated = $request->validate([
-                'email' => ['required', 'email', 'max:255'],
-                'password' => ['required', 'string', 'max:255'],
-            ]);
+    // Pemulihan password dengan kode email hanya disediakan untuk Owner.
+    Route::view('/owner/lupa-password', 'owner.auth.forgot-password')
+        ->name('owner.password.request');
+    Route::view('/owner/lupa-password/berhasil', 'owner.auth.password-reset-success')
+        ->name('owner.password.success');
+    Route::post('/owner/lupa-password/kirim-kode', [OwnerPasswordResetController::class, 'sendCode'])
+        ->middleware('throttle:3,15')
+        ->name('owner.password.send-code');
+    Route::post('/owner/lupa-password/reset', [OwnerPasswordResetController::class, 'reset'])
+        ->middleware('throttle:10,15')
+        ->name('owner.password.reset');
 
-            $expectedEmail = (string) config('owner.login.email', '');
-            $passwordHash = (string) config('owner.login.password_hash', '');
-
-            // Demo credentials are available only in local development.
-            // Evaluate the environment here (during the request), not inside config/owner.php.
-            if (app()->environment('local')) {
-                $expectedEmail = $expectedEmail !== ''
-                    ? $expectedEmail
-                    : 'jamalpratama@gmail.com';
-
-                $passwordHash = $passwordHash !== ''
-                    ? $passwordHash
-                    : '$2y$12$6ITAd5nK4S5m3MG5PRZ1wuQGXHMQ6Mtvei9zTpuRLCULyh9qHUhv6';
-            }
-
-            $submittedEmail = mb_strtolower(trim($validated['email']));
-
-            $emailMatches = $expectedEmail !== ''
-                && hash_equals(mb_strtolower($expectedEmail), $submittedEmail);
-            $passwordMatches = $passwordHash !== ''
-                && Hash::check($validated['password'], $passwordHash);
-
-            if (!$emailMatches || !$passwordMatches) {
-                throw ValidationException::withMessages([
-                    'email' => 'Email atau password tidak sesuai.',
-                ]);
-            }
-
-            // Regenerate the session ID after successful authentication.
-            $request->session()->regenerate();
-            $request->session()->put('owner_authenticated', true);
-            $request->session()->put('owner_user', [
-                'name' => config('owner.login.name', 'Owner'),
-                'email' => $expectedEmail,
-            ]);
-            $request->session()->put('owner_remember_requested', $request->boolean('remember'));
-
-            return redirect()->intended(route('owner.dashboard'));
-        })->middleware('throttle:5,1')->name('login.submit');
-
-        Route::post('/logout', function (Request $request) {
-            $request->session()->forget([
-                'owner_authenticated',
-                'owner_user',
-                'owner_remember_requested',
-            ]);
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return redirect()->route('owner.login');
-        })->middleware(EnsureOwnerAuthenticated::class)->name('logout');
-    });
+    // Employee and sample attendance data are declared below
+    // before private routes.
 
     // Employee and sample attendance data are declared below before private routes.
 
@@ -329,6 +282,54 @@ $ownerAttendanceSamples = [
 
 
 Route::middleware(EnsureOwnerAuthenticated::class)->group(function () use ($ownerEmployeeSamples, $ownerAttendanceSamples) {
+
+// Menyimpan akun Admin dan profil Karyawan.
+Route::post('/owner/admin/tambah', [
+    AdminAccountController::class,
+    'store',
+])
+    ->middleware('throttle:10,1')
+    ->name('owner.admin.store');
+
+Route::get('/owner/admin/fingerprint-slot/{slot}', [
+    AdminAccountController::class,
+    'checkFingerprintSlot',
+])
+    ->where('slot', '[0-9]{3}')
+    ->name('owner.admin.fingerprint-slot.check');
+
+    // Mengubah status akun Admin.
+Route::patch('/owner/admin/{adminId}/status', [
+    AdminAccountController::class,
+    'updateStatus',
+])
+    ->whereNumber('adminId')
+    ->middleware('throttle:20,1')
+    ->name('owner.admin.status');
+
+Route::post('/owner/admin/{adminId}/dokumen/{type}', [AdminDocumentController::class, 'update'])
+    ->whereNumber('adminId')
+    ->where('type', 'photo|ktp|kk')
+    ->middleware('throttle:10,1')
+    ->name('owner.admin.document.update');
+
+Route::get('/owner/admin/{adminId}/dokumen/{type}/lihat', [AdminDocumentController::class, 'view'])
+    ->whereNumber('adminId')
+    ->where('type', 'photo|ktp|kk')
+    ->name('owner.admin.document.view');
+
+Route::get('/owner/admin/{adminId}/dokumen/{type}/unduh', [AdminDocumentController::class, 'download'])
+    ->whereNumber('adminId')
+    ->where('type', 'photo|ktp|kk')
+    ->name('owner.admin.document.download');
+
+Route::delete('/owner/admin/{adminId}', [
+    AdminAccountController::class,
+    'destroy',
+])
+    ->whereNumber('adminId')
+    ->middleware('throttle:10,1')
+    ->name('owner.admin.destroy');
 
 Route::get('/owner/presensi', function () use (
     $ownerEmployeeSamples,
@@ -1331,24 +1332,63 @@ $ownerAdminSamples = [
     ],
 ];
 
-Route::get('/owner/admin', function () use (
-    $ownerAdminSamples,
-    $ownerEmployeeSamples
-) {
-    $crogAdmins = array_values(array_filter(
-        $ownerAdminSamples,
-        static fn (array $admin): bool => ($admin['office'] ?? null) === 'crog'
-    ));
-    $crogEmployees = array_values(array_filter(
-        $ownerEmployeeSamples,
-        static fn (array $employee): bool => ($employee['office'] ?? null) === 'crog'
-    ));
+
+Route::get('/owner/admin', function () {
+    $admins = \App\Models\User::query()
+        ->where('role', 'admin')
+        ->with('karyawan.registrasiBiometrik')
+        ->orderBy('id')
+        ->get()
+        ->map(function ($user) {
+            $nameParts = preg_split(
+                '/\s+/',
+                trim((string) $user->nama),
+                -1,
+                PREG_SPLIT_NO_EMPTY
+            ) ?: [];
+
+            $initials = mb_strtoupper(
+                implode('', array_map(
+                    fn ($part) => mb_substr($part, 0, 1),
+                    array_slice($nameParts, 0, 2)
+                ))
+            );
+
+            $registration = $user->karyawan?->registrasiBiometrik;
+
+            $fingerprintSlot = $registration?->slot_fingerprint;
+
+            $statusKey = $user->is_active ? 'aktif' : 'nonaktif';
+
+            return [
+                // ID internal User digunakan untuk URL dan aksi database.
+                'id' => $user->id,
+                'employee_id' => $user->karyawan?->id,
+
+                'name' => $user->nama,
+                'initials' => $initials ?: 'AD',
+                'position' => $user->karyawan?->jabatan ?: 'Administrator',
+                'email' => $user->email,
+
+                // ID yang ditampilkan adalah ID-Slot Fingerprint.
+                'fingerprint_slot' => $fingerprintSlot !== null
+                    ? str_pad((string) $fingerprintSlot, 3, '0', STR_PAD_LEFT)
+                    : null,
+
+                'status' => $statusKey === 'aktif' ? 'Aktif' : 'Nonaktif',
+                'status_key' => $statusKey,
+                'office' => 'crog',
+            ];
+        })
+        ->values()
+        ->all();
 
     return view('owner.pages.kelola-admin', [
-        'admins' => $crogAdmins,
-        'employees' => $crogEmployees,
+        'admins' => $admins,
+        'employees' => [],
     ]);
 })->name('owner.admin');
+
 
 Route::get('/owner/admin/tambah', function () use (
     $ownerEmployeeSamples,
@@ -1369,57 +1409,101 @@ Route::get('/owner/admin/tambah', function () use (
     ]);
 })->name('owner.admin.tambah');
 
-Route::get('/owner/admin/{adminId}', function (string $adminId) use (
-    $ownerAdminSamples,
-    $ownerEmployeeSamples
-) {
-    // Cari admin yang sudah ada
-    $admin = collect($ownerAdminSamples)
-        ->firstWhere('id', $adminId);
 
-    // Jika admin baru berasal dari karyawan,
-    // ID tampilannya menggunakan format ADM-EMP-050
-    if (!$admin && str_starts_with($adminId, 'ADM-EMP-')) {
-        $employeeId = substr($adminId, 4);
+Route::get('/owner/admin/{adminId}', function (int $adminId) {
+    $user = \App\Models\User::query()
+        ->where('role', 'admin')
+        ->with('karyawan.registrasiBiometrik')
+        ->findOrFail($adminId);
 
-        $employee = collect($ownerEmployeeSamples)
-            ->firstWhere('id', $employeeId);
+    $nameParts = preg_split(
+        '/\s+/',
+        trim((string) $user->nama),
+        -1,
+        PREG_SPLIT_NO_EMPTY
+    ) ?: [];
 
-        if ($employee) {
-            $admin = [
-                'id' => $adminId,
-                'employee_id' => $employee['id'],
-                'name' => $employee['name'],
-                'initials' => $employee['initials'],
-                'position' => $employee['position'],
-                'email' => $employee['email'],
-                'status' => $employee['status'],
-                'status_key' => $employee['status_key'],
-                'office' => $employee['office'],
-            ];
-        }
+    $initials = mb_strtoupper(
+        implode('', array_map(
+            fn ($part) => mb_substr($part, 0, 1),
+            array_slice($nameParts, 0, 2)
+        ))
+    );
+
+    $registration = $user->karyawan?->registrasiBiometrik;
+    $fingerprintSlot = $registration?->slot_fingerprint;
+    $statusKey = $user->is_active ? 'aktif' : 'nonaktif';
+    $storedAdminDocuments = \App\Models\AdminDocument::query()
+        ->where('user_id', $user->id)
+        ->first();
+    $documentDefinitions = [
+        'photo' => ['label' => 'Pasfoto', 'field' => 'pas_foto_path', 'accept' => '.jpg,.jpeg,.png'],
+        'ktp' => ['label' => 'Foto KTP', 'field' => 'ktp_path', 'accept' => '.pdf,.jpg,.jpeg,.png'],
+        'kk' => ['label' => 'Kartu Keluarga (KK)', 'field' => 'kk_path', 'accept' => '.pdf,.jpg,.jpeg,.png'],
+    ];
+    $adminDocuments = [];
+
+    foreach ($documentDefinitions as $type => $definition) {
+        $path = $user->karyawan?->{$definition['field']}
+            ?: $storedAdminDocuments?->{$definition['field']}
+            ?: ($type === 'photo' ? $user->profil_foto_path : null);
+        $isPrivateAdminFile = is_string($path)
+            && str_starts_with($path, 'admins/' . $user->id . '/');
+        $exists = $isPrivateAdminFile
+            && \Illuminate\Support\Facades\Storage::disk('owner_documents')->exists($path);
+
+        $adminDocuments[$type] = [
+            'label' => $definition['label'],
+            'accept' => $definition['accept'],
+            'available' => $exists,
+            'filename' => $exists ? basename($path) : null,
+            'is_image' => $exists && in_array(strtolower(pathinfo($path, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png'], true),
+            'view_url' => route('owner.admin.document.view', ['adminId' => $user->id, 'type' => $type]),
+            'download_url' => route('owner.admin.document.download', ['adminId' => $user->id, 'type' => $type]),
+            'update_url' => route('owner.admin.document.update', ['adminId' => $user->id, 'type' => $type]),
+        ];
     }
 
-    abort_unless($admin !== null && ($admin['office'] ?? null) === 'crog', 404);
+    $admin = [
+        // ID internal User untuk route dan pengaturan status.
+        'id' => $user->id,
+        'user_id' => $user->id,
+
+        'name' => $user->nama,
+        'initials' => $initials ?: 'AD',
+        'position' => $user->karyawan?->jabatan ?: 'Administrator',
+        'email' => $user->email,
+
+        // ID identitas yang dilihat pengguna.
+        'fingerprint_slot' => $fingerprintSlot !== null
+            ? str_pad((string) $fingerprintSlot, 3, '0', STR_PAD_LEFT)
+            : null,
+
+        'status' => $statusKey === 'aktif' ? 'Aktif' : 'Nonaktif',
+        'status_key' => $statusKey,
+        'office' => 'crog',
+    ];
 
     return view('owner.pages.detail-admin', [
         'admin' => $admin,
+        'adminDocuments' => $adminDocuments,
     ]);
-})->name('owner.admin.detail');
+})->whereNumber('adminId')->name('owner.admin.detail');
 
-Route::get('/owner/profil', function () {
-    return view('owner.pages.kelola-profil', [
-        'profile' => [
-            'display_name' => 'Jamal Pratama',
-            'full_name' => 'Jamal Pratama',
-            'email' => 'jamalpratama@gmail.com',
-            'gender' => 'Laki-laki',
-            'phone' => '0812-3456-7890',
-            'address' => 'Jl. Contoh No. 12, Yogyakarta',
-            'position' => 'Owner',
-        ],
-    ]);
-})->name('owner.profil');
+
+Route::get('/owner/profil', [ProfileController::class, 'show'])
+    ->name('owner.profil');
+Route::patch('/owner/profil', [ProfileController::class, 'update'])
+    ->middleware('throttle:10,1')
+    ->name('owner.profil.update');
+Route::post('/owner/profil/foto', [ProfileController::class, 'updatePhoto'])
+    ->middleware('throttle:10,1')
+    ->name('owner.profil.photo.update');
+Route::get('/owner/profil/foto', [ProfileController::class, 'photo'])
+    ->name('owner.profil.photo');
+Route::put('/owner/profil/password', [ProfileController::class, 'updatePassword'])
+    ->middleware('throttle:5,1')
+    ->name('owner.profil.password');
 
     }); // End authenticated Owner routes
 

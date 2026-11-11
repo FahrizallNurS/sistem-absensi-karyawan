@@ -162,6 +162,27 @@
     justify-self: end;
 }
 
+.owner-admin-documents-card { width: 100%; }
+.owner-admin-document-feedback { margin: 0 0 12px; padding: 10px 12px; border: 1px solid; border-radius: 9px; font-size: 12px; line-height: 1.5; }
+.owner-admin-document-feedback.is-success { border-color: #a7f3d0; background: #ecfdf5; color: #047857; }
+.owner-admin-document-feedback.is-error { border-color: #fecaca; background: #fef2f2; color: #b42318; }
+.owner-admin-document-list { display: grid; gap: 10px; }
+.owner-admin-document-row { display: flex; min-width: 0; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid #e8edf5; border-radius: 12px; background: #fbfcfe; }
+.owner-admin-document-preview { display: grid; flex: 0 0 58px; width: 58px; height: 62px; place-items: center; overflow: hidden; border: 1px solid #e0e8f5; border-radius: 8px; background: #edf3ff; color: #5677b4; }
+.owner-admin-document-preview img { width: 100%; height: 100%; object-fit: cover; }
+.owner-admin-document-preview svg { width: 26px; height: 26px; }
+.owner-admin-document-copy { flex: 1; min-width: 0; }
+.owner-admin-document-copy h3 { margin: 0 0 4px; color: #172033; font-size: 13px; font-weight: 650; }
+.owner-admin-document-copy p { margin: 0; color: #71819b; font-size: 11px; overflow-wrap: anywhere; }
+.owner-admin-document-actions { display: flex; flex: 0 0 auto; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.owner-admin-document-actions form { margin: 0; }
+.owner-admin-document-file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
+.owner-admin-document-button { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; padding: 0 13px; border: 1px solid #d7e1f2; border-radius: 8px; background: #fff; color: #155eef; font-family: inherit; font-size: 11px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.owner-admin-document-button:hover { border-color: #a9c4f8; background: #f5f8ff; }
+.owner-admin-document-button.is-primary { border-color: #2563eb; background: #2563eb; color: #fff; }
+.owner-admin-document-button.is-primary:hover { border-color: #1d4ed8; background: #1d4ed8; }
+.owner-admin-document-file-input:focus-visible + .owner-admin-document-button { outline: 3px solid rgb(37 99 235 / 28%); outline-offset: 2px; }
+
 /* Panel aksi status */
 .owner-admin-status-panel {
     display: flex;
@@ -287,6 +308,10 @@
         padding: 18px 15px;
     }
 
+    .owner-admin-document-row { align-items: flex-start; flex-wrap: wrap; }
+    .owner-admin-document-copy { padding-top: 4px; }
+    .owner-admin-document-actions { width: 100%; justify-content: flex-start; padding-left: 72px; }
+
     .owner-admin-status-panel {
         align-items: stretch;
         flex-direction: column;
@@ -296,6 +321,12 @@
     #admin-status-toggle {
         width: 100%;
     }
+
+    .owner-admin-document-modal { padding: 12px; }
+    .owner-admin-document-modal-header { padding: 14px; }
+    .owner-admin-document-modal-content { min-height: 150px; padding: 12px; }
+    .owner-admin-document-modal-image { max-height: calc(90vh - 125px); }
+    .owner-admin-document-modal-pdf { height: 74vh; }
 }
 
 :root {
@@ -345,4 +376,207 @@
 /* Pastikan footer lama yang berisi tombol kembali tidak mengambil ruang. */
 .owner-admin-detail-page .owner-admin-detail-footer {
     display: none;
+}
+
+.owner-admin-status-modal[hidden] {
+    display: none !important;
+}
+
+.owner-admin-document-modal[hidden] { display: none !important; }
+.owner-admin-document-modal { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 24px; color: #172033; font-family: 'Plus Jakarta Sans', sans-serif; }
+.owner-admin-document-modal-backdrop { position: absolute; inset: 0; background: rgb(15 23 42 / 66%); }
+.owner-admin-document-modal-dialog { position: relative; z-index: 1; display: flex; flex-direction: column; width: min(1100px, 100%); max-height: min(90vh, 900px); overflow: hidden; border: 1px solid #dbe3ef; border-radius: 16px; background: #fff; box-shadow: 0 24px 70px rgb(0 0 0 / 28%); }
+.owner-admin-document-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px; border-bottom: 1px solid #e8edf5; }
+.owner-admin-document-modal-heading { min-width: 0; }
+.owner-admin-document-modal-header h2 { margin: 0; color: #172033; font-size: 17px; font-weight: 700; line-height: 1.4; }
+.owner-admin-document-modal-header p { margin: 5px 0 0; color: #687994; font-size: 13px; overflow-wrap: anywhere; }
+.owner-admin-document-modal-close { display: inline-flex; flex: 0 0 38px; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border: 1px solid #dce4ef; border-radius: 9px; background: #fff; color: #475569; font: inherit; font-size: 25px; line-height: 1; cursor: pointer; }
+.owner-admin-document-modal-close:hover { border-color: #b8c8df; background: #f3f6fb; color: #172033; }
+.owner-admin-document-modal-content { display: flex; min-height: 180px; align-items: center; justify-content: center; padding: 20px; overflow: auto; background: #f3f6fb; }
+.owner-admin-document-modal-image { display: block; max-width: 100%; max-height: calc(90vh - 145px); border-radius: 4px; background: #fff; object-fit: contain; }
+.owner-admin-document-modal-image[hidden], .owner-admin-document-modal-pdf[hidden], .owner-admin-document-modal-error[hidden] { display: none !important; }
+.owner-admin-document-modal-pdf { display: block; width: 100%; height: min(72vh, 760px); border: 1px solid #dce4ef; border-radius: 8px; background: #fff; }
+.owner-admin-document-modal-error { margin: 0; padding: 18px; color: #9f3030; font-size: 13px; text-align: center; }
+body.owner-admin-document-modal-open { overflow: hidden; }
+
+.owner-admin-status-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 99990;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+
+.owner-admin-status-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(15 23 42 / 58%);
+    backdrop-filter: blur(3px);
+}
+
+.owner-admin-status-dialog {
+    position: relative;
+    width: min(430px, 100%);
+    padding: 28px;
+    border: 1px solid #e5eaf2;
+    border-radius: 18px;
+    background: #ffffff;
+    box-shadow: 0 24px 70px rgb(15 23 42 / 24%);
+    animation: owner-admin-status-dialog-in 160ms ease-out;
+}
+
+.owner-admin-status-dialog-icon {
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    margin-bottom: 17px;
+    border-radius: 15px;
+}
+
+.owner-admin-status-dialog-icon svg {
+    width: 25px;
+    height: 25px;
+}
+
+.owner-admin-status-dialog.is-deactivate .owner-admin-status-dialog-icon {
+    color: #dc2626;
+    background: #fff1f2;
+}
+
+.owner-admin-status-dialog.is-activate .owner-admin-status-dialog-icon {
+    color: #059669;
+    background: #ecfdf5;
+}
+
+.owner-admin-status-dialog h2 {
+    margin: 0 0 10px;
+    color: #172033;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+.owner-admin-status-dialog p {
+    margin: 0 0 25px;
+    color: #52627b;
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+.owner-admin-status-dialog-error {
+    margin: -10px 0 18px;
+    color: #b91c1c;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.owner-admin-status-dialog-error[hidden] {
+    display: none;
+}
+
+.owner-admin-status-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.owner-admin-status-dialog-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0 16px;
+    border: 1px solid #dbe4f1;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background 150ms ease, border-color 150ms ease,
+                color 150ms ease, opacity 150ms ease;
+}
+
+.owner-admin-status-cancel {
+    color: #334155;
+    background: #ffffff;
+}
+
+.owner-admin-status-cancel:hover {
+    background: #f8fafc;
+}
+
+.owner-admin-status-confirm {
+    color: #ffffff;
+}
+
+.owner-admin-status-dialog.is-deactivate .owner-admin-status-confirm {
+    border-color: #dc2626;
+    background: #dc2626;
+}
+
+.owner-admin-status-dialog.is-deactivate .owner-admin-status-confirm:hover {
+    border-color: #b91c1c;
+    background: #b91c1c;
+}
+
+.owner-admin-status-dialog.is-activate .owner-admin-status-confirm {
+    border-color: #059669;
+    background: #059669;
+}
+
+.owner-admin-status-dialog.is-activate .owner-admin-status-confirm:hover {
+    border-color: #047857;
+    background: #047857;
+}
+
+.owner-admin-status-dialog-actions button:focus-visible {
+    outline: 3px solid rgb(37 99 235 / 20%);
+    outline-offset: 2px;
+}
+
+.owner-admin-status-dialog-actions button:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+@keyframes owner-admin-status-dialog-in {
+    from { opacity: 0; transform: translateY(6px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+body.owner-admin-status-modal-open {
+    overflow: hidden;
+}
+
+@media (max-width: 480px) {
+    .owner-admin-status-modal {
+        padding: 16px;
+    }
+
+    .owner-admin-status-dialog {
+        padding: 23px;
+        border-radius: 16px;
+    }
+
+    .owner-admin-status-dialog h2 {
+        font-size: 19px;
+    }
+
+    .owner-admin-status-dialog-actions {
+        gap: 8px;
+    }
+
+    .owner-admin-status-dialog-actions button {
+        flex: 1;
+        padding: 0 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .owner-admin-status-dialog,
+    .owner-admin-status-dialog-actions button {
+        animation: none;
+        transition: none;
+    }
 }

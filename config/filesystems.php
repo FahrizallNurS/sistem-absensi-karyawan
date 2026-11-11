@@ -60,6 +60,13 @@ return [
             'report' => false,
         ],
 
+        'owner_documents' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/owner-documents'),
+            'visibility' => 'private',
+            'throw' => true,
+        ],
+
     ],
 
     /*

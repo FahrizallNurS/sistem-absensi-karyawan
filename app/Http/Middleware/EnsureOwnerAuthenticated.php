@@ -4,35 +4,47 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureOwnerAuthenticated
 {
-    /**
-     * Block access to Owner pages unless the Owner login session exists.
-     */
     public function handle(Request $request, Closure $next): Response
     {
-        if (!$request->session()->get('owner_authenticated', false)) {
+        $user = $request->user();
+
+        // Pengguna belum login.
+        if ($user === null) {
             return $this->disableBrowserCache(
-                redirect()->guest(route('owner.login'))
+                redirect()->guest(route('login'))
             );
         }
 
-        $response = $next($request);
+        // Akun yang dinonaktifkan tidak boleh mempertahankan sesi.
+        if (! $user->is_active) {
+            Auth::logout();
 
-        return $this->disableBrowserCache($response);
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return $this->disableBrowserCache(
+                redirect()->route('login')
+            );
+        }
+
+        // Hanya Owner aktif yang boleh mengakses panel Owner.
+        abort_unless($user->canAccessOwnerPanel(), 403);
+
+        return $this->disableBrowserCache($next($request));
     }
 
-    /**
-     * Prevent protected pages from being restored from browser cache after logout.
-     */
     private function disableBrowserCache(Response $response): Response
     {
         $response->headers->set(
             'Cache-Control',
             'no-store, no-cache, must-revalidate, max-age=0, private'
         );
+
         $response->headers->set('Pragma', 'no-cache');
         $response->headers->set('Expires', '0');
 

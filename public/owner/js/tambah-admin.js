@@ -18,73 +18,17 @@
         const documentModal = $('#add-admin-document-modal');
         const documentViewer = $('#add-admin-document-viewer');
 
-        const roleStorageKey = 'ownerAdminRoles';
-        const statusStorageKey = 'ownerAdminStatuses';
-        const registeredAdminsKey = 'ownerRegisteredAdmins';
-        const registeredEmployeesKey = 'ownerRegisteredEmployees';
+        const fingerprintInput = $('#add-admin-fingerprint-slot');
+        const fingerprintStatus = $('#add-admin-fingerprint-status');
+
         const documents = { photo: null, ktp: null, kk: null };
         const objectUrls = new Map();
         let activeStep = 1;
+        const draftKey = 'owner-add-admin-draft-v1';
         let lastFocusedElement = null;
-
-        function parseJson(value, fallback) {
-            try {
-                const parsed = JSON.parse(value);
-                return parsed === null || parsed === undefined ? fallback : parsed;
-            } catch (error) {
-                return fallback;
-            }
-        }
-
-        function readArray(key) {
-            const value = parseJson(localStorage.getItem(key) || '[]', []);
-            return Array.isArray(value) ? value : [];
-        }
-
-        function readObject(key) {
-            const value = parseJson(localStorage.getItem(key) || '{}', {});
-            return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-        }
-
-        const serverIds = parseJson(page.dataset.existingEmployeeIds || '[]', []);
-        const serverAdminIds = parseJson(page.dataset.existingAdminIds || '[]', []);
-        const initialId = page.dataset.nextEmployeeId || 'EMP-001';
-        const initialAdminId = page.dataset.nextAdminId || 'ADM-001';
-
-        function numberFromEmployeeId(value) {
-            const match = String(value || '').match(/^EMP-(\d+)$/i);
-            return match ? Number(match[1]) : 0;
-        }
-
-        function nextEmployeeId() {
-            let max = Math.max(numberFromEmployeeId(initialId) - 1, 0);
-            (Array.isArray(serverIds) ? serverIds : []).forEach(function (id) {
-                max = Math.max(max, numberFromEmployeeId(id));
-            });
-            readArray(registeredEmployeesKey).forEach(function (record) {
-                max = Math.max(max, numberFromEmployeeId(record && record.id));
-            });
-            return 'EMP-' + String(max + 1).padStart(3, '0');
-        }
-
-        function numberFromAdminId(value) {
-            const match = String(value || '').match(/^ADM-(\d+)$/i);
-            return match ? Number(match[1]) : 0;
-        }
-
-        function nextAdminId() {
-            let max = Math.max(numberFromAdminId(initialAdminId) - 1, 0);
-            (Array.isArray(serverAdminIds) ? serverAdminIds : []).forEach(function (id) {
-                max = Math.max(max, numberFromAdminId(id));
-            });
-            readArray(registeredAdminsKey).forEach(function (record) {
-                max = Math.max(max, numberFromAdminId(record && record.id));
-            });
-            return 'ADM-' + String(max + 1).padStart(3, '0');
-        }
-
-        const employeeIdInput = $('#add-admin-employee-id');
-        employeeIdInput.value = nextEmployeeId();
+        let fingerprintCheckSequence = 0;
+        let fingerprintCheckStatus = 'idle';
+        let checkedFingerprintSlot = '';
 
         function showAlert(message, type) {
             alertBox.textContent = message;
@@ -117,13 +61,13 @@
                 }
                 const status = $('small', indicator);
                 if (indicatorStep < activeStep) status.textContent = 'Selesai';
-                else if (indicatorStep === activeStep) status.textContent = ['Sedang Diisi', 'Sedang Aktif', 'Sedang Aktif'][indicatorStep - 1];
-                else status.textContent = ['Sedang Diisi', 'Belum Mulai', 'Kredensial'][indicatorStep - 1];
+                else if (indicatorStep === activeStep) status.textContent = 'Sedang Aktif';
+                else status.textContent = ['Belum Mulai', 'Dokumen', 'Kredensial', 'Konfirmasi'][indicatorStep - 1];
             });
 
-            const labels = { 1: 'Langkah 1 dari 3', 2: 'Langkah 2 dari 3', 3: 'Langkah 3 dari 3' };
+            const labels = { 1: 'Langkah 1 dari 4', 2: 'Langkah 2 dari 4', 3: 'Langkah 3 dari 4', 4: 'Langkah 4 dari 4' };
             $('span', stepCounter).textContent = labels[activeStep];
-            progressFill.style.width = (activeStep / 3 * 100) + '%';
+            progressFill.style.width = ((activeStep - 1) / 3 * 100) + '%';
             const panel = stepPanels.find(function (item) { return Number(item.dataset.stepPanel) === activeStep; });
             if (panel) {
                 const focusTarget = $('h2', panel);
@@ -295,17 +239,294 @@
 
         function fieldValue(id) { return $('#' + id).value.trim(); }
 
+
+        function saveDraft() {
+            const draft = {
+                name: $('#add-admin-full-name').value,
+                gender: $('#add-admin-gender').value,
+                phone: $('#add-admin-phone').value,
+                address: $('#add-admin-address').value,
+                email: $('#add-admin-email').value,
+                fingerprintSlot: fingerprintInput.value
+            };
+            try { sessionStorage.setItem(draftKey, JSON.stringify(draft)); }
+            catch (error) { $('#add-admin-draft-status').title = 'Penyimpanan draft browser tidak tersedia.'; }
+        }
+
+        function sanitizeOwnerPhone(input) {
+            let digits = input.value.replace(/\D/g, '');
+            if (digits.startsWith('62')) digits = digits.slice(2);
+            input.value = digits.replace(/^0+/, '').slice(0, 13);
+        }
+
+        function restoreDraft() {
+            try {
+                const draft = JSON.parse(sessionStorage.getItem(draftKey) || '{}');
+                $('#add-admin-full-name').value = draft.name || '';
+                $('#add-admin-gender').value = draft.gender || '';
+                $('#add-admin-phone').value = draft.phone || '';
+                sanitizeOwnerPhone($('#add-admin-phone'));
+                $('#add-admin-address').value = draft.address || '';
+                $('#add-admin-email').value = draft.email || '';
+                fingerprintInput.value = draft.fingerprintSlot || '';
+                if (draft.email) $('#add-admin-email').dispatchEvent(new Event('input'));
+                if (draft.fingerprintSlot) checkFingerprintSlotAvailability();
+            } catch (error) { sessionStorage.removeItem(draftKey); }
+        }
+
+        ['add-admin-full-name', 'add-admin-gender', 'add-admin-phone', 'add-admin-address', 'add-admin-email', 'add-admin-fingerprint-slot'].forEach(function (id) {
+            $('#' + id).addEventListener('input', function () {
+                if (id === 'add-admin-phone') sanitizeOwnerPhone(this);
+                saveDraft();
+            });
+            $('#' + id).addEventListener('change', function () {
+                if (id === 'add-admin-phone') sanitizeOwnerPhone(this);
+                saveDraft();
+            });
+        });
+
+        function setFingerprintStatus(message, state) {
+            fingerprintStatus.textContent = message;
+            fingerprintStatus.dataset.state = state;
+
+            fingerprintStatus.classList.toggle(
+                'is-valid',
+                state === 'available'
+            );
+        }
+
+        async function checkFingerprintSlotAvailability() {
+            const slot = fingerprintInput.value.trim();
+            const requestSequence = ++fingerprintCheckSequence;
+
+            checkedFingerprintSlot = slot;
+
+            if (!slot) {
+                fingerprintCheckStatus = 'idle';
+                setFingerprintStatus(
+                    'Masukkan ID 3 digit antara 001 dan 127.',
+                    'idle'
+                );
+                return;
+            }
+
+            if (!/^[0-9]{3}$/.test(slot) || Number(slot) < 1 || Number(slot) > 127) {
+                fingerprintCheckStatus = 'invalid';
+
+                setFingerprintStatus(
+                    'ID-Slot harus 3 digit angka antara 001 dan 127.',
+                    'invalid'
+                );
+                return;
+            }
+
+            fingerprintCheckStatus = 'checking';
+
+            setFingerprintStatus(
+                'Memeriksa ketersediaan ID-Slot...',
+                'checking'
+            );
+
+            const baseUrl = page.dataset.fingerprintCheckUrl;
+
+            if (!baseUrl) {
+                fingerprintCheckStatus = 'error';
+                setFingerprintStatus(
+                    'URL pemeriksaan ID-Slot tidak ditemukan.',
+                    'error'
+                );
+                return;
+            }
+
+            try {
+                const response = await fetch(
+                    baseUrl.replace(/001$/, encodeURIComponent(slot)),
+                    {
+                        method: 'GET',
+                        headers: {
+                            'Accept': 'application/json'
+                        },
+                        credentials: 'same-origin'
+                    }
+                );
+
+                const payload = await response.json().catch(function () {
+                    return {};
+                });
+
+                // Abaikan hasil pemeriksaan lama jika input sudah berubah.
+                if (
+                    requestSequence !== fingerprintCheckSequence ||
+                    fingerprintInput.value.trim() !== slot
+                ) {
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error(
+                        payload.message || 'Pemeriksaan ID-Slot gagal.'
+                    );
+                }
+
+                fingerprintCheckStatus = payload.available
+                    ? 'available'
+                    : 'used';
+
+                setFingerprintStatus(
+                    payload.message,
+                    fingerprintCheckStatus
+                );
+
+            } catch (error) {
+                if (requestSequence !== fingerprintCheckSequence) {
+                    return;
+                }
+
+                fingerprintCheckStatus = 'error';
+
+                setFingerprintStatus(
+                    error.message || 'Tidak dapat memeriksa ID-Slot saat ini.',
+                    'error'
+                );
+            }
+        }
+
+
         function validateBiodata() {
             const name = fieldValue('add-admin-full-name');
             const gender = fieldValue('add-admin-gender');
             const phone = fieldValue('add-admin-phone').replace(/[\s()-]/g, '');
             const address = fieldValue('add-admin-address');
 
-            if (name.length < 2) return 'Nama lengkap minimal 2 karakter.';
+            if (!name) return 'Nama lengkap wajib diisi.';
             if (!gender) return 'Silakan pilih jenis kelamin.';
-            if (!/^\d{8,15}$/.test(phone)) return 'Nomor HP harus berisi 8–15 angka. Masukkan nomor tanpa tanda + atau angka 0 di awal.';
-            if (address.length < 8) return 'Alamat lengkap minimal 8 karakter.';
+            if (phone && !/^8\d{7,12}$/.test(phone)) return 'Nomor HP harus 8–13 digit dan diawali angka 8. Masukkan tanpa 0 atau +62.';
             return '';
+        }
+
+        function renderReview() {
+            const review = $('#add-admin-review');
+            review.replaceChildren();
+            const groups = [
+                ['1. Biodata Admin', [['Nama Lengkap', fieldValue('add-admin-full-name')], ['Jenis Kelamin', fieldValue('add-admin-gender')], ['Nomor WhatsApp', fieldValue('add-admin-phone') ? '+62 ' + fieldValue('add-admin-phone') : '—'], ['Jabatan', 'Administrator'], ['Alamat', fieldValue('add-admin-address') || '—']]],
+                ['2. Dokumen Pendukung', Object.keys(documents).map(function (key) { return [documentRules[key].label, documents[key] ? documents[key].name : 'Belum dipilih']; })],
+                ['3. Akun & Fingerprint', [['Email Admin', fieldValue('add-admin-email')], ['ID-Slot Fingerprint', fingerprintInput.value.trim()], ['Password', 'Sudah diisi (tidak ditampilkan)']]]
+            ];
+            groups.forEach(function ([title, rows]) {
+                const section = document.createElement('section');
+                section.className = 'owner-add-admin-review-section';
+                const heading = document.createElement('h3');
+                heading.textContent = title;
+                section.appendChild(heading);
+                const list = document.createElement('dl');
+                rows.forEach(function ([label, value]) {
+                    const item = document.createElement('div');
+                    const term = document.createElement('dt');
+                    const description = document.createElement('dd');
+                    term.textContent = label;
+                    description.textContent = value;
+                    item.append(term, description);
+                    list.appendChild(item);
+                });
+                section.appendChild(list);
+                review.appendChild(section);
+            });
+        }
+
+        function renderEmployeeStyleReview() {
+            const review = $('#add-admin-review');
+            review.replaceChildren();
+            const identity = document.createElement('div');
+            identity.className = 'owner-add-admin-review-identity';
+            const avatar = document.createElement('span');
+            avatar.className = 'owner-add-admin-review-avatar';
+            avatar.textContent = initialsForName(fieldValue('add-admin-full-name'));
+            const person = document.createElement('div');
+            person.className = 'owner-add-admin-review-person';
+            const name = document.createElement('strong');
+            name.textContent = fieldValue('add-admin-full-name');
+            const position = document.createElement('span');
+            position.textContent = 'Administrator';
+            const email = document.createElement('small');
+            email.textContent = fieldValue('add-admin-email');
+            person.append(name, position, email);
+            const slotBox = document.createElement('div');
+            slotBox.className = 'owner-add-admin-review-slot';
+            const slotLabel = document.createElement('small');
+            slotLabel.textContent = 'ID-Slot';
+            const slotValue = document.createElement('strong');
+            slotValue.textContent = fingerprintInput.value.trim();
+            slotBox.append(slotLabel, slotValue);
+            identity.append(avatar, person, slotBox);
+            review.appendChild(identity);
+
+            const groups = [
+                { title: '1. Biodata Admin', step: 1, type: 'fields', rows: [['Nama Lengkap', fieldValue('add-admin-full-name')], ['Jenis Kelamin', fieldValue('add-admin-gender')], ['Nomor WhatsApp', fieldValue('add-admin-phone') ? '+62' + fieldValue('add-admin-phone') : '—'], ['Jabatan', 'Administrator'], ['Alamat', fieldValue('add-admin-address') || '—']] },
+                { title: '2. Dokumen Pendukung', step: 2, type: 'documents' },
+                { title: '3. Akun & Fingerprint', step: 3, type: 'account' }
+            ];
+
+            groups.forEach(function (group) {
+                const section = document.createElement('section');
+                section.className = 'owner-add-admin-review-section';
+                const heading = document.createElement('div');
+                heading.className = 'owner-add-admin-review-section-heading';
+                const title = document.createElement('h3');
+                title.textContent = group.title;
+                const edit = document.createElement('button');
+                edit.type = 'button';
+                edit.className = 'owner-add-admin-review-edit';
+                edit.textContent = 'Ubah';
+                edit.addEventListener('click', function () { goToStep(group.step); });
+                heading.append(title, edit);
+                section.appendChild(heading);
+
+                if (group.type === 'fields') {
+                    const list = document.createElement('dl');
+                    list.className = 'owner-add-admin-review-fields';
+                    group.rows.forEach(function ([label, value]) {
+                        const row = document.createElement('div');
+                        const term = document.createElement('dt');
+                        const description = document.createElement('dd');
+                        term.textContent = label;
+                        description.textContent = value;
+                        row.append(term, description);
+                        list.appendChild(row);
+                    });
+                    section.appendChild(list);
+                } else if (group.type === 'documents') {
+                    const list = document.createElement('div');
+                    list.className = 'owner-add-admin-review-documents';
+                    Object.keys(documents).forEach(function (key) {
+                        const row = document.createElement('div');
+                        row.className = 'owner-add-admin-review-document';
+                        const copy = document.createElement('div');
+                        const label = document.createElement('strong');
+                        label.textContent = documentRules[key].label;
+                        const filename = document.createElement('span');
+                        filename.textContent = documents[key] ? documents[key].name : 'Belum dipilih';
+                        copy.append(label, filename);
+                        const status = document.createElement('span');
+                        status.className = documents[key] ? 'is-ready' : 'is-missing';
+                        status.textContent = documents[key] ? 'Akan disimpan' : 'Belum dipilih';
+                        row.append(copy, status);
+                        list.appendChild(row);
+                    });
+                    section.appendChild(list);
+                } else {
+                    const account = document.createElement('div');
+                    account.className = 'owner-add-admin-review-account';
+                    const label = document.createElement('small');
+                    label.textContent = 'Password';
+                    const value = document.createElement('strong');
+                    value.textContent = 'Sudah diisi (tidak ditampilkan)';
+                    const note = document.createElement('span');
+                    note.textContent = 'Email dan ID-Slot terlihat pada kartu ringkasan di atas.';
+                    account.append(label, value, note);
+                    section.appendChild(account);
+                }
+                review.appendChild(section);
+            });
         }
 
         function validateDocuments() {
@@ -317,18 +538,6 @@
             return '';
         }
 
-        function existingEmailSet() {
-            const serverEmails = parseJson(page.dataset.existingEmails || '[]', []);
-            const set = new Set((Array.isArray(serverEmails) ? serverEmails : []).map(function (email) { return String(email).trim().toLowerCase(); }));
-            readArray(registeredAdminsKey).forEach(function (item) {
-                if (item && item.email) set.add(String(item.email).trim().toLowerCase());
-            });
-            readArray(registeredEmployeesKey).forEach(function (item) {
-                if (item && item.email) set.add(String(item.email).trim().toLowerCase());
-            });
-            return set;
-        }
-
         function validateAccount() {
             const emailInput = $('#add-admin-email');
             const email = fieldValue('add-admin-email').toLowerCase();
@@ -337,8 +546,6 @@
             const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
             if (!emailPattern.test(email)) return 'Masukkan alamat email yang valid.';
-            const existingEmails = existingEmailSet();
-            if (existingEmails.has(email)) return 'Email tersebut sudah terdaftar. Gunakan email lain.';
             $('#add-admin-email-valid').hidden = false;
             if (password.length < 8) return 'Password harus terdiri dari minimal 8 karakter.';
             if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'Password harus memiliki setidaknya satu huruf dan satu angka.';
@@ -350,7 +557,17 @@
         $$('[data-next-step]').forEach(function (button) {
             button.addEventListener('click', function () {
                 const next = Number(button.dataset.nextStep);
-                const error = activeStep === 1 ? validateBiodata() : validateDocuments();
+                let error = '';
+                if (activeStep === 1) error = validateBiodata();
+                if (activeStep === 2) error = validateDocuments();
+                if (activeStep === 3) {
+                    error = validateAccount();
+                    const slot = fingerprintInput.value.trim();
+                    if (!error && (!/^[0-9]{3}$/.test(slot) || Number(slot) < 1 || Number(slot) > 127)) error = 'ID-Slot harus 3 digit angka antara 001 dan 127.';
+                    if (!error && fingerprintCheckStatus === 'checking') error = 'Tunggu sampai pemeriksaan ID-Slot selesai.';
+                    if (!error && (fingerprintCheckStatus !== 'available' || checkedFingerprintSlot !== slot)) error = fingerprintCheckStatus === 'used' ? 'ID-Slot Fingerprint sudah digunakan.' : 'Pastikan ID-Slot sudah diperiksa dan tersedia.';
+                    if (!error) renderEmployeeStyleReview();
+                }
                 if (error) {
                     showAlert(error);
                     return;
@@ -364,34 +581,87 @@
         });
 
         $$('[data-toggle-password]').forEach(function (button) {
+            const eyeOpen = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+            const eyeClosed = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.7 2.7"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.9M6.2 6.3C3.5 8.1 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/></svg>';
+            button.innerHTML = eyeOpen;
             button.addEventListener('click', function () {
                 const input = $('#' + button.dataset.togglePassword);
                 const show = input.type === 'password';
                 input.type = show ? 'text' : 'password';
                 button.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
-                const icon = button.querySelector('.owner-add-admin-password-icon');
-                if (icon) icon.textContent = show ? '⊘' : '◉';
+                button.innerHTML = show ? eyeClosed : eyeOpen;
             });
         });
 
         $('#add-admin-email').addEventListener('input', function () {
-            const normalized = this.value.trim().toLowerCase();
-            const validFormat = this.checkValidity() && normalized.length > 0;
-            const alreadyUsed = existingEmailSet().has(normalized);
-            $('#add-admin-email-valid').hidden = !validFormat || alreadyUsed;
-            $('#add-admin-email-valid').textContent = alreadyUsed ? '!' : '✓';
+            const validFormat = this.checkValidity() && this.value.trim().length > 0;
+            $('#add-admin-email-valid').hidden = !validFormat;
+            $('#add-admin-email-valid').textContent = '✓';
         });
+
+        fingerprintInput.addEventListener(
+            'input',
+            checkFingerprintSlotAvailability
+        );
+
         $('#add-admin-password-confirm').addEventListener('input', function () {
             const password = $('#add-admin-password').value;
             const match = this.value.length > 0 && this.value === password;
-            $('#add-admin-password-match').textContent = match ? '✓ Password cocok' : 'Masukkan ulang kata sandi yang sama persis untuk memverifikasi.';
+            $('#add-admin-password-match').hidden = !match;
+            $('#add-admin-password-match').textContent = '✓ Password cocok';
             $('#add-admin-password-match').classList.toggle('is-valid', match);
         });
+        const passwordMatch = $('#add-admin-password-match');
+        passwordMatch.classList.add('owner-add-admin-password-match');
+        passwordMatch.hidden = true;
+        $('#add-admin-password-confirm').labels[0].appendChild(passwordMatch);
+        const passwordConfirmHelp = document.createElement('small');
+        passwordConfirmHelp.textContent = 'Masukkan ulang password yang sama persis.';
+        $('#add-admin-password-confirm').parentElement.parentElement.appendChild(passwordConfirmHelp);
+        const passwordStrength = document.createElement('span');
+        passwordStrength.className = 'owner-add-admin-password-strength';
+        passwordStrength.id = 'add-admin-password-strength';
+        passwordStrength.dataset.level = 'empty';
+        passwordStrength.innerHTML = 'Kekuatan: <strong>Belum diisi</strong>';
+        $('#add-admin-password').labels[0].appendChild(passwordStrength);
+
+        function updatePasswordStrength(password) {
+            const hasLetter = /[A-Za-z]/.test(password);
+            const hasNumber = /\d/.test(password);
+            const hasUpper = /[A-Z]/.test(password);
+            const hasLower = /[a-z]/.test(password);
+            const hasSymbol = /[^A-Za-z0-9]/.test(password);
+            let level = 'empty';
+            let label = 'Belum diisi';
+
+            if (password.length > 0 && (password.length < 8 || !hasLetter || !hasNumber)) {
+                level = 'weak';
+                label = 'Lemah';
+            } else if (password.length >= 12 && hasUpper && hasLower && hasNumber && hasSymbol) {
+                level = 'strong';
+                label = 'Kuat';
+            } else if (password.length >= 9 || (password.length >= 8 && hasUpper && hasLower && hasNumber && hasSymbol)) {
+                level = 'good';
+                label = 'Baik';
+            } else if (password.length >= 8) {
+                level = 'medium';
+                label = 'Sedang';
+            }
+
+            passwordStrength.dataset.level = level;
+            passwordStrength.querySelector('strong').textContent = label;
+        }
+
         $('#add-admin-password').addEventListener('input', function () {
+            updatePasswordStrength(this.value);
             const confirmInput = $('#add-admin-password-confirm');
-            if (!confirmInput.value) return;
+            if (!confirmInput.value) {
+                $('#add-admin-password-match').hidden = true;
+                return;
+            }
             const match = confirmInput.value === this.value;
-            $('#add-admin-password-match').textContent = match ? '✓ Password cocok' : 'Password belum cocok.';
+            $('#add-admin-password-match').hidden = !match;
+            $('#add-admin-password-match').textContent = '✓ Password cocok';
             $('#add-admin-password-match').classList.toggle('is-valid', match);
         });
 
@@ -399,145 +669,149 @@
             return String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(function (part) { return part.charAt(0).toUpperCase(); }).join('') || 'AD';
         }
 
-        function saveRegistration(record) {
-            const oldValues = {};
-            const keys = [registeredAdminsKey, registeredEmployeesKey, roleStorageKey, statusStorageKey];
-            keys.forEach(function (key) { oldValues[key] = localStorage.getItem(key); });
-
-            const admins = readArray(registeredAdminsKey);
-            const employees = readArray(registeredEmployeesKey);
-            const roles = readObject(roleStorageKey);
-            const statuses = readObject(statusStorageKey);
-
-            if (admins.some(function (item) { return item && String(item.email || '').toLowerCase() === record.email.toLowerCase(); })) {
-                throw new Error('Email tersebut sudah terdaftar. Silakan gunakan email lain.');
-            }
-            if (employees.some(function (item) { return item && item.id === record.employee.id; })) {
-                throw new Error('ID karyawan sudah digunakan. Muat ulang halaman agar ID diperbarui.');
-            }
-
-            admins.push(record.admin);
-            employees.push(record.employee);
-            roles[record.employee.id] = 'admin';
-            statuses[record.employee.id] = 'aktif';
-            statuses[record.admin.id] = 'aktif';
-
-            try {
-                localStorage.setItem(registeredAdminsKey, JSON.stringify(admins));
-                localStorage.setItem(registeredEmployeesKey, JSON.stringify(employees));
-                localStorage.setItem(roleStorageKey, JSON.stringify(roles));
-                localStorage.setItem(statusStorageKey, JSON.stringify(statuses));
-            } catch (error) {
-                keys.forEach(function (key) {
-                    try {
-                        if (oldValues[key] === null) localStorage.removeItem(key);
-                        else localStorage.setItem(key, oldValues[key]);
-                    } catch (rollbackError) {
-                        // Ignore rollback failures; show the original storage error below.
-                    }
-                });
-                throw new Error('Browser tidak dapat menyimpan metadata pendaftaran. Pastikan penyimpanan lokal browser aktif dan coba lagi.');
-            }
-        }
-
-        function finishRegistration() {
+        async function finishRegistration() {
             clearAlert();
+
+            const biodataError = validateBiodata();
+            if (biodataError) { goToStep(1); showAlert(biodataError); return; }
+            const documentError = validateDocuments();
+            if (documentError) { goToStep(2); showAlert(documentError); return; }
+
             const error = validateAccount();
+
+            const fingerprintSlot = fieldValue('add-admin-fingerprint-slot');
+
+            if (
+                !/^[0-9]{3}$/.test(fingerprintSlot) ||
+                Number(fingerprintSlot) < 1 ||
+                Number(fingerprintSlot) > 127
+            ) {
+                showAlert('ID-Slot harus 3 digit angka antara 001 dan 127.');
+                return;
+            }
+
+            if (fingerprintCheckStatus === 'checking') {
+                showAlert('Tunggu sampai pemeriksaan ID-Slot selesai.');
+                return;
+            }
+
+            if (
+                fingerprintCheckStatus === 'used' &&
+                checkedFingerprintSlot === fingerprintSlot
+            ) {
+                showAlert('ID-Slot Fingerprint sudah digunakan karyawan lain.');
+                return;
+            }
+
+            if (
+                fingerprintCheckStatus !== 'available' ||
+                checkedFingerprintSlot !== fingerprintSlot
+            ) {
+                showAlert('Pastikan ID-Slot sudah diperiksa dan tersedia.');
+                return;
+            }
+
             if (error) {
                 showAlert(error);
                 return;
             }
 
-            const employeeId = nextEmployeeId();
-            employeeIdInput.value = employeeId;
+            const button = $('#add-admin-finish');
             const name = fieldValue('add-admin-full-name');
-            const initials = initialsForName(name);
             const email = fieldValue('add-admin-email').toLowerCase();
             const phone = fieldValue('add-admin-phone').replace(/[\s()-]/g, '');
             const address = fieldValue('add-admin-address');
             const gender = fieldValue('add-admin-gender');
-            const createdAt = new Date();
-            const isoDate = createdAt.toISOString();
-            const documentMetadata = {};
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
 
-            Object.keys(documents).forEach(function (key) {
-                const file = documents[key];
-                documentMetadata[key] = {
-                    name: file.name,
-                    type: file.type || (fileExtension(file) === 'pdf' ? 'application/pdf' : 'image/' + fileExtension(file)),
-                    size: file.size,
-                    size_label: formatFileSize(file.size)
-                };
-            });
-
-            const employee = {
-                id: employeeId,
-                name: name,
-                full_name: name,
-                initials: initials,
-                position: 'Administrator',
-                email: email,
-                gender: gender,
-                phone: '+62' + phone,
-                address: address,
-                office: 'crog',
-                office_label: 'CROG International',
-                status: 'Aktif',
-                status_key: 'aktif',
-                role: 'admin',
-                fingerprint_registered: false,
-                fingerprint_mode: 'self_service_after_account_creation',
-                documents: documentMetadata,
-                created_at: isoDate
-            };
-            const adminId = nextAdminId();
-            const admin = {
-                id: adminId,
-                employee_id: employeeId,
-                employeeId: employeeId,
-                name: name,
-                full_name: name,
-                initials: initials,
-                email: email,
-                account_email: email,
-                position: 'Administrator',
-                office: 'crog',
-                office_label: 'CROG International',
-                status: 'Aktif',
-                status_key: 'aktif',
-                fingerprint_registered: false,
-                fingerprint_mode: 'self_service_after_account_creation',
-                documents: documentMetadata,
-                account_mode: 'frontend-demo-metadata-only',
-                created_at: isoDate
-            };
-
-            try {
-                saveRegistration({ admin: admin, employee: employee, email: email });
-            } catch (error) {
-                showAlert(error.message || 'Pendaftaran belum berhasil disimpan.');
+            if (!page.dataset.storeUrl || !csrfToken) {
+                showAlert('Konfigurasi pengiriman formulir tidak ditemukan. Muat ulang halaman.');
                 return;
             }
 
-            // Never persist a password in localStorage/sessionStorage.
-            $('#add-admin-password').value = '';
-            $('#add-admin-password-confirm').value = '';
+            const formData = new FormData();
 
-            $('#add-admin-success-id').textContent = 'ID: ' + employeeId;
-            $('#add-admin-success-avatar').textContent = initials;
-            $('#add-admin-success-name').textContent = name;
-            $('#add-admin-success-email').textContent = email;
-            $('#add-admin-success-date').textContent = createdAt.toLocaleString('id-ID', {
-                day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
-            }) + ' WIB';
-            $('#add-admin-success-fingerprint').textContent = 'Admin mendaftar sendiri setelah akun dibuat';
+            formData.append('name', name);
+            formData.append('gender', gender);
+            formData.append('phone', phone);
+            formData.append('address', address);
+            formData.append('email', email);
+            formData.append('fingerprint_slot', fingerprintSlot);
+            formData.append('password', $('#add-admin-password').value);
+            formData.append('password_confirmation', $('#add-admin-password-confirm').value);
 
-            wizard.hidden = true;
-            progress.hidden = true;
-            stepCounter.hidden = true;
-            successPage.hidden = false;
-            clearAlert();
-            successPage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            Object.keys(documents).forEach(function (key) {
+                const file = documents[key];
+
+                if (file) {
+                    formData.append('documents[' + key + ']', file, file.name);
+                }
+            });
+
+            button.disabled = true;
+
+            try {
+                const response = await fetch(page.dataset.storeUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    credentials: 'same-origin',
+                    body: formData
+                });
+
+                const payload = await response.json().catch(function () {
+                    return {};
+                });
+
+                if (!response.ok) {
+                    let message = payload.message || 'Pendaftaran Admin gagal. Silakan coba lagi.';
+
+                    if (payload.errors) {
+                        const firstError = Object.values(payload.errors).flat()[0];
+
+                        if (firstError) {
+                            message = firstError;
+                        }
+                    }
+
+                    throw new Error(message);
+                }
+
+                const result = payload.data;
+                const initials = initialsForName(result.name);
+                sessionStorage.removeItem(draftKey);
+
+                $('#add-admin-password').value = '';
+                $('#add-admin-password-confirm').value = '';
+
+                $('#add-admin-success-id').textContent =
+                    'ID-Slot Fingerprint: ' + result.fingerprint_slot;
+                $('#add-admin-success-avatar').textContent = initials;
+                $('#add-admin-success-name').textContent = result.name;
+                $('#add-admin-success-email').textContent = result.email;
+                $('#add-admin-success-date').textContent = result.created_at;
+                $('#add-admin-success-fingerprint').textContent =
+                    'ID-Slot Fingerprint: ' + result.fingerprint_slot +
+                    ' · Menunggu pendaftaran pada mesin fingerprint.';
+
+                wizard.hidden = true;
+                progress.hidden = true;
+                stepCounter.hidden = true;
+                successPage.hidden = false;
+
+                clearAlert();
+                successPage.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+
+            } catch (error) {
+                showAlert(error.message || 'Terjadi kesalahan saat menyimpan akun Admin.');
+            } finally {
+                button.disabled = false;
+            }
         }
 
         $('#add-admin-finish').addEventListener('click', finishRegistration);
@@ -556,11 +830,23 @@
             $('#add-admin-phone').value = '';
             $('#add-admin-address').value = '';
             $('#add-admin-email').value = '';
+            fingerprintInput.value = '';
+            fingerprintCheckSequence++;
+            fingerprintCheckStatus = 'idle';
+            checkedFingerprintSlot = '';
+
+            setFingerprintStatus(
+                'Masukkan ID 3 digit antara 001 dan 127.',
+                'idle'
+            );
+
             $('#add-admin-email-valid').hidden = true;
             $('#add-admin-password').value = '';
             $('#add-admin-password-confirm').value = '';
+            updatePasswordStrength('');
+            passwordMatch.hidden = true;
+            sessionStorage.removeItem(draftKey);
             $('#add-admin-password-match').textContent = 'Masukkan ulang kata sandi yang sama persis untuk memverifikasi.';
-            employeeIdInput.value = nextEmployeeId();
             successPage.hidden = true;
             wizard.hidden = false;
             progress.hidden = false;
@@ -574,6 +860,7 @@
         });
 
         goToStep(1);
+        restoreDraft();
         updateDocumentCount();
     });
 })();

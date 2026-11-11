@@ -21,8 +21,72 @@
         const empty = page.querySelector('#owner-admin-empty');
         const count = page.querySelector('#owner-admin-count');
         const pagination = page.querySelector('.owner-admin-pagination');
+        const deleteModal = page.querySelector('[data-owner-admin-delete-modal]');
+        const deleteForm = deleteModal?.querySelector('[data-admin-delete-form]');
+        const deleteName = deleteModal?.querySelector('[data-admin-delete-name]');
+        const deleteCancel = deleteModal?.querySelector('[data-admin-delete-cancel]');
+        const deleteConfirm = deleteModal?.querySelector('.owner-admin-delete-confirm');
+        let deleteTrigger = null;
 
         if (!search || !tbody || !empty || !count || !pagination) return;
+
+        function closeDeleteDialog() {
+            if (!deleteModal || deleteModal.hidden) return;
+
+            deleteModal.hidden = true;
+            document.body.classList.remove('owner-admin-delete-open');
+            if (deleteTrigger && typeof deleteTrigger.focus === 'function') {
+                deleteTrigger.focus();
+            }
+        }
+
+        if (deleteModal && deleteForm && deleteName && deleteCancel && deleteConfirm) {
+            page.addEventListener('click', function (event) {
+                const trigger = event.target.closest('[data-admin-delete-open]');
+                if (!trigger) return;
+
+                deleteTrigger = trigger;
+                deleteForm.action = trigger.dataset.deleteUrl;
+                deleteName.textContent = trigger.dataset.adminName || 'Admin ini';
+                deleteModal.hidden = false;
+                document.body.classList.add('owner-admin-delete-open');
+                deleteCancel.focus();
+            });
+
+            deleteCancel.addEventListener('click', closeDeleteDialog);
+            deleteModal.querySelector('[data-admin-delete-backdrop]')
+                ?.addEventListener('click', closeDeleteDialog);
+
+            deleteForm.addEventListener('submit', function () {
+                deleteConfirm.disabled = true;
+                deleteConfirm.textContent = 'Menghapus...';
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (deleteModal.hidden) return;
+
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeDeleteDialog();
+                    return;
+                }
+
+                if (event.key !== 'Tab') return;
+
+                const focusable = [deleteCancel, deleteConfirm].filter(function (button) {
+                    return !button.disabled;
+                });
+                if (focusable.length < 2) return;
+
+                if (event.shiftKey && document.activeElement === focusable[0]) {
+                    event.preventDefault();
+                    focusable[focusable.length - 1].focus();
+                } else if (!event.shiftKey && document.activeElement === focusable[focusable.length - 1]) {
+                    event.preventDefault();
+                    focusable[0].focus();
+                }
+            });
+        }
 
         const PAGE_SIZE = 5;
         const roleStorageKey = 'ownerAdminRoles';

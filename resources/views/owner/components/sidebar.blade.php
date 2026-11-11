@@ -1,6 +1,5 @@
-
-<aside class="owner-sidebar" aria-label="Navigasi Owner">
-    <a href="{{ route('owner.dashboard') }}" class="owner-brand">
+<aside id="owner-sidebar" class="owner-sidebar" aria-label="Navigasi Owner">
+    <a href="{{ route('owner.dashboard') }}" class="owner-brand" title="Panel Owner">
         <span class="owner-brand-logo" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
                  stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
@@ -19,6 +18,8 @@
     <nav class="owner-sidebar-nav">
         <a
             href="{{ route('owner.dashboard') }}"
+            title="Beranda"
+            aria-label="Beranda"
             class="owner-nav-link {{ request()->routeIs('owner.dashboard') ? 'is-active' : '' }}"
             @if(request()->routeIs('owner.dashboard')) aria-current="page" @endif
         >
@@ -34,6 +35,8 @@
 
         <a
             href="{{ route('owner.presensi') }}"
+            title="Pemantauan Presensi"
+            aria-label="Pemantauan Presensi"
             class="owner-nav-link {{ request()->routeIs('owner.presensi*') ? 'is-active' : '' }}"
             @if(request()->routeIs('owner.presensi*')) aria-current="page" @endif
         >
@@ -47,6 +50,8 @@
 
         <a
             href="{{ route('owner.karyawan') }}"
+            title="Data Karyawan"
+            aria-label="Data Karyawan"
             class="owner-nav-link {{ request()->routeIs('owner.karyawan*') ? 'is-active' : '' }}"
             @if(request()->routeIs('owner.karyawan*')) aria-current="page" @endif
         >
@@ -62,9 +67,13 @@
         <div class="owner-nav-group">
             <button
                 type="button"
-                class="owner-nav-link owner-nav-parent"
+                class="owner-nav-link owner-nav-parent {{ request()->routeIs('owner.pengajuan') ? 'is-active' : '' }}"
                 data-owner-submenu-toggle
+                aria-controls="owner-subnav"
+                title="Pengajuan"
+                aria-label="Pengajuan"
                 aria-expanded="true"
+                @if(request()->routeIs('owner.pengajuan')) aria-current="page" @endif
             >
                 <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"
                      stroke-linecap="round" stroke-linejoin="round">
@@ -80,7 +89,7 @@
             </button>
 
             
-            <div class="owner-subnav">
+            <div id="owner-subnav" class="owner-subnav">
 
                 <a
                     href="{{ route('owner.pengajuan', ['type' => 'izin']) }}"
@@ -116,10 +125,14 @@
 
             </div>
 
+        </div>
+
         <div class="owner-nav-divider"></div>
         
         <a
             href="{{ route('owner.admin') }}"
+            title="Kelola Akun Admin"
+            aria-label="Kelola Akun Admin"
             class="owner-nav-link {{ request()->routeIs('owner.admin*') ? 'is-active' : '' }}"
             @if(request()->routeIs('owner.admin*')) aria-current="page" @endif
         >
@@ -135,6 +148,8 @@
         </a>
 
         <a href="{{ route('owner.profil') }}"
+            title="Kelola Profil"
+            aria-label="Kelola Profil"
             class="owner-nav-link {{ request()->routeIs('owner.profil') ? 'is-active' : '' }}">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d="M20 21a8 8 0 0 0-16 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
@@ -148,7 +163,7 @@
 
     <div class="owner-sidebar-footer">
         <form
-            action="{{ route('owner.logout') }}"
+            action="{{ route('logout') }}"
             method="POST"
             class="owner-logout-form"
             id="owner-logout-form"
@@ -160,21 +175,9 @@
                 class="owner-logout"
                 data-owner-logout-open
                 aria-label="Keluar dari akun Owner"
+                title="Keluar"
             >
-                <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    width="17"
-                    height="17"
-                    aria-hidden="true"
-                >
-                    <path d="M10 17l5-5-5-5M15 12H3"></path>
-                    <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"></path>
-                </svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-log-out preview-icon"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>
 
                 <span>Keluar</span>
             </button>
@@ -205,11 +208,14 @@
             aria-labelledby="owner-logout-dialog-title"
         >
             <div class="owner-logout-dialog-header">
-                <h2 id="owner-logout-dialog-title">Apakah Anda ingin keluar?</h2>
+                <span class="owner-logout-dialog-icon" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-log-out preview-icon"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>
+                </span>
+                <h2 id="owner-logout-dialog-title">Keluar dari Akun?</h2>
             </div>
 
             <div class="owner-logout-dialog-body">
-                <p>Anda akan keluar dari akun Owner. Apakah Anda yakin ingin melanjutkan?</p>
+                <p>Apakah Anda yakin ingin keluar dari akun Presensi Pintar? Anda perlu masuk kembali untuk mengakses Panel Owner.</p>
 
                 <div class="owner-logout-dialog-actions">
                     <button
@@ -217,7 +223,7 @@
                         class="owner-logout-cancel"
                         data-owner-logout-cancel
                     >
-                        Tidak
+                        Batal
                     </button>
 
                     <button
@@ -225,7 +231,8 @@
                         class="owner-logout-confirm"
                         data-owner-logout-confirm
                     >
-                        Ya
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-log-out preview-icon"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>
+                        <span>Ya, Keluar</span>
                     </button>
                 </div>
             </div>

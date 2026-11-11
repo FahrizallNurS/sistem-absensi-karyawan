@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#f5f7fc">
     <title>Lupa Password | Sistem Presensi Owner</title>
 
@@ -10,24 +11,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('owner/css/login.css') }}">
-    <link rel="stylesheet" href="{{ asset('owner/css/forgot-password.css') }}">
+    <link rel="stylesheet" href="{{ asset('owner/css/forgot-password.css') }}?v=8">
 </head>
 <body class="owner-login-body">
     <main class="owner-login-shell">
         <section class="owner-login-visual" aria-label="Informasi pemulihan akun Owner">
-            <a class="owner-login-brand" href="{{ route('owner.login') }}" aria-label="Kembali ke login Sistem Presensi">
-                <span class="owner-login-brand-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="4" y="3.5" width="16" height="17" rx="3"></rect>
-                        <path d="M8 8h8M8 12h5M8 16h3"></path>
-                        <path d="M8 2v3M16 2v3"></path>
-                    </svg>
-                </span>
-                <span class="owner-login-brand-copy">
-                    <strong>Sistem Presensi</strong>
-                    <small>Panel Owner</small>
-                </span>
-            </a>
 
             <div class="owner-login-visual-content">
                 <h1>Akses akun kembali dengan lebih <span>aman.</span></h1>
@@ -59,7 +47,7 @@
                                 <path d="M12 7v5l3 2"></path>
                             </svg>
                         </span>
-                        <span><strong>Tautan memiliki batas waktu</strong><small>Gunakan tautan pemulihan segera setelah diterima.</small></span>
+                        <span><strong>Kode memiliki batas waktu</strong><small>Kode verifikasi berlaku 10 menit dan hanya dapat dipakai sekali.</small></span>
                     </div>
                 </div>
             </div>
@@ -75,24 +63,27 @@
 
         <section class="owner-login-panel owner-forgot-panel">
             <div class="owner-login-panel-inner">
-                <div class="owner-login-mobile-brand">
+                <header class="owner-forgot-panel-header">
+                    <div class="owner-login-mobile-brand">
                     <span class="owner-login-brand-icon" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="4" y="3.5" width="16" height="17" rx="3"></rect>
-                            <path d="M8 8h8M8 12h5M8 16h3"></path>
-                            <path d="M8 2v3M16 2v3"></path>
+                            <path d="M12 3.2c-4.85 0-8.8 3.94-8.8 8.8M12 6.3a5.7 5.7 0 0 0-5.7 5.7M12 9.4a2.6 2.6 0 0 0-2.6 2.6M12 3.2a8.8 8.8 0 0 1 8.8 8.8M12 6.3a5.7 5.7 0 0 1 5.7 5.7M12 9.4a2.6 2.6 0 0 1 2.6 2.6M9.4 12v2.2c0 2.2-1 4.1-2.6 5.5M12.5 12v3.1c0 2.1-.5 4.1-1.5 5.7M15.6 12v2.2c0 1.2.4 2.3 1.1 3.2"></path>
                         </svg>
                     </span>
-                    <span class="owner-login-brand-copy"><strong>Sistem Presensi</strong><small>Panel Owner</small></span>
-                </div>
+                    <span class="owner-login-brand-copy"><strong>Presensi Pintar</strong><small>WORKFORCE SYSTEM</small></span>
+                    </div>
+                    <span class="owner-forgot-panel-badge">Owner Panel</span>
+                </header>
 
                 <div class="owner-login-heading">
                     <span class="owner-login-heading-badge">PEMULIHAN AKUN</span>
-                    <h2 id="owner-forgot-title">Lupa password?</h2>
+                    <h2 id="owner-forgot-title">Lupa password Owner?</h2>
                     <p>Jangan khawatir. Masukkan email yang terhubung dengan akun Owner Anda untuk memulai pemulihan password.</p>
                 </div>
 
-                <form class="owner-login-form owner-forgot-form" id="owner-forgot-form" action="#" method="POST" novalidate>
+                <form class="owner-login-form owner-forgot-form" id="owner-forgot-form" method="POST"
+                    data-send-url="{{ route('owner.password.send-code') }}"
+                    data-reset-url="{{ route('owner.password.reset') }}" novalidate>
                     @csrf
                     <div class="owner-login-field">
                         <label for="owner-forgot-email">Email terdaftar</label>
@@ -101,39 +92,58 @@
                                 <rect x="3" y="5" width="18" height="14" rx="2"></rect>
                                 <path d="m3 7 9 6 9-6"></path>
                             </svg>
-                            <input id="owner-forgot-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="nama@perusahaan.com" maxlength="254" required aria-describedby="owner-forgot-email-error">
+                            <input id="owner-forgot-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="nama@perusahaan.com" maxlength="100" required aria-describedby="owner-forgot-email-error">
                         </div>
                         <small class="owner-login-field-error" id="owner-forgot-email-error" data-error-for="email"></small>
+                    </div>
+
+                    <div id="owner-forgot-reset-fields" class="owner-forgot-reset-fields" hidden>
+                        <div class="owner-login-field">
+                            <label for="owner-forgot-code">Kode verifikasi</label>
+                            <div class="owner-login-input-wrap">
+                                <input id="owner-forgot-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Masukkan 6 angka" maxlength="6" pattern="[0-9]{6}">
+                            </div>
+                            <small class="owner-login-field-hint">Kode berlaku selama 10 menit.</small>
+                        </div>
+                        <div class="owner-login-field owner-forgot-password-field">
+                            <label for="owner-forgot-password">Password baru <span class="owner-forgot-password-strength" id="owner-forgot-password-strength" data-level="empty">Kekuatan: <strong>Belum diisi</strong></span></label>
+                            <div class="owner-login-input-wrap owner-forgot-password-input">
+                                <input id="owner-forgot-password" name="password" type="password" autocomplete="new-password" placeholder="Minimal 8 karakter" maxlength="72">
+                                <button type="button" class="owner-forgot-password-toggle" data-password-toggle="owner-forgot-password" aria-label="Tampilkan password">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                            </div>
+                            <small class="owner-login-field-hint">Gunakan minimal 8 karakter, terdiri dari huruf dan angka.</small>
+                        </div>
+                        <div class="owner-login-field owner-forgot-password-field">
+                            <label for="owner-forgot-password-confirmation">Konfirmasi password baru <span class="owner-forgot-password-match" id="owner-forgot-password-match" hidden>✓ Password cocok</span></label>
+                            <div class="owner-login-input-wrap owner-forgot-password-input">
+                                <input id="owner-forgot-password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" placeholder="Ulangi password baru" maxlength="72">
+                                <button type="button" class="owner-forgot-password-toggle" data-password-toggle="owner-forgot-password-confirmation" aria-label="Tampilkan password">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <button type="button" class="owner-forgot-change-email" id="owner-forgot-change-email">Ganti email</button>
                     </div>
 
                     <div class="owner-login-feedback owner-forgot-feedback" id="owner-forgot-feedback" role="status" aria-live="polite" hidden></div>
 
                     <button type="submit" class="owner-login-submit" id="owner-forgot-submit">
-                        <span>Kirim instruksi reset</span>
+                        <span id="owner-forgot-submit-label">Kirim kode verifikasi</span>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M5 12h14M13 6l6 6-6 6"></path>
                         </svg>
                     </button>
+                    <button type="button" class="owner-forgot-resend" id="owner-forgot-resend" hidden>Kirim ulang kode</button>
                 </form>
-
-                <section class="owner-forgot-success" id="owner-forgot-success" hidden aria-labelledby="owner-forgot-success-title">
-                    <div class="owner-forgot-success-icon" aria-hidden="true">
-                        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="24" cy="24" r="21"></circle>
-                            <path d="m14 24 7 7 14-15"></path>
-                        </svg>
-                    </div>
-                    <h3 id="owner-forgot-success-title">Email berhasil divalidasi</h3>
-                    <p>Form pemulihan sudah tervalidasi. Pengiriman email dan tautan reset password akan aktif setelah backend diintegrasikan.</p>
-                    <a class="owner-forgot-back-link" href="{{ route('owner.login') }}">Kembali ke halaman login</a>
-                </section>
 
                 <p class="owner-login-security-note owner-forgot-note">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M12 3 4 6v5c0 5 3.4 8.3 8 10 4.6-1.7 8-5 8-10V6l-8-3Z"></path>
                         <path d="m9 12 2 2 4-4"></path>
                     </svg>
-                    Jangan bagikan tautan pemulihan akun kepada orang lain.
+                    Jangan bagikan kode verifikasi akun kepada orang lain.
                 </p>
 
                 <a class="owner-forgot-return" href="{{ route('owner.login') }}">
@@ -145,6 +155,6 @@
         </section>
     </main>
 
-    <script src="{{ asset('owner/js/forgot-password.js') }}" defer></script>
+    <script src="{{ asset('owner/js/forgot-password.js') }}?v=5" defer></script>
 </body>
 </html>
