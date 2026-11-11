@@ -1,0 +1,855 @@
+/* Migrasi dari owner.css: Riwayat Presensi. */
+/* =====================================
+   PEMANTAUAN PRESENSI OWNER
+===================================== */
+
+
+
+.owner-presensi-heading h1,
+.owner-history-heading h1 {
+    margin: 0 0 6px;
+    color: #172033;
+    font-size: 25px;
+    font-weight: 700;
+}
+
+.owner-presensi-heading p,
+.owner-history-heading p {
+    margin: 0;
+    color: #71819b;
+    font-size: 13px;
+}
+
+.owner-location-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: #2864ed;
+    background: #e7efff;
+    font-size: 20px;
+}
+
+.owner-location-label {
+    color: #71819b;
+}
+
+
+
+
+
+/* Panel dan filter tabel */
+.owner-presensi-panel,
+.owner-history-panel,
+.owner-history-profile {
+    border: 1px solid #e2e8f2;
+    border-radius: 17px;
+    background: #ffffff;
+    box-shadow: 0 2px 3px rgb(15 23 42 / 3%);
+}
+
+
+
+
+
+.owner-presensi-panel-heading h2,
+.owner-history-panel-heading h2 {
+    margin: 0 0 4px;
+    color: #172033;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.owner-presensi-panel-heading p,
+.owner-history-panel-heading p {
+    margin: 0;
+    color: #8190a9;
+    font-size: 12px;
+}
+
+
+
+.owner-presensi-filters input,
+.owner-presensi-filters select,
+.owner-history-filters input,
+.owner-history-filters select {
+    box-sizing: border-box;
+    min-width: 0;
+    height: 36px;
+    padding: 0 11px;
+    border: 1px solid #dce4f0;
+    border-radius: 9px;
+    outline: none;
+    color: #334155;
+    background: #f8fafc;
+    font-family: inherit;
+    font-size: 12px;
+}
+
+.owner-presensi-filters input:focus,
+.owner-presensi-filters select:focus,
+.owner-history-filters input:focus,
+.owner-history-filters select:focus {
+    border-color: #2864ed;
+    box-shadow: 0 0 0 3px rgb(40 100 237 / 8%);
+}
+
+/* Tabel pemantauan */
+.owner-presensi-table-wrap,
+.owner-history-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.owner-presensi-table,
+.owner-history-table {
+    width: 100%;
+    min-width: 780px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.owner-presensi-table thead,
+.owner-history-table thead {
+    background: #f8fafc;
+}
+
+.owner-presensi-table th,
+.owner-history-table th {
+    padding: 15px 18px;
+    border-top: 1px solid #e9eef6;
+    border-bottom: 1px solid #e9eef6;
+    color: #8a9bb5;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.owner-presensi-table td,
+.owner-history-table td {
+    padding: 14px 18px;
+    border-bottom: 1px solid #edf1f7;
+    color: #40506a;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.owner-presensi-table tbody tr:last-child td,
+.owner-history-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.owner-presensi-table tbody tr:hover,
+.owner-history-table tbody tr:hover {
+    background: #fbfcff;
+}
+
+.owner-presensi-table tr[hidden],
+.owner-history-table tr[hidden] {
+    display: none;
+}
+
+
+
+
+
+
+
+
+
+
+
+.avatar-blue {
+    color: #1d4ed8;
+    background: #dbeafe;
+}
+
+.avatar-yellow {
+    color: #b45309;
+    background: #fef3c7;
+}
+
+.avatar-purple {
+    color: #6d28d9;
+    background: #e0e7ff;
+}
+
+.avatar-gray {
+    color: #475569;
+    background: #f1f5f9;
+}
+
+.avatar-pink {
+    color: #be123c;
+    background: #ffe4e6;
+}
+
+
+
+/* Status dan tombol riwayat */
+.owner-presensi-badge,
+.owner-history-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: 18px;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.history-complete{
+    color: #059669;
+    background: #e8faf2;
+}
+
+.history-warning{
+    color: #b45309;
+    background: #fff3d6;
+}
+
+
+
+.history-missing{
+    color: #be123c;
+    background: #fff0f2;
+}
+
+.owner-history-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 66px;
+    padding: 7px 10px;
+    border: 1px solid #d4e3ff;
+    border-radius: 8px;
+    color: #1458f5;
+    background: #f5f9ff;
+    font-size: 11px;
+    text-decoration: none;
+}
+
+.owner-history-button:hover {
+    border-color: #2864ed;
+    background: #eaf1ff;
+}
+
+.owner-presensi-empty,
+.owner-history-empty {
+    padding: 28px 16px;
+    color: #8190a9;
+    text-align: center;
+    font-size: 12px;
+}
+
+.owner-presensi-empty[hidden],
+.owner-history-empty[hidden] {
+    display: none;
+}
+
+/* Footer tabel */
+.owner-presensi-footer,
+.owner-history-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 24px;
+    border-top: 1px solid #edf1f7;
+}
+
+.owner-presensi-footer > span,
+.owner-history-footer > span {
+    color: #71819b;
+    font-size: 11px;
+}
+
+.owner-presensi-pagination,
+.owner-history-pagination {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.owner-presensi-pagination button,
+.owner-history-pagination button {
+    min-width: 32px;
+    height: 33px;
+    padding: 0 9px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: #475569;
+    background: transparent;
+    font-size: 11px;
+}
+
+.owner-presensi-pagination button.active,
+.owner-history-pagination button.active {
+    color: white;
+    background: #2864ed;
+}
+
+.owner-presensi-pagination button:disabled,
+.owner-history-pagination button:disabled {
+    border-color: #e7ebf2;
+    color: #b9c4d5;
+}
+
+/* =====================================
+   RIWAYAT PRESENSI KARYAWAN
+===================================== */
+
+.owner-history-page {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    max-width: 960px;
+    min-width: 0;
+}
+
+.owner-history-heading {
+    margin-bottom: 4px;
+}
+
+.owner-history-profile {
+    display: flex;
+    align-items: center;
+    gap: 17px;
+    padding: 20px;
+}
+
+.owner-history-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    color: #1d4ed8;
+    background: #dbeafe;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.owner-history-identity h2 {
+    margin: 0 0 6px;
+    color: #172033;
+    font-size: 18px;
+}
+
+.owner-history-identity p {
+    margin: 0 0 4px;
+    color: #8ca0bd;
+    font-size: 11px;
+}
+
+.owner-history-identity small {
+    color: #71819b;
+    font-size: 11px;
+}
+
+.owner-history-active {
+    margin-left: auto;
+    min-width: 70px;
+    padding: 5px 12px;
+    border: 1px solid #a7f3d0;
+    border-radius: 18px;
+    color: #059669;
+    background: #ecfdf5;
+    text-align: center;
+    font-size: 11px;
+}
+
+/* Panel riwayat */
+.owner-history-panel {
+    margin-top: 0;
+    padding: 25px 24px;
+}
+
+.owner-history-panel-heading {
+    margin-bottom: 21px;
+}
+
+.owner-history-panel-heading h2 {
+    font-size: 18px;
+}
+
+.owner-history-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 9px;
+}
+
+.owner-history-date-filter,
+.owner-history-status-filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.owner-history-filters label {
+    color: #71819b;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.owner-history-date-filter input {
+    width: 145px;
+    background: #ffffff;
+}
+
+.owner-history-status-filter select {
+    width: 135px;
+    background: #ffffff;
+}
+
+.owner-history-reset {
+    height: 36px;
+    margin-left: auto;
+    padding: 0 12px;
+    border: 1px solid #dce4f0;
+    border-radius: 9px;
+    color: #475569;
+    background: #ffffff;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.owner-history-reset:hover {
+    background: #f8fafc;
+}
+
+.owner-history-table-wrap {
+    border: 1px solid #edf1f7;
+    border-radius: 12px;
+}
+
+.owner-history-table {
+    min-width: 600px;
+}
+
+.owner-history-table th {
+    padding: 15px 16px;
+}
+
+.owner-history-table td {
+    height: 34px;
+    padding: 13px 16px;
+    color: #172033;
+    font-size: 12px;
+}
+
+.owner-history-time {
+    font-weight: 600;
+}
+
+.owner-history-badge {
+    min-width: 86px;
+    justify-content: flex-start;
+    border: 1px solid transparent;
+}
+
+.owner-history-badge i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.history-complete {
+    border-color: #a7f3d0;
+}
+
+.history-warning {
+    border-color: #fde68a;
+}
+
+.history-missing {
+    color: #475569;
+    border-color: #e2e8f0;
+    background: #f1f5f9;
+}
+
+/* Responsive */
+@media (max-width: 1100px) {
+    
+
+    
+
+    
+
+    .owner-history-filters {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .owner-history-reset {
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 650px) {
+    .owner-presensi-heading h1,
+    .owner-history-heading h1 {
+        font-size: 21px;
+    }
+
+    
+
+    
+
+    
+
+    
+
+    .owner-location-label {
+        flex: 1;
+    }
+
+    
+
+    
+
+    
+
+    
+
+    .owner-presensi-footer,
+    .owner-history-footer {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 14px 16px;
+    }
+
+    .owner-history-panel {
+        padding: 18px 14px;
+    }
+
+    .owner-history-profile {
+        padding: 15px;
+    }
+
+    .owner-history-avatar {
+        width: 50px;
+        height: 50px;
+    }
+
+    .owner-history-date-filter {
+        flex-wrap: wrap;
+    }
+
+    .owner-history-date-filter input {
+        width: 125px;
+    }
+
+    .owner-history-pagination {
+        flex-wrap: wrap;
+    }
+}
+
+.owner-location-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.owner-office-control {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-left: auto;
+}
+
+.owner-office-control label {
+    color: #71819b;
+    font-size: 12px;
+}
+
+.owner-office-select {
+    min-width: 185px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #dce4f0;
+    border-radius: 8px;
+    background: #fff;
+    color: #334155;
+    font-family: inherit;
+    font-size: 12px;
+}
+
+.owner-office-select:focus {
+    outline: 2px solid #bfdbfe;
+    border-color: #2864ed;
+}
+
+@media (max-width: 650px) {
+    .owner-office-control {
+        width: 100%;
+        margin-left: 38px;
+    }
+
+    .owner-office-select {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+.owner-history-back {
+    display: inline-flex;
+    margin-top: 12px;
+    color: #2563eb;
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.owner-history-back:hover {
+    text-decoration: underline;
+}
+
+/* Badge status Lembur berwarna kuning */
+.owner-history-badge.history-overtime {
+    color: #B45309;
+    background: #FEF3C7;
+    border: 1px solid #FDE68A;
+}
+
+/* Tidak menampilkan titik di depan status */
+.owner-history-badge i {
+    display: none !important;
+}
+
+/* Tombol Tutup */
+.owner-history-close-wrapper {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+}
+
+.owner-history-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 74px;
+    padding: 10px 18px;
+    border: 1px solid #DCE4F0;
+    border-radius: 12px;
+    color: #334155;
+    background: #F8FAFC;
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.owner-history-close:hover {
+    background: #EEF2F7;
+}
+
+/* Badge status: ukuran pas dengan teks dan tulisan di tengah */
+.owner-history-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    min-width: 0;
+    padding: 5px 10px; /* Sebelumnya 8px 14px */
+    border: 1px solid transparent;
+    border-radius: 999px;
+    box-sizing: border-box;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    font-size: 11px; /* Sebelumnya 13px */
+    font-weight: 500;
+}
+
+/* Hilangkan titik status */
+
+/* Lengkap */
+.owner-history-badge.history-complete {
+    color: #059669;
+    background: #E8FAF2;
+    border-color: #A7F3D0;
+}
+
+/* Lembur: kuning */
+.owner-history-badge.history-overtime {
+    color: #B45309;
+    background: #FEF3C7;
+    border-color: #FDE68A;
+}
+
+/* Belum Tercatat */
+.owner-history-badge.history-missing {
+    color: #475569;
+    background: #F1F5F9;
+    border-color: #E2E8F0;
+}
+
+/* Belum Keluar */
+.owner-history-badge.history-warning {
+    color: #B45309;
+    background: #FFFBEB;
+    border-color: #FDE68A;
+}
+
+/* Riwayat Presensi - Stage 14 */
+
+.owner-history-close-wrapper {
+    display: flex;
+    justify-content: flex-start;
+    margin: 0 0 14px;
+}
+
+.owner-history-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 14px;
+    border: 1px solid var(--owner-border-color, #d1d5db);
+    border-radius: 6px;
+    background: var(--owner-surface-color, #ffffff);
+    color: var(--owner-text-color, #374151);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.owner-history-close:hover {
+    background: #f3f4f6;
+    color: #111827;
+    border-color: #9ca3af;
+}
+
+.owner-history-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 76px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.owner-history-badge.history-hadir {
+    color: #059669;
+    background: #e8faf2;
+    border: 1px solid #bbf7d0;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.owner-history-badge.history-tidak-hadir {
+    color: #be123c;
+    background: #fff0f2;
+    border: 1px solid #fecdd3;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.owner-history-badge.history-terlambat {
+    color: #b45309;
+    background: #fff3d6;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.owner-history-badge.history-lembur {
+    color: #6d28d9;
+    background: #f3e8ff;
+    border: 1px solid #ddd6fe;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+
+/* Pagination dibuat dinamis oleh riwayat-presensi.blade.php */
+.owner-history-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.owner-history-pagination-ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    color: var(--owner-muted-color, #6b7280);
+}
+
+/* Pagination lokal agar tetap terlihat meskipun CSS global memiliki selector lain. */
+.owner-history-page .owner-history-footer .owner-history-pagination {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+    visibility: visible;
+    opacity: 1;
+}
+
+.owner-history-page .owner-history-pagination .owner-history-page-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 7px 11px;
+    border: 1px solid var(--owner-border-color, #d1d5db);
+    border-radius: 6px;
+    background: var(--owner-surface-color, #ffffff);
+    color: var(--owner-text-color, #374151);
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+.owner-history-page .owner-history-pagination .owner-history-page-button.active {
+    border-color: var(--owner-primary-color, #2563eb);
+    background: var(--owner-primary-color, #2563eb);
+    color: #ffffff;
+}
+
+.owner-history-page .owner-history-pagination .owner-history-page-button:disabled {
+    color: var(--owner-muted-color, #9ca3af);
+    background: var(--owner-surface-color, #ffffff);
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.owner-history-page .owner-history-pagination-ellipsis {
+    padding: 0 2px;
+}
+
+@media (max-width: 640px) {
+    .owner-history-page .owner-history-footer {
+        gap: 12px;
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .owner-history-page .owner-history-footer .owner-history-pagination {
+        justify-content: flex-start;
+    }
+}

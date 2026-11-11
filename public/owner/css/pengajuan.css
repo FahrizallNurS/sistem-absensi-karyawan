@@ -1,0 +1,944 @@
+/* =========================================
+   OWNER - DAFTAR PENGAJUAN
+========================================= */
+
+.owner-submissions-page {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.owner-submissions-heading h1 {
+    margin: 0 0 6px;
+    color: #172033;
+    font-size: 25px;
+    font-weight: 700;
+}
+
+.owner-submissions-heading p {
+    margin: 0;
+    color: #71819b;
+    font-size: 13px;
+}
+
+/* Panel daftar */
+.owner-submissions-panel {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #e0e8f4;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 2px 3px rgb(15 23 42 / 3%);
+}
+
+.owner-submissions-panel-heading {
+    padding: 25px 24px 16px;
+}
+
+.owner-submissions-panel-heading h2 {
+    margin: 0;
+    color: #172033;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+/* Filter pencarian/status/bulan */
+.owner-submissions-filters {
+    display: grid;
+    grid-template-columns: minmax(260px, 2fr) repeat(2, minmax(180px, 1fr));
+    gap: 16px;
+    padding: 0 24px 16px;
+    align-items: center;
+}
+
+.owner-submissions-filters input,
+.owner-submissions-filters select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    padding: 0 11px;
+    border: 1px solid #dce4f0;
+    border-radius: 9px;
+    color: #172033;
+    background: #eef4ff;
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+}
+
+.owner-submissions-filters input:focus,
+.owner-submissions-filters select:focus {
+    border-color: #7ba5ff;
+    box-shadow: 0 0 0 3px rgb(37 99 235 / 8%);
+}
+
+.owner-submissions-filters input::placeholder {
+    color: #7c879c;
+}
+
+/* Tabel pengajuan */
+.owner-submissions-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.owner-submissions-table {
+    width: 100%;
+    min-width: 880px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.owner-submissions-table thead {
+    background: #f4f7ff;
+}
+
+.owner-submissions-table th {
+    padding: 18px 16px;
+    border-top: 1px solid #e0e8f4;
+    border-bottom: 1px solid #dfe7f3;
+    color: #737c91;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.owner-submissions-table td {
+    padding: 17px 16px;
+    border-bottom: 1px solid #e4eaf4;
+    color: #434d63;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.owner-submissions-table tbody tr:hover {
+    background: #f9fbff;
+}
+
+.owner-submissions-table tbody tr[hidden] {
+    display: none;
+}
+
+.owner-submissions-table th:last-child,
+.owner-submissions-table td:last-child {
+    text-align: center;
+}
+
+.owner-submission-employee {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.owner-submission-employee strong {
+    max-width: 110px;
+    color: #10213d;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: normal;
+}
+
+.owner-submission-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    color: #1d4ed8;
+    background: #dbe5ff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.owner-submissions-table tbody tr:nth-child(2n) .owner-submission-avatar {
+    color: #9333ea;
+    background: #f3e8ff;
+}
+
+/* Badge status */
+.owner-submission-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    box-sizing: border-box;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.owner-submission-status i {
+    width: 6px;
+    height: 6px;
+    flex: 0 0 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.status-menunggu {
+    border-color: #fde68a;
+    color: #b45309;
+    background: #fef3c7;
+}
+
+.status-disetujui {
+    border-color: #a7f3d0;
+    color: #047857;
+    background: #dcfce7;
+}
+
+.status-ditolak {
+    border-color: #fecaca;
+    color: #b91c1c;
+    background: #fee2e2;
+}
+
+/* Tombol Detail */
+.owner-submission-detail-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 7px 11px;
+    border: 0;
+    border-radius: 8px;
+    color: #0754ee;
+    background: #e0eafe;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.owner-submission-detail-button:hover {
+    background: #cbdcff;
+}
+
+.owner-submission-detail-button span {
+    font-size: 17px;
+    line-height: 1;
+}
+
+/* Footer */
+.owner-submissions-empty {
+    padding: 28px 16px;
+    color: #71819b;
+    text-align: center;
+    font-size: 12px;
+}
+
+.owner-submissions-empty[hidden] {
+    display: none;
+}
+
+.owner-submissions-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 15px 24px;
+    border-top: 1px solid #e1e8f2;
+}
+
+.owner-submissions-footer > span {
+    color: #434d63;
+    font-size: 12px;
+}
+
+.owner-submissions-pagination {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.owner-submissions-pagination button {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 9px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: #434d63;
+    background: transparent;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.owner-submissions-pagination button.is-active {
+    color: #ffffff;
+    background: #2864ed;
+}
+
+.owner-submissions-pagination button:disabled {
+    color: #b6c1d2;
+    cursor: not-allowed;
+}
+
+.owner-submissions-pagination > span {
+    padding: 0 3px;
+    color: #71819b;
+    font-size: 12px;
+}
+
+/* =========================================
+   OWNER - POPUP DETAIL PENGAJUAN
+========================================= */
+
+body.owner-request-modal-open {
+    overflow: hidden;
+}
+
+.owner-request-modal[hidden] {
+    display: none !important;
+}
+
+.owner-request-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+}
+
+.owner-request-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(8 15 30 / 68%);
+    backdrop-filter: blur(2px);
+}
+
+.owner-request-dialog {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    width: min(500px, 100%);
+    max-height: calc(100vh - 24px);
+    overflow: hidden;
+    border: 1px solid #e3eaf4;
+    border-radius: 18px;
+    background: #ffffff;
+    box-shadow: 0 25px 90px rgb(0 0 0 / 25%);
+}
+
+.owner-request-modal-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 17px 22px;
+    border-bottom: 1px solid #e6ecf5;
+}
+
+.owner-request-modal-title-group {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex: 1;
+    min-width: 0;
+}
+
+.owner-request-title-icon {
+    color: #2563eb;
+    font-size: 11px;
+}
+
+.owner-request-modal-header h2 {
+    margin: 0;
+    color: #13213a;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.owner-request-modal-body {
+    padding: 20px 24px;
+    overflow-y: auto;
+}
+
+.owner-request-person {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 14px;
+    margin-bottom: 21px;
+    border: 1px solid #dfe8f5;
+    border-radius: 12px;
+    background: #f3f7ff;
+}
+
+.owner-request-person-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    color: #1d4ed8;
+    background: #dbe5ff;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.owner-request-person > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.owner-request-person strong {
+    color: #13213a;
+    font-size: 14px;
+}
+
+.owner-request-person small {
+    color: #58657b;
+    font-size: 11px;
+}
+
+.owner-request-section {
+    margin-top: 20px;
+}
+
+.owner-request-section h3 {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 11px;
+    color: #737c91;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.045em;
+}
+
+.owner-request-info-box {
+    padding: 12px 14px;
+    border: 1px solid #dfe8f5;
+    border-radius: 12px;
+    background: #f8faff;
+}
+
+.owner-request-info-row {
+    display: grid;
+    grid-template-columns: minmax(110px, 0.85fr) minmax(0, 1.15fr);
+    gap: 12px;
+    padding: 6px 0;
+    align-items: start;
+}
+
+.owner-request-info-row > span {
+    color: #737c91;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.owner-request-info-row > strong {
+    color: #18263e;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: right;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.owner-request-info-row > strong.owner-request-highlight {
+    color: #0754ee;
+    font-weight: 600;
+}
+
+.owner-request-reason {
+    margin-top: 9px;
+    padding-top: 11px;
+    border-top: 1px solid #e2eaf5;
+}
+
+.owner-request-reason > span {
+    display: block;
+    margin-bottom: 7px;
+    color: #737c91;
+    font-size: 11px;
+}
+
+.owner-request-reason p {
+    margin: 0;
+    padding: 11px;
+    border: 1px solid #dce5f2;
+    border-radius: 8px;
+    color: #18263e;
+    background: #ffffff;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* Lampiran */
+.owner-request-attachment {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 12px;
+    border: 1px solid #dfe8f5;
+    border-radius: 11px;
+    background: #f8faff;
+}
+
+.owner-request-file-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border: 1px solid #fecaca;
+    border-radius: 9px;
+    color: #ef4444;
+    background: #fff1f2;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.owner-request-file-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    flex: 1;
+}
+
+.owner-request-file-info strong {
+    color: #18263e;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.owner-request-file-info small {
+    color: #7c879c;
+    font-size: 10px;
+}
+
+.owner-request-attachment button {
+    flex-shrink: 0;
+    padding: 7px 9px;
+    border: 0;
+    border-radius: 7px;
+    color: #0754ee;
+    background: transparent;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Informasi pemrosesan */
+.owner-request-processing {
+    padding: 13px;
+    border: 1px solid #fde68a;
+    border-radius: 11px;
+    color: #b45309;
+    background: #fffbeb;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.owner-request-processing.processing-disetujui {
+    border-color: #a7f3d0;
+    color: #047857;
+    background: #ecfdf5;
+}
+
+.owner-request-processing.processing-ditolak {
+    border-color: #fecaca;
+    color: #b91c1c;
+    background: #fff1f2;
+}
+
+/* Footer modal */
+.owner-request-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 14px 20px;
+    border-top: 1px solid #e6ecf5;
+    background: #ffffff;
+}
+
+.owner-request-modal-footer button {
+    min-width: 76px;
+    padding: 10px 17px;
+    border: 1px solid #e0e8f4;
+    border-radius: 9px;
+    color: #172033;
+    background: #eff4ff;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.owner-request-modal-footer button:hover {
+    background: #dbeafe;
+}
+
+/* Responsive */
+@media (max-width: 1100px) {
+    .owner-submissions-filters {
+        grid-template-columns: minmax(0, 1fr) minmax(140px, 0.7fr);
+    }
+}
+
+@media (max-width: 650px) {
+    .owner-submissions-heading h1 {
+        font-size: 21px;
+    }
+
+    .owner-submissions-officebar {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .owner-submissions-officebar select {
+        width: calc(100% - 40px);
+        margin-left: 40px;
+    }
+
+    .owner-submissions-filters {
+        grid-template-columns: 1fr;
+        padding: 0 15px 15px;
+    }
+
+    .owner-submissions-panel-heading {
+        padding: 20px 16px 15px;
+    }
+
+    .owner-submissions-footer {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 14px 16px;
+    }
+
+    .owner-submissions-pagination {
+        flex-wrap: wrap;
+    }
+
+    .owner-request-modal {
+        padding: 8px;
+    }
+
+    .owner-request-dialog {
+        width: 100%;
+        max-height: calc(100vh - 16px);
+        border-radius: 14px;
+    }
+
+    .owner-request-modal-header {
+        padding: 14px;
+        gap: 7px;
+    }
+
+    .owner-request-modal-header h2 {
+        font-size: 13px;
+    }
+
+    .owner-request-modal-body {
+        padding: 15px;
+    }
+
+    .owner-request-info-row {
+        grid-template-columns: minmax(95px, 0.85fr) minmax(0, 1.15fr);
+        gap: 8px;
+    }
+}
+
+/* Pratinjau dokumen lampiran dalam popup */
+.owner-request-attachment-preview {
+    margin-top: 14px;
+    overflow: hidden;
+    border: 1px solid #dfe8f5;
+    border-radius: 11px;
+    background: #ffffff;
+}
+
+.owner-request-attachment-preview[hidden] {
+    display: none !important;
+}
+
+.owner-request-preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    border-bottom: 1px solid #e6ecf5;
+}
+
+.owner-request-preview-header strong {
+    color: #172033;
+    font-size: 12px;
+}
+
+.owner-request-preview-header button {
+    padding: 6px 9px;
+    border: 1px solid #dce4f0;
+    border-radius: 7px;
+    color: #2563eb;
+    background: #f8fafc;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.owner-request-attachment-preview iframe {
+    display: block;
+    width: 100%;
+    height: 420px;
+    border: 0;
+    background: #f8fafc;
+}
+
+@media (max-width: 650px) {
+    .owner-request-attachment-preview iframe {
+        height: 320px;
+    }
+}
+
+
+
+
+/* =========================================
+   REVISI PENGAJUAN: ikon, lampiran, scrollbar
+========================================= */
+:root {
+    /* Ubah angka di bawah ini untuk mengatur ukuran ikon tanpa mengedit SVG. */
+    --owner-submission-detail-icon-size: 13px;
+    --owner-request-title-icon-size: 20px;
+    --owner-request-section-icon-size: 16px;
+    --owner-request-attachment-icon-size: 13px;
+}
+
+/* Font halaman pengajuan dan popup */
+.owner-submissions-page,
+.owner-request-modal {
+    font-family: "Plus Jakarta Sans", sans-serif;
+}
+
+/* Ikon tombol Detail (SVG tetap berasal dari Blade). */
+.owner-submission-detail-button svg {
+    width: var(--owner-submission-detail-icon-size);
+    height: var(--owner-submission-detail-icon-size);
+    flex-shrink: 0;
+}
+
+/* Pengaturan ukuran ikon yang sudah ada di dalam popup detail. */
+.owner-request-title-icon svg {
+    width: var(--owner-request-title-icon-size);
+    height: var(--owner-request-title-icon-size);
+    flex-shrink: 0;
+}
+
+.owner-request-section h3 svg {
+    width: var(--owner-request-section-icon-size);
+    height: var(--owner-request-section-icon-size);
+    flex-shrink: 0;
+}
+
+.owner-request-attachment button svg {
+    width: var(--owner-request-attachment-icon-size);
+    height: var(--owner-request-attachment-icon-size);
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+
+/* Dua lampiran pada pengajuan reimbursement. */
+.owner-request-attachment-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.owner-request-attachment[hidden],
+.owner-request-attachment-preview[hidden],
+.owner-request-modal[hidden],
+.owner-submissions-empty[hidden] {
+    display: none !important;
+}
+
+/* Pastikan row pagination yang tidak aktif benar-benar tidak terlihat. */
+#submission-table-body tr[hidden] {
+    display: none !important;
+}
+
+/* Sembunyikan scrollbar halaman tanpa mematikan fungsi scroll.
+   CSS ini hanya dimuat pada halaman Pengajuan. */
+html,
+body {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+    display: none;
+}
+
+/* Sembunyikan scrollbar dalam isi popup, tetapi pertahankan scroll. */
+.owner-request-modal-body {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.owner-request-modal-body::-webkit-scrollbar,
+.owner-request-dialog::-webkit-scrollbar,
+.owner-request-attachment-preview::-webkit-scrollbar,
+.owner-submissions-table-wrap::-webkit-scrollbar {
+    display: none;
+}
+
+.owner-request-modal-body,
+.owner-request-attachment-preview,
+.owner-submissions-table-wrap {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+/* Jaga status tombol paginasi aktif dan disabled tetap jelas. */
+.owner-submissions-pagination button.is-active {
+    color: #ffffff;
+    background: #2864ed;
+}
+
+.owner-submissions-pagination button:disabled {
+    cursor: not-allowed;
+}
+
+/* Stage 10: ukuran area pratinjau dan kontrol zoom dokumen. */
+:root {
+    --owner-request-preview-height: min(62vh, 560px);
+    --owner-request-preview-min-height: 240px;
+}
+
+.owner-request-preview-header {
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.owner-request-preview-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.owner-request-preview-zoom-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.owner-request-preview-zoom-controls[hidden] {
+    display: none !important;
+}
+
+.owner-request-preview-zoom-controls button {
+    min-width: 30px;
+    min-height: 28px;
+    padding: 4px 8px;
+    border: 1px solid #dce4f0;
+    border-radius: 7px;
+    background: #f8fafc;
+    color: #172033;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.owner-request-preview-zoom-controls button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.owner-request-preview-zoom-controls span {
+    min-width: 42px;
+    text-align: center;
+    color: #475569;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.owner-request-preview-stage {
+    width: 100%;
+    height: var(--owner-request-preview-height);
+    min-height: var(--owner-request-preview-min-height);
+    overflow: auto;
+    padding: 12px;
+    box-sizing: border-box;
+    background: #f1f5f9;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.owner-request-preview-stage::-webkit-scrollbar {
+    display: none;
+}
+
+.owner-request-preview-image {
+    display: block;
+    width: auto;
+    max-width: none !important;
+    max-height: none !important;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 2px;
+    box-shadow: 0 2px 12px rgb(15 23 42 / 12%);
+}
+
+.owner-request-preview-image[hidden],
+.owner-request-preview-stage iframe[hidden] {
+    display: none !important;
+}
+
+.owner-request-preview-stage iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: var(--owner-request-preview-min-height);
+    border: 0;
+    background: #ffffff;
+}
+
+.owner-request-preview-hint {
+    margin: 0;
+    padding: 8px 12px 10px;
+    color: #64748b;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.owner-request-preview-hint[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 650px) {
+    :root {
+        --owner-request-preview-height: min(55vh, 420px);
+        --owner-request-preview-min-height: 200px;
+    }
+
+    .owner-request-preview-header {
+        align-items: flex-start;
+    }
+
+    .owner-request-preview-actions {
+        justify-content: flex-start;
+        width: 100%;
+    }
+}

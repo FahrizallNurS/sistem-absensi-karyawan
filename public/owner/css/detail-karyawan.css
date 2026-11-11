@@ -1,0 +1,1128 @@
+/* Migrasi dari owner.css: Detail Karyawan. */
+/* =========================================
+   DATA KARYAWAN
+========================================= */
+
+.owner-directory-page,
+.owner-employee-detail-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.owner-directory-heading h1,
+.owner-employee-detail-heading h1 {
+    margin: 0 0 6px;
+    color: #172033;
+    font-size: 25px;
+    font-weight: 700;
+}
+
+.owner-directory-heading p,
+.owner-employee-detail-heading p {
+    margin: 0;
+    color: #71819b;
+    font-size: 13px;
+}
+
+/* Pilihan kantor */
+.owner-directory-officebar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border: 1px solid #e0e8f4;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.owner-directory-location-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    color: #2563eb;
+    background: #e6efff;
+    font-size: 20px;
+}
+
+.owner-directory-office-label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.owner-directory-office-label small {
+    color: #71819b;
+    font-size: 11px;
+}
+
+.owner-directory-office-label strong {
+    color: #172033;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.owner-directory-officebar select {
+    height: 35px;
+    min-width: 190px;
+    margin-left: auto;
+    padding: 0 10px;
+    border: 1px solid #bfd5ff;
+    border-radius: 9px;
+    color: #1d4ed8;
+    background: #eff6ff;
+    font-family: inherit;
+    font-size: 12px;
+}
+
+/* Toolbar pencarian dan tab status */
+.owner-directory-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.owner-directory-search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: min(320px, 100%);
+    height: 39px;
+    padding: 0 12px;
+    border: 1px solid #dce4f0;
+    border-radius: 11px;
+    background: #ffffff;
+}
+
+.owner-directory-search > span {
+    color: #8ca0bd;
+    font-size: 23px;
+    line-height: 1;
+}
+
+.owner-directory-search input {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    color: #334155;
+    background: transparent;
+    font-family: inherit;
+    font-size: 12px;
+}
+
+.owner-directory-search input::placeholder {
+    color: #8ca0bd;
+}
+
+.owner-directory-tabs {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 4px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #f1f5f9;
+}
+
+.owner-directory-tabs button {
+    min-width: 68px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 8px;
+    color: #475569;
+    background: transparent;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.owner-directory-tabs button.is-active {
+    color: #1d4ed8;
+    background: #ffffff;
+    box-shadow: 0 1px 3px rgb(15 23 42 / 7%);
+}
+
+/* Tabel */
+.owner-directory-table-card {
+    overflow: hidden;
+    border: 1px solid #e1e8f2;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 2px 3px rgb(15 23 42 / 3%);
+}
+
+.owner-directory-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.owner-directory-table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.owner-directory-table thead {
+    background: #f8fafc;
+}
+
+.owner-directory-table th {
+    padding: 15px 20px;
+    border-bottom: 1px solid #e8eef6;
+    color: #8a9bb5;
+    font-size: 10px;
+    font-weight: 600;
+    text-align: center;
+    letter-spacing: 0.035em;
+    white-space: nowrap;
+}
+
+.owner-directory-table td {
+    padding: 15px 20px;
+    border-bottom: 1px solid #edf1f7;
+    color: #40506a;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.owner-directory-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.owner-directory-table tbody tr:hover {
+    background: #fbfcff;
+}
+
+.owner-directory-table tr[hidden] {
+    display: none;
+}
+
+.owner-directory-employee {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.owner-directory-employee strong {
+    color: #172033;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.owner-directory-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    color: #1d4ed8;
+    background: #dbeafe;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.owner-directory-table tbody tr:nth-child(2n) .owner-directory-avatar {
+    color: #7c3aed;
+    background: #ede9fe;
+}
+
+.owner-directory-email {
+    color: #647b9e !important;
+}
+
+.owner-directory-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 72px;
+    padding: 4px 10px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    box-sizing: border-box;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.status-aktif {
+    border-color: #a7f3d0;
+    color: #059669;
+    background: #ecfdf5;
+}
+
+.status-nonaktif {
+    border-color: #e2e8f0;
+    color: #475569;
+    background: #f1f5f9;
+}
+
+.owner-directory-detail-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    color: #1458f5;
+    background: #eff6ff;
+    font-size: 11px;
+    text-decoration: none;
+}
+
+.owner-directory-detail-link:hover {
+    background: #dbeafe;
+}
+
+.owner-directory-detail-link span {
+    font-size: 17px;
+    line-height: 1;
+}
+
+.owner-directory-empty {
+    padding: 25px;
+    color: #71819b;
+    text-align: center;
+    font-size: 12px;
+}
+
+.owner-directory-empty[hidden] {
+    display: none;
+}
+
+/* Footer tabel */
+.owner-directory-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 14px 23px;
+    border-top: 1px solid #edf1f7;
+}
+
+.owner-directory-footer > span {
+    color: #71819b;
+    font-size: 11px;
+}
+
+.owner-directory-pagination {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.owner-directory-pagination button {
+    min-width: 32px;
+    height: 33px;
+    padding: 0 9px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: #475569;
+    background: transparent;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.owner-directory-pagination button.is-active {
+    color: #ffffff;
+    background: #2864ed;
+}
+
+.owner-directory-pagination button:disabled {
+    border-color: #e7ebf2;
+    color: #b9c4d5;
+    cursor: not-allowed;
+}
+
+.owner-directory-pagination button:last-child {
+    border-color: #dce3ed;
+}
+
+.owner-directory-pagination > span {
+    padding: 0 3px;
+    color: #71819b;
+    font-size: 12px;
+}
+
+/* =========================================
+   DETAIL KARYAWAN
+========================================= */
+
+.owner-employee-detail-page {
+    gap: 14px;
+}
+
+.owner-employee-detail-heading {
+    margin-bottom: 0;
+}
+
+.owner-employee-profile-card {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    min-width: 0;
+    padding: 25px;
+    border: 1px solid #e1e8f2;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 2px 3px rgb(15 23 42 / 3%);
+}
+
+.owner-employee-profile-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    color: #1d4ed8;
+    background: #dbeafe;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.owner-employee-profile-info {
+    min-width: 0;
+}
+
+.owner-employee-profile-info h2 {
+    margin: 0 0 4px;
+    color: #111827;
+    font-size: 28px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.owner-employee-profile-info p {
+    margin: 0;
+    color: #71819b;
+    font-size: 15px;
+}
+
+.owner-employee-profile-card > .owner-directory-status {
+    margin-left: auto;
+}
+
+/* Biodata dan informasi akun */
+.owner-employee-info-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: stretch;
+}
+
+.owner-employee-info-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 25px 24px;
+    border: 1px solid #e1e8f2;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 2px 3px rgb(15 23 42 / 3%);
+}
+
+.owner-employee-info-card h2,
+.owner-employee-documents-card h2 {
+    margin: 0 0 15px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #edf1f7;
+    color: #172033;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.owner-employee-info-row {
+    display: grid;
+    grid-template-columns: minmax(105px, 0.85fr) minmax(0, 1.25fr);
+    gap: 13px;
+    padding: 12px 0;
+    border-bottom: 1px solid #edf1f7;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.owner-employee-info-row:last-of-type {
+    border-bottom: 0;
+}
+
+.owner-employee-info-row > span {
+    color: #71819b;
+}
+
+.owner-employee-info-row > strong {
+    color: #172033;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.owner-employee-account-card .owner-employee-info-row {
+    grid-template-columns: minmax(90px, 0.8fr) minmax(0, 1.2fr);
+}
+
+.owner-employee-account-card .owner-employee-info-row > strong {
+    text-align: right;
+}
+
+.owner-employee-reset-password {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 43px;
+    margin-top: auto;
+    padding: 10px;
+    border: 1px solid #cbd7e8;
+    border-radius: 9px;
+    color: #475569;
+    background: #ffffff;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.owner-employee-reset-password:hover {
+    background: #f8fafc;
+}
+
+/* Dokumen pendukung */
+.owner-employee-documents-card {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 25px 24px;
+    border: 1px solid #e1e8f2;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 2px 3px rgb(15 23 42 / 3%);
+}
+
+.owner-employee-document-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 14px;
+    border: 1px solid #edf1f7;
+    border-radius: 10px;
+    background: #fbfcfe;
+}
+
+.owner-employee-document-row + .owner-employee-document-row {
+    margin-top: 10px;
+}
+
+.owner-employee-document-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    color: #2563eb;
+    background: #eff6ff;
+    font-size: 22px;
+}
+
+.document-icon-1 {
+    color: #7c3aed;
+    background: #f3e8ff;
+}
+
+.document-icon-2 {
+    color: #ea580c;
+    background: #fff7ed;
+}
+
+.owner-employee-document-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.owner-employee-document-info strong {
+    color: #172033;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.owner-employee-document-info small {
+    color: #059669;
+    font-size: 11px;
+}
+
+.owner-employee-document-button {
+    margin-left: auto;
+    padding: 7px 12px;
+    border: 1px solid #dce4f0;
+    border-radius: 7px;
+    color: #1458f5;
+    background: #ffffff;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.owner-employee-document-button:hover {
+    background: #eff6ff;
+}
+
+/* Tombol kembali */
+.owner-employee-detail-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.owner-employee-back-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 12px;
+    color: #172033;
+    background: #dbeafe;
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.owner-employee-back-button:hover {
+    background: #bfdbfe;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 1050px) {
+    .owner-directory-table {
+        min-width: 850px;
+    }
+
+    .owner-employee-info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .owner-employee-documents-card {
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 700px) {
+    .owner-directory-heading h1,
+    .owner-employee-detail-heading h1 {
+        font-size: 21px;
+    }
+
+    .owner-directory-officebar {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .owner-directory-officebar select {
+        width: calc(100% - 40px);
+        margin-left: 40px;
+    }
+
+    .owner-directory-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .owner-directory-search {
+        width: auto;
+    }
+
+    .owner-directory-tabs {
+        justify-content: space-between;
+    }
+
+    .owner-directory-tabs button {
+        flex: 1;
+    }
+
+    .owner-directory-footer {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 14px 16px;
+    }
+
+    .owner-directory-pagination {
+        flex-wrap: wrap;
+    }
+
+    .owner-employee-profile-card {
+        flex-wrap: wrap;
+        gap: 13px;
+        padding: 18px;
+    }
+
+    .owner-employee-profile-avatar {
+        width: 52px;
+        height: 52px;
+    }
+
+    .owner-employee-profile-info {
+        flex: 1;
+    }
+
+    .owner-employee-profile-info h2 {
+        font-size: 21px;
+    }
+
+    .owner-employee-profile-info p {
+        font-size: 13px;
+    }
+
+    .owner-employee-profile-card > .owner-directory-status {
+        margin-left: 0;
+    }
+
+    .owner-employee-info-card,
+    .owner-employee-documents-card {
+        padding: 18px 15px;
+    }
+
+    .owner-employee-info-row {
+        grid-template-columns: minmax(90px, 0.8fr) minmax(0, 1.2fr);
+        gap: 9px;
+    }
+
+    .owner-employee-account-card .owner-employee-info-row {
+        grid-template-columns: minmax(80px, 0.8fr) minmax(0, 1.2fr);
+    }
+}
+
+/* OWNER - DETAIL KARYAWAN
+   Gaya dasar detail dipindahkan ke stylesheet halaman ini.
+   Font Plus Jakarta Sans dimuat sekali melalui base.css. */
+
+.owner-employee-detail-page,
+.owner-document-modal {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.owner-employee-detail-page {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+}
+
+/* Tombol kembali berada di kiri atas sebelum heading. */
+.owner-employee-detail-back {
+    display: flex;
+    justify-content: flex-start;
+    margin: 0 0 -3px;
+}
+
+.owner-employee-detail-back .owner-employee-back-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 8px 13px;
+    border: 1px solid #d8e3f5;
+    border-radius: 9px;
+    color: #24416e;
+    background: #ffffff;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+
+.owner-employee-detail-back .owner-employee-back-button:hover {
+    border-color: #bdd1f5;
+    background: #f1f6ff;
+}
+
+.owner-employee-detail-heading h1 {
+    margin: 0 0 6px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.owner-employee-detail-heading p {
+    margin: 0;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* Pratinjau file menggantikan ikon dokumen lama. */
+.owner-employee-document-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.owner-employee-document-preview {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 54px;
+    width: 54px;
+    height: 58px;
+    overflow: hidden;
+    border: 1px solid #dce5f3;
+    border-radius: 8px;
+    background: #f2f6fc;
+}
+
+.owner-employee-document-preview img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.owner-employee-document-preview.is-pdf img {
+    object-fit: cover;
+}
+
+.owner-employee-document-filetype {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    padding: 2px 4px;
+    border: 1px solid rgb(255 255 255 / 85%);
+    border-radius: 4px;
+    color: #ffffff;
+    background: #c13b3b;
+    font-size: 8px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: .02em;
+}
+
+.owner-employee-document-info {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 5px;
+}
+
+.owner-employee-document-info strong {
+    overflow-wrap: anywhere;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.owner-employee-document-info .owner-employee-document-filename {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    color: #687994;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 10px;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.owner-employee-document-button {
+    flex: 0 0 auto;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 600;
+}
+
+/* Popup preview foto/PDF. Backdrop bukan tombol tutup. */
+.owner-document-modal[hidden] {
+    display: none !important;
+}
+
+.owner-document-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    color: #172033;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.owner-document-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(15 23 42 / 66%);
+    /* Sengaja tidak diberi handler klik untuk menutup modal. */
+}
+
+.owner-document-modal-dialog {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    width: min(980px, 100%);
+    max-height: min(90vh, 900px);
+    overflow: hidden;
+    border: 1px solid #dbe3ef;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 24px 70px rgb(0 0 0 / 28%);
+}
+
+.owner-document-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px;
+    border-bottom: 1px solid #e8edf5;
+}
+
+.owner-document-modal-heading {
+    min-width: 0;
+}
+
+.owner-document-modal-header h2 {
+    margin: 0;
+    color: #172033;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.owner-document-modal-header p {
+    margin: 5px 0 0;
+    color: #687994;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.owner-document-modal-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid #dce4ef;
+    border-radius: 9px;
+    color: #475569;
+    background: #ffffff;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 25px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.owner-document-modal-close:hover {
+    border-color: #b8c8df;
+    color: #172033;
+    background: #f3f6fb;
+}
+
+.owner-document-modal-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 180px;
+    padding: 18px;
+    overflow: auto;
+    background: #f5f7fb;
+}
+
+.owner-document-modal-image {
+    display: block;
+    max-width: 100%;
+    max-height: calc(90vh - 145px);
+    object-fit: contain;
+    border-radius: 4px;
+    background: #ffffff;
+}
+
+.owner-document-modal-image[hidden],
+.owner-document-modal-pdf[hidden],
+.owner-document-modal-error[hidden] {
+    display: none !important;
+}
+
+.owner-document-modal-pdf {
+    display: block;
+    width: 100%;
+    height: min(72vh, 760px);
+    border: 1px solid #dce4ef;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.owner-document-modal-error {
+    margin: 0;
+    padding: 18px;
+    color: #9f3030;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px;
+    text-align: center;
+}
+
+body.owner-document-modal-open {
+    overflow: hidden;
+}
+
+@media (max-width: 700px) {
+    .owner-employee-detail-back .owner-employee-back-button {
+        min-height: 34px;
+        padding: 7px 11px;
+    }
+
+    .owner-employee-document-row {
+        gap: 10px;
+        padding: 10px;
+    }
+
+    .owner-employee-document-preview {
+        flex-basis: 46px;
+        width: 46px;
+        height: 50px;
+    }
+
+    .owner-employee-document-info .owner-employee-document-filename {
+        font-size: 9px;
+    }
+
+    .owner-document-modal {
+        align-items: center;
+        padding: 10px;
+    }
+
+    .owner-document-modal-dialog {
+        max-height: 94vh;
+        border-radius: 12px;
+    }
+
+    .owner-document-modal-header {
+        padding: 14px;
+    }
+
+    .owner-document-modal-content {
+        padding: 10px;
+    }
+
+    .owner-document-modal-image {
+        max-height: calc(94vh - 125px);
+    }
+
+    .owner-document-modal-pdf {
+        height: 76vh;
+    }
+}
+
+/* Sembunyikan scrollbar hanya pada halaman Detail Karyawan */
+html:has(.owner-employee-detail-page),
+body:has(.owner-employee-detail-page) {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+html:has(.owner-employee-detail-page)::-webkit-scrollbar,
+body:has(.owner-employee-detail-page)::-webkit-scrollbar {
+    display: none;
+}
+
+/* Sembunyikan scrollbar di dalam popup dokumen,
+   tetapi fungsi scroll tetap aktif */
+.owner-document-modal-content {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.owner-document-modal-content::-webkit-scrollbar {
+    display: none;
+}
+
+/* Stage 23: tombol Lihat dan Unduh dokumen pendukung. */
+.owner-employee-document-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 0 auto;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.owner-employee-document-actions .owner-employee-document-button,
+.owner-employee-document-download {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 7px 11px;
+    border: 1px solid #dce4f0;
+    border-radius: 7px;
+    color: #1458f5;
+    background: #ffffff;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+
+.owner-employee-document-actions .owner-employee-document-button:hover,
+.owner-employee-document-download:hover {
+    border-color: #bfd3f7;
+    background: #eff6ff;
+}
+
+.owner-employee-document-download > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.owner-employee-document-download.is-disabled {
+    color: #a0aec0;
+    background: #f8fafc;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+@media (max-width: 700px) {
+    .owner-employee-document-actions {
+        width: 100%;
+        margin-left: 0;
+        justify-content: flex-end;
+    }
+
+    .owner-employee-document-actions .owner-employee-document-button,
+    .owner-employee-document-download {
+        min-height: 32px;
+        padding: 6px 9px;
+    }
+}
