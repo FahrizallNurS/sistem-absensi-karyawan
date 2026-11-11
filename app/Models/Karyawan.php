@@ -72,6 +72,29 @@ class Karyawan extends Model
         );
     }
 
+    public function scopeActiveMatching(Builder $query, string $search = ''): void
+    {
+        $query->whereHas('user', function (Builder $user) use ($search): void {
+            $user
+                ->where('is_active', true)
+                ->when(
+                    $search !== '',
+                    fn (Builder $user) => $user->where('nama', 'like', "%{$search}%"),
+                );
+        });
+    }
+
+    public function scopeOrderedByName(Builder $query): void
+    {
+        $query
+            ->orderBy(
+                User::query()
+                    ->select('nama')
+                    ->whereColumn('users.id', 'karyawan.users_id'),
+            )
+            ->orderBy('karyawan.id');
+    }
+
     public function rekapPresensi(): HasMany
     {
         return $this->hasMany(RekapPresensi::class, 'karyawan_id');
