@@ -142,6 +142,7 @@ final class ScheduleOverview
                     || $pending->jam_masuk !== $effective->jam_masuk
                     || $pending->jam_pulang !== $effective->jam_pulang
                     || $pending->toleransi_terlambat !== $effective->toleransi_terlambat
+                    || collect($pending->hari_kerja ?? [])->sort()->values()->all() !== collect($effective->hari_kerja ?? [])->sort()->values()->all()
                 );
 
                 return [
@@ -150,6 +151,7 @@ final class ScheduleOverview
                     'start' => substr($effective->jam_masuk, 0, 5),
                     'end' => substr($effective->jam_pulang, 0, 5),
                     'grace_minutes' => $effective->toleransi_terlambat,
+                    'hari_kerja' => $effective->hari_kerja,
                     'is_default' => $root->is_default,
                     'member_count' => $counts[$root->id] ?? 0,
                     'pending_hours' => $pendingChanged ? [
@@ -157,6 +159,7 @@ final class ScheduleOverview
                         'start' => substr($pending->jam_masuk, 0, 5),
                         'end' => substr($pending->jam_pulang, 0, 5),
                         'grace_minutes' => $pending->toleransi_terlambat,
+                        'hari_kerja' => $pending->hari_kerja,
                     ] : null,
                 ];
             })
@@ -233,6 +236,7 @@ final class ScheduleOverview
             'name' => $schedule->nama_jadwal,
             'start' => substr($schedule->jam_masuk, 0, 5),
             'end' => substr($schedule->jam_pulang, 0, 5),
+            'hari_kerja' => $schedule->hari_kerja,
             'is_default' => $schedule->is_default,
             'pending_hours' => null,
         ];

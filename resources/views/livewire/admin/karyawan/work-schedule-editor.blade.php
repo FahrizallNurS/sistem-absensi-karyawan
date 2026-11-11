@@ -154,6 +154,44 @@
                         </div>
                     </div>
 
+                    {{-- Hari Kerja --}}
+                    <div class="mt-5">
+                        <label class="block text-sm font-semibold text-slate-800">
+                            Hari Kerja <span class="text-red-600">*</span>
+                        </label>
+                        <p class="mt-1 text-xs text-slate-500">
+                            Pilih rentang hari kerja untuk jadwal ini.
+                        </p>
+                        <div class="mt-3 flex flex-wrap gap-3">
+                            @php
+                                $days = [
+                                    'senin' => 'Senin',
+                                    'selasa' => 'Selasa',
+                                    'rabu' => 'Rabu',
+                                    'kamis' => 'Kamis',
+                                    'jumat' => 'Jumat',
+                                    'sabtu' => 'Sabtu',
+                                    'minggu' => 'Minggu',
+                                ];
+                            @endphp
+                            @foreach ($days as $key => $label)
+                                <label class="inline-flex items-center gap-2 cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        wire:model.live="form.hari_kerja"
+                                        value="{{ $key }}"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                    />
+                                    <span class="text-sm text-slate-700">{{ $label }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                        @error('form.hari_kerja')
+                            <p role="alert" class="mt-2 text-xs text-red-600">
+                                {{ $message }}
+                            </p>
+                        @enderror
+                    </div>
                 </div>
             </section>
 

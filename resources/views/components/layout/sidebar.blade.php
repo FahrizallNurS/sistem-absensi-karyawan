@@ -26,6 +26,12 @@
             'match' => 'admin.presensi.*',
         ],
         [
+            'label' => 'Rekap',
+            'icon' => 'clipboard-check',
+            'route' => 'admin.rekap.daily',
+            'match' => 'admin.rekap.*',
+        ],
+        [
             'label' => 'Profil',
             'icon' => 'user',
             'route' => 'admin.profil.index',

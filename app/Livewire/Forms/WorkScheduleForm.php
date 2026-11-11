@@ -4,6 +4,7 @@ namespace App\Livewire\Forms;
 
 use App\Models\JadwalKerja;
 use Carbon\CarbonImmutable;
+use Illuminate\Validation\Rule;
 use Livewire\Form;
 
 class WorkScheduleForm extends Form
@@ -18,12 +19,15 @@ class WorkScheduleForm extends Form
 
     public string|int $grace_minutes = 0;
 
+    public array $hari_kerja = ['senin', 'selasa', 'rabu', 'kamis', 'jumat'];
+
     public function setSchedule(JadwalKerja $schedule): void
     {
         $this->name = $schedule->nama_jadwal;
         $this->start = substr($schedule->jam_masuk, 0, 5);
         $this->end = substr($schedule->jam_pulang, 0, 5);
         $this->grace_minutes = $schedule->toleransi_terlambat;
+        $this->hari_kerja = $schedule->hari_kerja ?? ['senin', 'selasa', 'rabu', 'kamis', 'jumat'];
     }
 
     public function rules(): array
@@ -48,6 +52,18 @@ class WorkScheduleForm extends Form
                 'integer',
                 'between:0,'.self::MAX_GRACE_MINUTES,
             ],
+            'hari_kerja' => [
+                'required',
+                'array',
+                'min:1',
+                'max:7',
+                'distinct',
+            ],
+            'hari_kerja.*' => [
+                'required',
+                'string',
+                Rule::in(['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu']),
+            ],
         ];
     }
 
@@ -58,6 +74,7 @@ class WorkScheduleForm extends Form
             'start' => 'jam masuk',
             'end' => 'jam pulang',
             'grace_minutes' => 'toleransi keterlambatan',
+            'hari_kerja' => 'hari kerja',
         ];
     }
 
@@ -68,6 +85,7 @@ class WorkScheduleForm extends Form
             'jam_masuk' => $this->start,
             'jam_pulang' => $this->end,
             'toleransi_terlambat' => (int) $this->grace_minutes,
+            'hari_kerja' => $this->hari_kerja,
         ];
     }
 

@@ -16,6 +16,9 @@ use App\Livewire\Admin\Presensi\Index as PresensiIndex;
 use App\Livewire\Admin\Presensi\LocationEditor as PresensiLocationEditor;
 use App\Livewire\Admin\Presensi\Locations as PresensiLocations;
 use App\Livewire\Admin\Profil\Index as ProfilIndex;
+use App\Livewire\Admin\Rekap\Daily as RekapDaily;
+use App\Livewire\Admin\Rekap\Monthly as RekapMonthly;
+use App\Livewire\Admin\Rekap\Overtime as RekapOvertime;
 use Illuminate\Support\Facades\Route;
 
 // Halaman login publik.
@@ -150,6 +153,28 @@ Route::middleware([
     )
         ->whereNumber('submission')
         ->name('admin.pengajuan.reimbursement.show');
+
+    // Rekap: arahkan ke tab pertama.
+    Route::redirect('/admin/rekap', '/admin/rekap/harian')
+        ->name('admin.rekap.index');
+
+    // Rekap Harian
+    Route::livewire(
+        '/admin/rekap/harian',
+        RekapDaily::class
+    )->name('admin.rekap.daily');
+
+    // Rekap Bulanan
+    Route::livewire(
+        '/admin/rekap/bulanan',
+        RekapMonthly::class
+    )->name('admin.rekap.monthly');
+
+    // Rekap Lembur
+    Route::livewire(
+        '/admin/rekap/lembur',
+        RekapOvertime::class
+    )->name('admin.rekap.overtime');
 
     // Profil Admin
     Route::livewire(

@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'is_default',
     'is_active',
     'berlaku_mulai',
+    'hari_kerja',
 ])]
 class JadwalKerja extends Model
 {
@@ -32,6 +33,7 @@ class JadwalKerja extends Model
             'is_default' => 'boolean',
             'is_active' => 'boolean',
             'berlaku_mulai' => 'date',
+            'hari_kerja' => 'array',
         ];
     }
 

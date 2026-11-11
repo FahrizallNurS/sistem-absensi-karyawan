@@ -7,6 +7,7 @@ use App\Models\LogPresensi;
 use App\Models\PengajuanCuti;
 use App\Models\PengajuanIzin;
 use App\Models\RekapPresensi;
+use App\Models\JadwalKerja;
 use App\Support\Attendance\LatenessCalculator;
 use App\Support\Attendance\ScheduleResolver;
 use Carbon\CarbonInterface;
@@ -35,7 +36,11 @@ final class RebuildDailyRecap
 
         $approvedStatus = $this->checkApprovedSubmission($karyawanId, $date);
 
-        $statusKehadiran = $approvedStatus ?? ($firstIn !== null ? 'Hadir' : 'Tidak-Hadir');
+        $isWorkday = $this->isWorkday($schedule, $date);
+
+        $statusKehadiran = $isWorkday
+            ? ($approvedStatus ?? ($firstIn !== null ? 'Hadir' : 'Tidak-Hadir'))
+            : 'Libur';
 
         return RekapPresensi::updateOrCreate(
             [
@@ -82,5 +87,14 @@ final class RebuildDailyRecap
         }
 
         return null;
+    }
+
+    private function isWorkday(JadwalKerja $schedule, CarbonInterface $date): bool
+    {
+        $dayName = mb_strtolower($date->locale('id')->dayName);
+
+        $hariKerja = $schedule->hari_kerja ?? ['senin', 'selasa', 'rabu', 'kamis', 'jumat'];
+
+        return in_array($dayName, $hariKerja, true);
     }
 }
