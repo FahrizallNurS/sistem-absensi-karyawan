@@ -114,6 +114,7 @@ class AdminDocumentController extends Controller
 
         abort_unless(is_string($path) && str_starts_with($path, 'admins/' . $admin->id . '/'), 404);
 
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
         $disk = Storage::disk('owner_documents');
         abort_unless($disk->exists($path), 404);
 
