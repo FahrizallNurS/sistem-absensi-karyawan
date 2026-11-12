@@ -84,6 +84,14 @@ class Karyawan extends Model
         });
     }
 
+    public function scopeForRecap(Builder $query, string $search = ''): void
+    {
+        $query
+            ->with('user:id,nama')
+            ->activeMatching($search)
+            ->orderedByName();
+    }
+
     public function scopeOrderedByName(Builder $query): void
     {
         $query

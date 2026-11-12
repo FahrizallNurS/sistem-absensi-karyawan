@@ -4,6 +4,7 @@ namespace App\Actions\Recap;
 
 use App\Models\Karyawan;
 use App\Models\RekapPresensi;
+use App\Support\Recap\RecapRow;
 use Carbon\CarbonImmutable;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -31,26 +32,18 @@ final class GetMonthlyRecapAction
         int $perPage,
     ): LengthAwarePaginator {
         $employees = Karyawan::query()
-            ->with('user:id,nama')
-            ->activeMatching($search)
-            ->orderedByName()
+            ->forRecap($search)
             ->paginate($perPage);
 
         $counts = $this->statusCounts($employees->modelKeys(), $month);
 
-        return $employees->through(function (Karyawan $employee) use ($counts): array {
-            $row = [
-                'id' => $employee->id,
-                'name' => $employee->user->nama,
-                'employee_code' => $employee->employee_code,
-            ];
-
-            foreach (self::STATUS_COLUMNS as $key => $status) {
-                $row[$key] = $counts[$employee->id][$status] ?? 0;
-            }
-
-            return $row;
-        });
+        return $employees->through(fn (Karyawan $employee): array => RecapRow::make(
+            $employee,
+            array_map(
+                fn (string $status): int => $counts[$employee->id][$status] ?? 0,
+                self::STATUS_COLUMNS,
+            ),
+        ));
     }
 
     /**

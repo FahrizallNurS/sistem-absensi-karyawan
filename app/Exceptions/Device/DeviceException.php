@@ -60,6 +60,16 @@ final class DeviceException extends RuntimeException
         return new self('SCHEDULE_NOT_CONFIGURED', 'Jadwal kerja belum diatur.', 503);
     }
 
+    public static function wifiNotConfigured(): self
+    {
+        return new self('WIFI_NOT_CONFIGURED', 'Konfigurasi WiFi belum tersimpan.', 404);
+    }
+
+    public static function validationFailed(array $errors): self
+    {
+        return new self('VALIDATION_FAILED', 'Data yang dikirim tidak valid.', 422, ['errors' => $errors]);
+    }
+
     public function render(): JsonResponse
     {
         $payload = [

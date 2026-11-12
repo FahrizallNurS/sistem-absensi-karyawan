@@ -3,12 +3,10 @@
 namespace App\Livewire\Admin\Rekap;
 
 use App\Actions\Recap\GetMonthlyRecapAction;
+use App\Livewire\Concerns\WithMonthFilter;
 use App\Livewire\Concerns\WithRecapTable;
-use App\Support\FilterDate;
-use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -17,22 +15,11 @@ use Livewire\WithPagination;
 ])]
 class Monthly extends Component
 {
-    use WithPagination, WithRecapTable;
-
-    private const MONTH_FORMAT = 'Y-m';
-
-    #[Url(except: '')]
-    public string $month = '';
+    use WithMonthFilter, WithPagination, WithRecapTable;
 
     public function mount(): void
     {
-        $this->month = $this->selectedMonth()->format(self::MONTH_FORMAT);
-    }
-
-    public function updatedMonth(): void
-    {
-        $this->month = $this->selectedMonth()->format(self::MONTH_FORMAT);
-        $this->resetPage();
+        $this->normalizeMonth();
     }
 
     public function render(GetMonthlyRecapAction $recap): View
@@ -44,11 +31,5 @@ class Monthly extends Component
                 perPage: self::PER_PAGE,
             ),
         ]);
-    }
-
-    // Bulan tidak valid atau kosong kembali ke bulan ini.
-    private function selectedMonth(): CarbonImmutable
-    {
-        return FilterDate::resolve($this->month, self::MONTH_FORMAT);
     }
 }
