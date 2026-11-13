@@ -6,9 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@yield('title', 'Panel Owner') | Sistem Presensi Karyawan</title>
+    <title>@yield('title', $title ?? 'Panel Owner') | Sistem Presensi Karyawan</title>
 
     <link rel="stylesheet" href="{{ asset('owner/css/base.css') }}">
+
+    @if ($livewirePage ?? false)
+        @vite('resources/css/owner.css')
+        @livewireStyles
+    @endif
 
     @stack('styles')
     <link rel="stylesheet" href="{{ asset('owner/css/logout-confirm.css') }}?v=36">
@@ -23,11 +28,27 @@
 
         <main class="owner-content">
             @yield('content')
+            @isset($slot)
+                {{ $slot }}
+            @endisset
         </main>
     </div>
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+            window.addEventListener('owner-profile-photo-updated', function (event) {
+                const avatar = document.querySelector('[data-owner-avatar]');
+                const photo = avatar?.querySelector('[data-owner-avatar-photo]');
+                const initial = avatar?.querySelector('[data-owner-avatar-initial]');
+                const photoUrl = event.detail?.url;
+
+                if (!photo || !photoUrl) return;
+
+                photo.src = photoUrl;
+                photo.hidden = false;
+                if (initial) initial.hidden = true;
+            });
+
             const sidebarToggle = document.querySelector('[data-owner-sidebar-toggle]');
             const overlay = document.querySelector('[data-owner-overlay]');
             const submenuToggle = document.querySelector('[data-owner-submenu-toggle]');
@@ -211,6 +232,9 @@
     </script>
 
     @stack('scripts')
+    @if ($livewirePage ?? false)
+        @livewireScripts
+    @endif
     <script src="{{ asset('owner/js/logout-confirm.js') }}?v=36" defer></script>
 </body>
 </html>

@@ -1,6 +1,9 @@
 @php
     $currentOwner = auth()->user();
     $currentOwnerName = $currentOwner?->nama ?: 'Owner';
+    $currentOwnerPhotoUrl = $currentOwner?->profil_foto_path
+        ? route('owner.profil.photo', ['v' => $currentOwner->updated_at?->timestamp])
+        : null;
 @endphp
 
 <header class="owner-topbar">
@@ -31,8 +34,14 @@
             class="owner-topbar-profile owner-topbar-profile-link"
             aria-label="Buka halaman Kelola Profil"
         >
-            <div class="owner-avatar">
-                {{ mb_strtoupper(mb_substr($currentOwnerName, 0, 1)) }}
+            <div class="owner-avatar" data-owner-avatar>
+                @if ($currentOwnerPhotoUrl)
+                    <img data-owner-avatar-photo src="{{ $currentOwnerPhotoUrl }}" alt="" aria-hidden="true">
+                    <span data-owner-avatar-initial hidden>{{ mb_strtoupper(mb_substr($currentOwnerName, 0, 1)) }}</span>
+                @else
+                    <img data-owner-avatar-photo src="" alt="" aria-hidden="true" hidden>
+                    <span data-owner-avatar-initial>{{ mb_strtoupper(mb_substr($currentOwnerName, 0, 1)) }}</span>
+                @endif
             </div>
 
             <div>

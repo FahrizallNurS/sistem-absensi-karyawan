@@ -1,0 +1,42 @@
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@source '../views/livewire/owner/**/*.blade.php';
+@source '../views/livewire/owner/profile/**/*.blade.php';
+@source '../views/components/ui/breadcrumb.blade.php';
+@source '../views/components/karyawan/wizard/progress.blade.php';
+:where([hidden]) {
+    display: none !important;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer utilities {
+    :where(.owner-admin-create) :where(button, input, select, textarea) {
+        border-style: solid;
+        border-width: 0;
+        font: inherit;
+    }
+
+    :where(.owner-profile-page) :where(button, input, select, textarea) {
+        font: inherit;
+    }
+
+    .owner-dashboard button {
+        font-family: inherit;
+    }
+
+    body:has(.owner-document-preview-modal),
+    body:has(.owner-submission-modal),
+    body:has(.owner-admin-delete-modal),
+    body:has(.owner-admin-status-confirm-modal),
+    body:has(.owner-admin-document-preview-modal) {
+        overflow: hidden;
+    }
+}

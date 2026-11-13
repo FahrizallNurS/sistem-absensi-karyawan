@@ -31,18 +31,20 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
-button,
-a {
-    font: inherit;
-}
+@layer base {
+    button,
+    a {
+        font: inherit;
+    }
 
-a {
-    color: inherit;
-    text-decoration: none;
-}
+    a {
+        color: inherit;
+        text-decoration: none;
+    }
 
-button {
-    cursor: pointer;
+    button {
+        cursor: pointer;
+    }
 }
 
 /* Sidebar */
@@ -210,6 +212,7 @@ button {
 .owner-avatar {
     display: grid;
     place-items: center;
+    overflow: hidden;
     width: 36px;
     height: 36px;
     flex-shrink: 0;
@@ -217,6 +220,13 @@ button {
     background: #dce8ff;
     color: var(--owner-primary-dark);
     font-weight: 700;
+}
+
+.owner-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .owner-profile-info {

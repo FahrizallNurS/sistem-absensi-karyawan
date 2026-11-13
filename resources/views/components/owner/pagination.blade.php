@@ -5,6 +5,6 @@
     </p>
 
     <nav class="owner-pagination" aria-label="Navigasi halaman">
-        {{-- Tombol dan nomor halaman dirender oleh public/owner/js/dashboard.js. --}}
+        {{-- Tombol dan nomor halaman disediakan oleh komponen Livewire pemanggil. --}}
     </nav>
 </div>
