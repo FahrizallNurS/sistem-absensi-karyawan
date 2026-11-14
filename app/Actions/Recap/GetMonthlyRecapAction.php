@@ -6,10 +6,10 @@ use App\Models\Karyawan;
 use App\Models\RekapPresensi;
 use App\Support\Recap\RecapRow;
 use Carbon\CarbonImmutable;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Closure;
 use Illuminate\Support\Collection;
 
-final class GetMonthlyRecapAction
+final class GetMonthlyRecapAction extends RecapAction
 {
     /**
      * Kolom rekap => nilai status_kehadiran yang dihitung.
@@ -22,28 +22,18 @@ final class GetMonthlyRecapAction
         'absent' => 'Tidak-Hadir',
     ];
 
-    /**
-     * Rekap bulanan karyawan aktif: jumlah hari per status dalam satu bulan.
-     * Penghitungan dilakukan di database, hanya untuk karyawan pada halaman aktif.
-     */
-    public function execute(
-        CarbonImmutable $month,
-        string $search,
-        int $perPage,
-    ): LengthAwarePaginator {
-        $employees = Karyawan::query()
-            ->forRecap($search)
-            ->paginate($perPage);
+    // Jumlah hari per status dalam bulan dari $period.
+    protected function rowResolver(array $employeeIds, CarbonImmutable $period): Closure
+    {
+        $counts = $this->statusCounts($employeeIds, $period);
 
-        $counts = $this->statusCounts($employees->modelKeys(), $month);
-
-        return $employees->through(fn (Karyawan $employee): array => RecapRow::make(
+        return fn (Karyawan $employee): array => RecapRow::make(
             $employee,
             array_map(
                 fn (string $status): int => $counts[$employee->id][$status] ?? 0,
                 self::STATUS_COLUMNS,
             ),
-        ));
+        );
     }
 
     /**

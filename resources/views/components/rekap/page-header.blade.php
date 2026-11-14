@@ -1,32 +1,16 @@
-@props(['active' => 'daily'])
+@props(['report'])
 
 @php
-    // Satu-satunya sumber definisi tab modul Rekap.
-    $tabs = [
-        'daily' => [
-            'label' => 'Rekap Harian',
-            'route' => 'admin.rekap.daily',
-        ],
-        'monthly' => [
-            'label' => 'Rekap Bulanan',
-            'route' => 'admin.rekap.monthly',
-        ],
-        'overtime' => [
-            'label' => 'Rekap Lembur',
-            'route' => 'admin.rekap.overtime',
-        ],
-    ];
-
-    $current = $tabs[$active] ?? $tabs['daily'];
+    $tabs = \App\Enums\RecapReport::cases();
 @endphp
 
 <x-ui.breadcrumb
     :items="[
         [
             'label' => 'Rekap',
-            'url' => route('admin.rekap.daily'),
+            'url' => route(\App\Enums\RecapReport::Daily->routeName()),
         ],
-        ['label' => $current['label']],
+        ['label' => $report->tabLabel()],
     ]"
 />
 
@@ -52,11 +36,11 @@
     class="mt-6 border-b border-slate-200"
 >
     <div class="flex flex-wrap items-center gap-7">
-        @foreach ($tabs as $key => $tab)
+        @foreach ($tabs as $tab)
             <a
-                href="{{ route($tab['route']) }}"
+                href="{{ route($tab->routeName()) }}"
                 wire:navigate
-                @if ($key === $active)
+                @if ($tab === $report)
                     aria-current="page"
                 @endif
 
@@ -65,14 +49,14 @@
                      text-sm transition-colors',
 
                     'border-blue-600 font-semibold
-                     text-blue-600' => $key === $active,
+                     text-blue-600' => $tab === $report,
 
                     'border-transparent font-medium
                      text-slate-500 hover:text-blue-600'
-                        => $key !== $active,
+                        => $tab !== $report,
                 ])
             >
-                {{ $tab['label'] }}
+                {{ $tab->tabLabel() }}
             </a>
         @endforeach
     </div>

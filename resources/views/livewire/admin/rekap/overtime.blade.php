@@ -1,17 +1,17 @@
-@php
-    $columns = [
-        ['key' => 'overtime_hours', 'label' => 'Total Lembur (jam)'],
-    ];
-@endphp
-
 <div class="w-full">
 
     {{-- Header dan navigasi bersama --}}
-    <x-rekap.page-header active="overtime" />
+    <x-rekap.page-header :report="$report">
+        <x-rekap.export-button
+            :report="$report"
+            :period="$month"
+            :search="$search"
+        />
+    </x-rekap.page-header>
 
     <x-ui.table-card
         class="mt-6"
-        title="Rekap Lembur Karyawan"
+        :title="$report->title()"
         :description="'Total jam lembur yang disetujui pada bulan yang dipilih, dibulatkan ke bawah per '
             .config('attendance.overtime.rounding_step_minutes').' menit.'"
         :records="$records"
@@ -26,12 +26,12 @@
             <x-ui.date-input
                 type="month"
                 wire:model.live="month"
-                label="Bulan:"
+                :label="$report->periodLabel().':'"
             />
         </x-ui.filter-bar>
 
         <x-rekap.employee-table
-            :columns="$columns"
+            :columns="$report->columns()"
             :records="$records"
             :empty-message="$search !== ''
                 ? 'Tidak ada karyawan yang cocok dengan pencarian.'

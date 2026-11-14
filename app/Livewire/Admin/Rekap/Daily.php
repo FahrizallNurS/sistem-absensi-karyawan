@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Rekap;
 use App\Actions\Recap\GetDailyRecapAction;
 use App\Livewire\Concerns\WithRecapTable;
 use App\Support\FilterDate;
+use App\Enums\RecapReport;
 use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -36,8 +37,9 @@ class Daily extends Component
     public function render(GetDailyRecapAction $recap): View
     {
         return view('livewire.admin.rekap.daily', [
-            'records' => $recap->execute(
-                date: $this->selectedDate(),
+            'report' => RecapReport::Daily,
+            'records' => $recap->paginate(
+                period: $this->selectedDate(),
                 search: trim($this->search),
                 perPage: self::PER_PAGE,
             ),

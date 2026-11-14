@@ -6,34 +6,25 @@ use App\Models\Karyawan;
 use App\Support\Attendance\OvertimeDuration;
 use App\Support\Recap\RecapRow;
 use Carbon\CarbonImmutable;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Closure;
 
-final class GetOvertimeRecapAction
+final class GetOvertimeRecapAction extends RecapAction
 {
     public function __construct(
         private readonly SumApprovedOvertime $overtime,
     ) {}
 
-    /**
-     * Rekap lembur bulanan karyawan aktif (hanya lembur yang disetujui).
-     */
-    public function execute(
-        CarbonImmutable $month,
-        string $search,
-        int $perPage,
-    ): LengthAwarePaginator {
-        $employees = Karyawan::query()
-            ->forRecap($search)
-            ->paginate($perPage);
-
+    // Rekap lembur bulanan (hanya lembur yang disetujui).
+    protected function rowResolver(array $employeeIds, CarbonImmutable $period): Closure
+    {
         $minutes = $this->overtime->execute(
-            $employees->modelKeys(),
-            $month->startOfMonth(),
-            $month->endOfMonth(),
+            $employeeIds,
+            $period->startOfMonth(),
+            $period->endOfMonth(),
         );
 
-        return $employees->through(fn (Karyawan $employee): array => RecapRow::make($employee, [
+        return fn (Karyawan $employee): array => RecapRow::make($employee, [
             'overtime_hours' => OvertimeDuration::formatHours($minutes[$employee->id] ?? 0) ?? '0',
-        ]));
+        ]);
     }
 }
