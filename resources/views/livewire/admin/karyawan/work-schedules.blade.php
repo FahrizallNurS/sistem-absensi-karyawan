@@ -2,10 +2,9 @@
     <x-karyawan.page-header active="schedules" />
 
     @if (session('schedule_notice'))
-        <div role="status" aria-live="polite"
-             class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <x-ui.notice class="mt-6">
             {{ session('schedule_notice') }}
-        </div>
+        </x-ui.notice>
     @endif
 
     <section class="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"

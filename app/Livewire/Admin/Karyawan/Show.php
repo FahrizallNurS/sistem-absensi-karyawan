@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Karyawan;
 
 use App\Models\User;
+use App\Actions\Biometric\ReleaseFingerprintSlot;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -246,6 +247,8 @@ class Show extends Component
                 if ($karyawan->kk_path && Storage::disk('public')->exists($karyawan->kk_path)) {
                     Storage::disk('public')->delete($karyawan->kk_path);
                 }
+
+                app(ReleaseFingerprintSlot::class)->handle($karyawan);   // ← BARIS BARU
 
                 $karyawan->delete();
             }

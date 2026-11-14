@@ -11,19 +11,9 @@
 
     {{-- Notifikasi --}}
     @if ($notice || session('office_notice'))
-        <div
-            role="{{ $noticeTone === 'error' ? 'alert' : 'status' }}"
-            aria-live="polite"
-            @class([
-                'mt-6 rounded-xl border px-4 py-3 text-sm',
-                'border-emerald-200 bg-emerald-50 text-emerald-800'
-                    => $noticeTone === 'success',
-                'border-red-200 bg-red-50 text-red-800'
-                    => $noticeTone === 'error',
-            ])
-        >
+        <x-ui.notice :tone="$noticeTone" class="mt-6">
             {{ $notice ?? session('office_notice') }}
-        </div>
+        </x-ui.notice>
     @endif
 
     {{-- Daftar Lokasi Kantor --}}

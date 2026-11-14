@@ -1,4 +1,4 @@
-@props(['emailValid' => false])
+@props(['emailValid' => false, 'slots' => [], 'selectedSlot' => ''])
 
 @use('App\Support\Employees\RegistrationSchema')
 
@@ -45,6 +45,7 @@
                 <label for="account-fingerprint-slot" class="mb-2 block text-sm font-semibold text-slate-800">
                     ID-Slot Fingerprint <span class="text-red-500">*</span>
                 </label>
+                
                 <div class="relative">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                         class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400">
@@ -65,6 +66,7 @@
                     {{ RegistrationSchema::formatSlot(RegistrationSchema::SLOT_MIN) }}–{{ RegistrationSchema::formatSlot(RegistrationSchema::SLOT_MAX) }},
                     sesuai slot pada perangkat fingerprint dan belum dipakai karyawan lain.
                 </p>
+                    <x-karyawan.wizard.slot-picker :slots="$slots" :selected="$selectedSlot" />   {{-- ← BARIS BARU --}}
             </div>
 
             <x-karyawan.wizard.password-field model="password" id="account-password"

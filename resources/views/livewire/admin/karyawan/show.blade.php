@@ -153,14 +153,9 @@
 
     {{-- Feedback penyimpanan --}}
     @if ($notice)
-        <div
-            wire:transition
-            role="status"
-            class="mb-6 rounded-xl border border-green-200
-                   bg-green-50 px-4 py-3 text-sm text-green-700"
-        >
+        <x-ui.notice class="mb-6">
             {{ $notice }}
-        </div>
+        </x-ui.notice>
     @endif
 
     {{-- Identitas Karyawan --}}

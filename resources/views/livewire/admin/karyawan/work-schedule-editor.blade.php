@@ -218,13 +218,13 @@
                 </div>
 
                 @if ($incomingCount > 0 || $outgoingCount > 0)
-                    <div role="status" class="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+                    <x-ui.notice tone="info" class="mt-3">
                         Perubahan besok: {{ $incomingCount }} karyawan ditambahkan, {{ $outgoingCount }} dikeluarkan.
                         @if ($fromOtherCount > 0)
                             {{ $fromOtherCount }} di antaranya dipindahkan otomatis dari jadwal kustom lain.
                         @endif
                         Karyawan yang dikeluarkan akan mengikuti jadwal default, kecuali jika sudah dijadwalkan pindah ke jadwal lain.
-                    </div>
+                    </x-ui.notice>
                 @endif
 
                 @error('selectedEmployeeIds')

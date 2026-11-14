@@ -11,13 +11,6 @@ use Illuminate\Support\Facades\DB;
 
 final class ListSubmissionsAction
 {
-    private const array TYPE_TABLES = [
-        'pengajuan_cuti',
-        'pengajuan_izin',
-        'pengajuan_lembur',
-        'pengajuan_reimbursement',
-    ];
-
     public function execute(
         string $search = '',
         string $status = 'semua',
@@ -36,21 +29,15 @@ final class ListSubmissionsAction
             ),
         );
 
-        $query = DB::query()
-            ->fromSub($this->submissionUnion(), 'submissions')
-            ->join('karyawan', 'karyawan.id', '=', 'submissions.karyawan_id')
-            ->join('users', 'users.id', '=', 'karyawan.users_id')
-            ->whereNull('karyawan.deleted_at')
-            ->whereNull('users.deleted_at')
-            ->select([
-                'submissions.id',
-                'submissions.karyawan_id',
-                'submissions.jenis',
-                'submissions.status',
-                'submissions.created_at',
-                'users.nama',
-                'karyawan.jabatan',
-            ]);
+        $query = $this->baseQuery()->select([
+            'submissions.id',
+            'submissions.karyawan_id',
+            'submissions.jenis',
+            'submissions.status',
+            'submissions.created_at',
+            'users.nama',
+            'karyawan.jabatan',
+        ]);
 
         if ($karyawanId !== null) {
             $query->where('submissions.karyawan_id', $karyawanId);
@@ -103,15 +90,32 @@ final class ListSubmissionsAction
 
     public function pendingCount(): int
     {
-        $count = 0;
+        return array_sum($this->pendingCountsByType());
+    }
 
-        foreach (self::TYPE_TABLES as $table) {
-            $count += DB::table($table)
-                ->where('status', StatusPengajuan::Pending->value)
-                ->count();
-        }
+    public function pendingCountsByType(): array
+    {
+        $totals = $this->baseQuery()
+            ->where('submissions.status', StatusPengajuan::Pending->value)
+            ->groupBy('submissions.jenis')
+            ->selectRaw('submissions.jenis, COUNT(*) as total')
+            ->pluck('total', 'jenis');
 
-        return $count;
+        return collect(JenisPengajuan::cases())
+            ->mapWithKeys(static fn (JenisPengajuan $type): array => [
+                $type->value => (int) ($totals[$type->value] ?? 0),
+            ])
+            ->all();
+    }
+
+    private function baseQuery(): Builder
+    {
+        return DB::query()
+            ->fromSub($this->submissionUnion(), 'submissions')
+            ->join('karyawan', 'karyawan.id', '=', 'submissions.karyawan_id')
+            ->join('users', 'users.id', '=', 'karyawan.users_id')
+            ->whereNull('karyawan.deleted_at')
+            ->whereNull('users.deleted_at');
     }
 
     private function submissionUnion(): Builder
@@ -144,22 +148,6 @@ final class ListSubmissionsAction
         );
     }
 
-    /**
-     * @return array{
-     *     id: int,
-     *     employee_id: int,
-     *     employee_code: string,
-     *     name: string,
-     *     initials: string,
-     *     position: string,
-     *     type: string,
-     *     type_label: string,
-     *     submitted_at: string,
-     *     status: string,
-     *     rejection_reason: null,
-     *     detail: null
-     * }
-     */
     private function mapRow(object $row): array
     {
         $name = trim((string) $row->nama);
