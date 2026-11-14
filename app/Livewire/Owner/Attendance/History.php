@@ -2,7 +2,13 @@
 
 namespace App\Livewire\Owner\Attendance;
 
+use App\Models\Karyawan;
+use App\Models\PengajuanCuti;
+use App\Models\PengajuanIzin;
+use App\Models\PengajuanLembur;
+use App\Models\RekapPresensi;
 use App\Support\ArrayPagination;
+use Carbon\CarbonImmutable;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -21,15 +27,17 @@ class History extends Component
 
     private const STATUSES = ['semua', 'hadir', 'tidak-hadir', 'terlambat', 'lembur'];
 
+    private const MONTHS = [
+        1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
+        7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+    ];
+
     #[Locked]
     public array $employee = [];
 
-    #[Locked]
-    public array $historyRecords = [];
+    public string $startDate = '';
 
-    public string $startDate = '2026-10-01';
-
-    public string $endDate = '2026-10-31';
+    public string $endDate = '';
 
     public string $statusFilter = 'semua';
 
@@ -40,14 +48,26 @@ class History extends Component
 
     public function mount(string $employeeId): void
     {
-        $samples = require resource_path('data/owner-panel-samples.php');
-        $employee = collect($samples['employees'])->firstWhere('id', $employeeId);
+        abort_unless(ctype_digit($employeeId), 404);
 
-        abort_unless($employee !== null && ($employee['office'] ?? null) === 'crog', 404);
+        $employee = Karyawan::query()
+            ->with('user')
+            ->findOrFail((int) $employeeId);
 
-        $employee['division'] = $employee['position'];
-        $this->employee = $employee;
-        $this->historyRecords = $samples['attendance_history'];
+        $name = $employee->user?->nama ?? 'Nama tidak tersedia';
+        $this->employee = [
+            'id' => $employee->id,
+            'employee_code' => $employee->employee_code,
+            'name' => $name,
+            'initials' => $this->initials($name),
+            'position' => $employee->jabatan,
+            'division' => $employee->jabatan,
+            'status' => $employee->user?->is_active ? 'Aktif' : 'Nonaktif',
+        ];
+
+        $today = CarbonImmutable::now($this->timezone());
+        $this->startDate = $today->startOfMonth()->toDateString();
+        $this->endDate = $today->toDateString();
     }
 
     public function updatedStartDate(): void
@@ -73,41 +93,90 @@ class History extends Component
 
     public function resetFilters(): void
     {
-        $this->startDate = '2026-10-01';
-        $this->endDate = '2026-10-31';
+        $today = CarbonImmutable::now($this->timezone());
+        $this->startDate = $today->startOfMonth()->toDateString();
+        $this->endDate = $today->toDateString();
         $this->statusFilter = 'semua';
         $this->resetPage();
     }
 
     #[Computed]
-    public function filteredHistory(): array
+    public function historyRecords(): array
     {
-        $statusMap = [
-            'lengkap' => 'hadir',
-            'belum-tercatat' => 'tidak-hadir',
-            'belum-keluar' => 'hadir',
-        ];
+        if (! $this->isValidDate($this->startDate) || ! $this->isValidDate($this->endDate)
+            || $this->startDate > $this->endDate) {
+            return [];
+        }
 
-        return array_values(array_filter(
-            array_map(function (array $record) use ($statusMap): array {
-                $statusKey = $statusMap[$record['status_key']] ?? $record['status_key'];
-                $statusLabel = match ($statusKey) {
+        $employeeId = (int) $this->employee['id'];
+        $recaps = RekapPresensi::query()
+            ->where('karyawan_id', $employeeId)
+            ->whereBetween('tanggal_presensi', [$this->startDate, $this->endDate])
+            ->orderByDesc('tanggal_presensi')
+            ->get();
+
+        $overtimeDates = PengajuanLembur::query()
+            ->where('karyawan_id', $employeeId)
+            ->where('status', 'Disetujui')
+            ->whereBetween('tanggal_lembur', [$this->startDate, $this->endDate])
+            ->pluck('tanggal_lembur')
+            ->map(fn ($date): string => CarbonImmutable::parse($date, $this->timezone())->toDateString())
+            ->flip();
+
+        $records = [];
+
+        foreach ($recaps as $recap) {
+            $date = CarbonImmutable::parse($recap->tanggal_presensi->toDateString(), $this->timezone());
+
+            if ($date->isWeekend()) {
+                continue;
+            }
+
+            $dateKey = $date->toDateString();
+            $isPresent = $recap->status_kehadiran === 'Hadir' && $recap->waktu_masuk !== null;
+            $isLate = $isPresent && (int) ($recap->menit_terlambat ?? 0) > 0;
+            $isOvertime = $isPresent && $overtimeDates->has($dateKey);
+            $statusKey = match (true) {
+                ! $isPresent => 'tidak-hadir',
+                $isOvertime => 'lembur',
+                $isLate => 'terlambat',
+                default => 'hadir',
+            };
+            $label = match ($recap->status_kehadiran) {
+                'Izin' => 'Izin',
+                'Cuti' => 'Cuti',
+                'Tidak-Hadir' => 'Tidak Hadir',
+                default => match ($statusKey) {
                     'hadir' => 'Hadir',
-                    'tidak-hadir' => 'Tidak Hadir',
                     'terlambat' => 'Terlambat',
                     'lembur' => 'Lembur',
                     default => 'Tidak Hadir',
-                };
+                },
+            };
 
-                return array_merge($record, [
-                    'display_status_key' => $statusKey,
-                    'display_status_label' => $statusLabel,
-                ]);
-            }, $this->historyRecords),
-            fn (array $record): bool => ($this->startDate === '' || $record['date'] >= $this->startDate)
-                && ($this->endDate === '' || $record['date'] <= $this->endDate)
-                && ($this->statusFilter === 'semua' || $record['display_status_key'] === $this->statusFilter)
+            $records[$dateKey] = $this->formatRecord(
+                $date,
+                $recap->waktu_masuk?->timezone($this->timezone())->format('H:i'),
+                $recap->waktu_keluar?->timezone($this->timezone())->format('H:i'),
+                $statusKey,
+                $label,
+            );
+        }
+
+        $this->addApprovedLeaveRecords($records, PengajuanIzin::class, $employeeId, 'Izin');
+        $this->addApprovedLeaveRecords($records, PengajuanCuti::class, $employeeId, 'Cuti');
+
+        krsort($records);
+
+        return array_values(array_filter($records, fn (array $record): bool =>
+            $this->statusFilter === 'semua' || $record['display_status_key'] === $this->statusFilter
         ));
+    }
+
+    #[Computed]
+    public function filteredHistory(): array
+    {
+        return $this->historyRecords;
     }
 
     #[Computed]
@@ -155,17 +224,77 @@ class History extends Component
         return view('livewire.owner.attendance.history');
     }
 
+    private function addApprovedLeaveRecords(array &$records, string $model, int $employeeId, string $label): void
+    {
+        $leaves = $model::query()
+            ->where('karyawan_id', $employeeId)
+            ->where('status', 'Disetujui')
+            ->whereDate('tanggal_mulai', '<=', $this->endDate)
+            ->whereDate('tanggal_selesai', '>=', $this->startDate)
+            ->get(['tanggal_mulai', 'tanggal_selesai']);
+
+        foreach ($leaves as $leave) {
+            $date = CarbonImmutable::parse(max($leave->tanggal_mulai->toDateString(), $this->startDate), $this->timezone());
+            $lastDate = CarbonImmutable::parse(min($leave->tanggal_selesai->toDateString(), $this->endDate), $this->timezone());
+
+            for (; $date->lte($lastDate); $date = $date->addDay()) {
+                if ($date->isWeekend()) {
+                    continue;
+                }
+
+                $dateKey = $date->toDateString();
+
+                if (! isset($records[$dateKey])) {
+                    $records[$dateKey] = $this->formatRecord($date, null, null, 'tidak-hadir', $label);
+                }
+            }
+        }
+    }
+
+    private function formatRecord(
+        CarbonImmutable $date,
+        ?string $checkIn,
+        ?string $checkOut,
+        string $statusKey,
+        string $statusLabel,
+    ): array {
+        return [
+            'date' => $date->toDateString(),
+            'date_label' => $date->format('d').' '.self::MONTHS[(int) $date->format('n')].' '.$date->format('Y'),
+            'check_in' => $checkIn ?? '—',
+            'check_out' => $checkOut ?? '—',
+            'display_status_key' => $statusKey,
+            'display_status_label' => $statusLabel,
+        ];
+    }
+
+    private function initials(string $name): string
+    {
+        $parts = preg_split('/\s+/u', trim($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $first = $parts[0] ?? '?';
+        $last = count($parts) > 1 ? $parts[array_key_last($parts)] : '';
+
+        return mb_strtoupper(mb_substr($first, 0, 1).mb_substr($last, 0, 1), 'UTF-8');
+    }
+
     private function normalizeDate(string $property): void
     {
-        $date = $this->{$property};
-
-        if ($date === '') {
-            return;
-        }
-
-        if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts)
-            || ! checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
+        if ($this->{$property} !== '' && ! $this->isValidDate($this->{$property})) {
             $this->{$property} = '';
         }
+    }
+
+    private function isValidDate(string $date): bool
+    {
+        if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts)) {
+            return false;
+        }
+
+        return checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]);
+    }
+
+    private function timezone(): string
+    {
+        return (string) config('attendance.mobile.timezone', 'Asia/Jakarta');
     }
 }

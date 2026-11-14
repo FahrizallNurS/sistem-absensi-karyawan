@@ -37,7 +37,7 @@
                                 <span @class(['flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full text-[11px] font-bold', 'bg-[#ede9fe] text-[#7c3aed]' => $loop->iteration % 2 === 0, 'bg-[#dbeafe] text-[#1d4ed8]' => $loop->iteration % 2 !== 0])>{{ $employee['initials'] }}</span>
                                 <strong class="text-xs font-semibold text-[#172033]">{{ $employee['name'] }}</strong>
                             </div></td>
-                            <td class="whitespace-nowrap px-5 py-[15px] text-xs text-[#40506a]">{{ $employee['id'] }}</td>
+                            <td class="whitespace-nowrap px-5 py-[15px] text-xs text-[#40506a]">{{ $employee['employee_code'] }}</td>
                             <td class="whitespace-nowrap px-5 py-[15px] text-xs text-[#40506a]">{{ $employee['position'] }}</td>
                             <td class="whitespace-nowrap px-5 py-[15px] text-xs text-[#647b9e]">{{ $employee['email'] }}</td>
                             <td class="whitespace-nowrap px-5 py-[15px] text-xs text-[#40506a]">

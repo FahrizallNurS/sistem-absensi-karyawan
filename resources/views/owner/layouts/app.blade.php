@@ -15,6 +15,10 @@
         @livewireStyles
     @endif
 
+    @if ($ownerLocationAssets ?? false)
+        @vite('resources/js/office-location-map.js')
+    @endif
+
     @stack('styles')
     <link rel="stylesheet" href="{{ asset('owner/css/logout-confirm.css') }}?v=36">
 </head>

@@ -141,7 +141,7 @@
                                             <div class="flex min-w-0 flex-1 flex-col gap-[5px]"><strong class="break-words text-xs text-[#18263e]">{{ $request['approval_attachment'] }}</strong><small class="text-[10px] text-[#7c879c]">{{ $request['approval_attachment_size'] ?? 'File dummy persetujuan Admin' }}</small></div>
                                             <button type="button" wire:click="openAttachment('approval')" aria-label="Lihat bukti reimbursement yang disetujui Admin" class="flex shrink-0 items-center gap-1 rounded-md border-0 bg-transparent px-[9px] py-[7px] text-[11px] font-semibold text-[#0754ee] hover:bg-[#eff4ff]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-[13px] w-[13px]"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>Lihat</button>
                                         @else
-                                            <div class="flex min-w-0 flex-1 flex-col gap-[5px]"><strong class="text-xs text-[#18263e]">Belum tersedia</strong><small class="text-[10px] text-[#7c879c]">Bukti persetujuan tersedia setelah pengajuan disetujui Admin.</small></div>
+                                            <div class="flex min-w-0 flex-1 flex-col gap-[5px]"><strong class="text-xs text-[#18263e]">Belum tersedia</strong><small class="text-[10px] text-[#7c879c]">Bukti transfer belum tersedia pada data pengajuan ini.</small></div>
                                         @endif
                                     </div>
                                 @endif

@@ -5,54 +5,13 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Models\Karyawan;
 use App\Models\User;
-use App\Services\Owner\CreateAdminAccount;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Models\RegistrasiBiometrik;
 
 class AdminAccountController extends Controller
 {
-    public function checkFingerprintSlot(string $slot): JsonResponse
-    {
-        if (
-            ! preg_match('/^[0-9]{3}$/', $slot)
-            || (int) $slot < 1
-            || (int) $slot > 127
-        ) {
-            return response()->json([
-                'available' => false,
-                'message' => 'ID-Slot harus 3 digit angka antara 001 dan 127.',
-            ], 422);
-        }
-
-        $exists = RegistrasiBiometrik::query()
-            ->where('slot_fingerprint', (int) $slot)
-            ->exists();
-
-        return response()->json([
-            'available' => ! $exists,
-            'message' => $exists
-                ? 'ID-Slot Fingerprint sudah digunakan karyawan lain.'
-                : 'ID-Slot Fingerprint tersedia.',
-        ]);
-    }
-    
-    public function store(Request $request, CreateAdminAccount $creator): JsonResponse
-    {
-        abort_unless($request->user()?->canAccessOwnerPanel(), 403);
-
-        $data = $creator->create(
-            $request->all(),
-            $request->file('documents', [])
-        );
-
-        return response()->json([
-            'message' => 'Akun Admin dan data Karyawan berhasil dibuat.',
-            'data' => $data,
-        ], 201);
-    }
     public function updateStatus(Request $request, int $adminId): JsonResponse|RedirectResponse
     {
         abort_unless(
@@ -128,5 +87,4 @@ class AdminAccountController extends Controller
             ->route('owner.admin')
             ->with('success', 'Akun Admin berhasil dihapus permanen. Riwayat presensi tetap tersimpan.');
     }
-
 }

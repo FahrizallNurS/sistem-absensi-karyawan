@@ -268,12 +268,10 @@
                             <td class="border-b border-[#edf1f7] px-[21px] py-[11px] text-right align-middle text-[12px] text-[#43516a] whitespace-nowrap">
                                 <span @class([
                                     'owner-status inline-flex items-center justify-center gap-1.5 rounded-[5px] px-2 py-[5px] text-[10px] font-[650]',
-                                    'text-[#14834b] bg-[#e8f8ef]' => $record['status_class'] === 'status-hadir',
-                                    'text-[#8b62c5] bg-[#f2eaff]' => $record['status_class'] === 'status-izin',
-                                    'text-[#9a6a18] bg-[#fff4dc]' => $record['status_class'] === 'status-belum-pulang',
-                                    'text-[#68758a] bg-[#eef1f5]' => $record['status_class'] === 'status-belum',
-                                    'text-[#b56a18] bg-[#fff0df]' => $record['status_class'] === 'status-terlambat',
-                                    'text-[#2459c8] bg-[#eaf1ff]' => $record['status_class'] === 'status-lembur',
+                                    'text-[#059669] bg-[#e8faf2]' => $record['status_class'] === 'status-hadir',
+                                    'text-[#be123c] bg-[#fff0f2]' => $record['status_class'] === 'status-tidak-hadir',
+                                    'text-[#b45309] bg-[#fff3d6]' => $record['status_class'] === 'status-terlambat',
+                                    'text-[#6d28d9] bg-[#f3e8ff]' => $record['status_class'] === 'status-lembur',
                                 ])>
                                     <i class="inline-block h-1.5 w-1.5 rounded-full bg-current"></i> {{ $record['attendance_status_label'] }}
                                 </span>

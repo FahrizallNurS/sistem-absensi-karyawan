@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Owner\Employee;
 
+use App\Models\Karyawan;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -28,18 +30,49 @@ class Detail extends Component
 
     public function mount(string $employeeId): void
     {
-        $samples = require resource_path('data/owner-panel-samples.php');
-        $employee = collect($samples['employees'])->firstWhere('id', $employeeId);
+        abort_unless(ctype_digit($employeeId), 404);
 
-        abort_unless($employee !== null && ($employee['office'] ?? null) === 'crog', 404);
+        $employee = Karyawan::query()
+            ->with(['user', 'registrasiBiometrik'])
+            ->whereHas('user', fn ($query) => $query->where('role', 'karyawan'))
+            ->findOrFail((int) $employeeId);
 
-        $this->employee = $employee;
+        $user = $employee->user;
+
+        abort_if($user === null, 404);
+
+        $nameParts = preg_split('/\s+/', trim((string) $user->nama), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $initials = mb_strtoupper(implode('', array_map(
+            static fn (string $part): string => mb_substr($part, 0, 1),
+            array_slice($nameParts, 0, 2)
+        )));
+
+        $this->employee = [
+            'id' => $employee->id,
+            'employee_code' => $employee->employee_code,
+            'name' => $user->nama,
+            'initials' => $initials !== '' ? $initials : 'KY',
+            'email' => $user->email,
+            'role' => 'Karyawan',
+            'status_key' => $user->is_active ? 'aktif' : 'nonaktif',
+            'status' => $user->is_active ? 'Aktif' : 'Nonaktif',
+            'phone' => $user->no_hp ?: '—',
+            'address' => $user->alamat ?: '—',
+            'position' => $employee->jabatan ?: '—',
+            'gender' => match ($employee->jk_karyawan) {
+                'L' => 'Laki-laki',
+                'P' => 'Perempuan',
+                default => '—',
+            },
+            'fingerprint_slot' => $employee->registrasiBiometrik?->slot_fingerprint,
+        ];
+
         $this->documents = $this->prepareDocuments($employee);
     }
 
     public function showDocument(int $index): void
     {
-        abort_unless(isset($this->documents[$index]), 404);
+        abort_unless(($this->documents[$index]['available'] ?? false) === true, 404);
 
         $this->previewDocumentIndex = $index;
     }
@@ -62,33 +95,37 @@ class Detail extends Component
         return view('livewire.owner.employee.detail');
     }
 
-    private function prepareDocuments(array $employee): array
+    private function prepareDocuments(Karyawan $employee): array
     {
-        $slug = strtolower(trim((string) preg_replace('/[^A-Za-z0-9]+/', '-', $employee['name'] ?? 'karyawan'), '-'));
-        $fallbacks = [
-            ['filename' => "pasfoto-{$slug}-dummy.jpg", 'path' => 'owner/documents/dummy/pasfoto-sample.jpg'],
-            ['filename' => "foto-ktp-{$slug}-dummy.jpg", 'path' => 'owner/documents/dummy/foto-ktp-sample.jpg'],
-            ['filename' => "kartu-keluarga-{$slug}-dummy.jpg", 'path' => 'owner/documents/dummy/kartu-keluarga-preview.jpg'],
+        $definitions = [
+            'pasfoto' => ['name' => 'Pasfoto', 'path' => $employee->pas_foto_path, 'directory' => 'employee-profile-photos'],
+            'ktp' => ['name' => 'Foto KTP', 'path' => $employee->ktp_path, 'directory' => 'employee-ktp'],
+            'kk' => ['name' => 'Kartu Keluarga (KK)', 'path' => $employee->kk_path, 'directory' => 'employee-kk'],
         ];
 
-        return array_map(function (array $document, int $index) use ($fallbacks): array {
-            $fallback = $fallbacks[$index] ?? $fallbacks[0];
-            $path = $document['path'] ?? $fallback['path'];
-            $filename = $document['filename'] ?? (isset($document['path']) ? basename($path) : $fallback['filename']);
-            $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-            $rawType = strtolower((string) ($document['type'] ?? ''));
-            $type = in_array($rawType, ['pdf', 'application/pdf'], true) || $extension === 'pdf' ? 'pdf' : 'image';
-            $previewPath = $document['preview'] ?? ($type === 'pdf' ? $fallback['path'] : $path);
-            $url = $document['url'] ?? asset($path);
+        return array_map(function (string $type, array $document): array {
+            $path = $document['path'];
+            $available = is_string($path)
+                && $path !== ''
+                && str_starts_with($path, $document['directory'].'/')
+                && ! str_contains($path, '..')
+                && Storage::disk('public')->exists($path);
+            $filename = $available ? basename($path) : null;
+            $extension = strtolower(pathinfo((string) $filename, PATHINFO_EXTENSION));
 
             return [
-                'name' => $document['name'] ?? 'Dokumen Pendukung',
-                'filename' => $filename,
                 'type' => $type,
-                'url' => $url,
-                'preview_url' => $document['preview_url'] ?? asset($previewPath),
-                'download_url' => $document['download_url'] ?? $url,
+                'name' => $document['name'],
+                'filename' => $filename,
+                'file_type' => $extension === 'pdf' ? 'pdf' : 'image',
+                'available' => $available,
+                'view_url' => $available
+                    ? route('owner.karyawan.document.view', ['employeeId' => $this->employee['id'], 'type' => $type])
+                    : null,
+                'download_url' => $available
+                    ? route('owner.karyawan.document.download', ['employeeId' => $this->employee['id'], 'type' => $type])
+                    : null,
             ];
-        }, $employee['documents'] ?? [], array_keys($employee['documents'] ?? []));
+        }, array_keys($definitions), array_values($definitions));
     }
 }

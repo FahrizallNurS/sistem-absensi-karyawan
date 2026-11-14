@@ -2,13 +2,13 @@
 
 namespace App\Livewire\Owner\Employee;
 
-use App\Support\ArrayPagination;
+use App\Models\Karyawan;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -21,9 +21,6 @@ class Index extends Component
 
     private const STATUSES = ['semua', 'aktif', 'nonaktif'];
 
-    #[Locked]
-    public array $employeeSamples = [];
-
     public string $search = '';
 
     public string $statusFilter = 'semua';
@@ -31,12 +28,6 @@ class Index extends Component
     public function boot(): void
     {
         abort_unless(Auth::user()?->canAccessOwnerPanel(), 403);
-    }
-
-    public function mount(): void
-    {
-        $samples = require resource_path('data/owner-panel-samples.php');
-        $this->employeeSamples = $samples['employees'];
     }
 
     public function updatedSearch(): void
@@ -64,39 +55,46 @@ class Index extends Component
     }
 
     #[Computed]
-    public function filteredEmployees(): array
-    {
-        $query = mb_strtolower(trim($this->search), 'UTF-8');
-
-        return array_values(array_filter($this->employeeSamples, function (array $employee) use ($query): bool {
-            if (($employee['office'] ?? null) !== 'crog') {
-                return false;
-            }
-
-            if ($this->statusFilter !== 'semua' && ($employee['status_key'] ?? null) !== $this->statusFilter) {
-                return false;
-            }
-
-            $searchable = mb_strtolower(implode(' ', [
-                $employee['name'] ?? '',
-                $employee['id'] ?? '',
-                $employee['position'] ?? '',
-                $employee['email'] ?? '',
-            ]), 'UTF-8');
-
-            return $query === '' || str_contains($searchable, $query);
-        }));
-    }
-
-    #[Computed]
     public function paginatedEmployees(): LengthAwarePaginator
     {
-        return ArrayPagination::make(
-            $this->filteredEmployees,
-            $this->getPage(),
-            self::PER_PAGE,
-            route('owner.karyawan')
-        );
+        $query = Karyawan::query()
+            ->with('user')
+            ->whereHas('user', fn (Builder $user): Builder => $user->where('role', 'karyawan'));
+
+        if ($this->statusFilter !== 'semua') {
+            $isActive = $this->statusFilter === 'aktif';
+            $query->whereHas('user', fn (Builder $user): Builder => $user->where('is_active', $isActive));
+        }
+
+        $keyword = trim($this->search);
+
+        if ($keyword !== '') {
+            $query->where(function (Builder $employees) use ($keyword): void {
+                $employees
+                    ->whereHas('user', fn (Builder $user): Builder => $user
+                        ->where('nama', 'like', '%'.$keyword.'%')
+                        ->orWhere('email', 'like', '%'.$keyword.'%'))
+                    ->orWhere('jabatan', 'like', '%'.$keyword.'%');
+
+                if (preg_match('/^EMP-?(\d+)$/i', $keyword, $matches) === 1) {
+                    $employees->orWhereKey((int) $matches[1]);
+                }
+            });
+        }
+
+        return $query
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE)
+            ->through(static fn (Karyawan $employee): array => [
+                'id' => $employee->id,
+                'employee_code' => $employee->employee_code,
+                'name' => $employee->user?->nama ?? 'Nama tidak tersedia',
+                'initials' => self::initials($employee->user?->nama),
+                'position' => $employee->jabatan,
+                'email' => $employee->user?->email ?? '—',
+                'status_key' => $employee->user?->is_active ? 'aktif' : 'nonaktif',
+            ]);
     }
 
     #[Computed]
@@ -131,5 +129,17 @@ class Index extends Component
     public function render(): View
     {
         return view('livewire.owner.employee.index');
+    }
+
+    private static function initials(?string $name): string
+    {
+        $parts = preg_split('/\s+/u', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $first = $parts[0] ?? '?';
+        $last = count($parts) > 1 ? $parts[array_key_last($parts)] : '';
+
+        return mb_strtoupper(
+            mb_substr($first, 0, 1).mb_substr($last, 0, 1),
+            'UTF-8',
+        );
     }
 }

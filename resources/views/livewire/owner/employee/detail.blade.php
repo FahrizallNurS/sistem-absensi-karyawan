@@ -70,18 +70,25 @@
         @foreach ($documents as $index => $document)
             <div wire:key="employee-document-{{ $index }}" class="flex min-w-0 items-center gap-[14px] rounded-[10px] border border-[#edf1f7] bg-[#fbfcfe] px-[14px] py-[13px] max-[700px]:gap-[10px] max-[700px]:p-[10px] {{ $index > 0 ? 'mt-[10px]' : '' }}">
                 <div class="relative flex h-[58px] w-[54px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#dce5f3] bg-[#f2f6fc] max-[700px]:h-[50px] max-[700px]:w-[46px]">
-                    <img src="{{ $document['preview_url'] }}" alt="Pratinjau {{ $document['name'] }}" loading="lazy" class="h-full w-full object-cover object-center" />
-                    @if ($document['type'] === 'pdf')<span aria-hidden="true" class="absolute bottom-[3px] right-[3px] rounded border border-white/85 bg-[#c13b3b] px-1 py-[2px] text-[8px] font-bold leading-tight text-white">PDF</span>@endif
+                    @if ($document['available'] && $document['file_type'] === 'image')
+                        <img src="{{ $document['view_url'] }}" alt="Pratinjau {{ $document['name'] }}" loading="lazy" class="h-full w-full object-cover object-center" />
+                    @elseif ($document['available'])
+                        <span aria-label="Dokumen PDF" class="rounded bg-[#c13b3b] px-2 py-1 text-[9px] font-bold text-white">PDF</span>
+                    @else
+                        <span aria-hidden="true" class="text-[9px] text-[#8a9bb5]">Belum ada</span>
+                    @endif
                 </div>
                 <div class="min-w-0 flex-1">
                     <strong class="block text-xs font-semibold text-[#172033] [overflow-wrap:anywhere]">{{ $document['name'] }}</strong>
-                    <small class="mt-[5px] block max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[10px] leading-[1.5] text-[#687994]" title="{{ $document['filename'] }}">{{ $document['filename'] }}</small>
+                    <small class="mt-[5px] block max-w-full overflow-hidden text-ellipsis whitespace-nowrap text-[10px] leading-[1.5] text-[#687994]" @if ($document['filename']) title="{{ $document['filename'] }}" @endif>{{ $document['filename'] ?? 'Dokumen belum tersedia' }}</small>
                 </div>
                 <div class="flex shrink-0 items-center gap-[9px] max-[700px]:gap-1">
-                    <button type="button" wire:click="showDocument({{ $index }})" class="rounded-[7px] border border-[#dce4f0] bg-white px-3 py-[7px] text-[11px] font-semibold text-[#1458f5] hover:bg-[#eff6ff]">Lihat</button>
-                    <a href="{{ $document['download_url'] }}" download="{{ $document['filename'] }}" aria-label="Unduh {{ $document['name'] }}" class="inline-flex items-center gap-1 rounded-[7px] border border-[#dce4f0] bg-white px-3 py-[7px] text-[11px] font-semibold text-[#1458f5] no-underline hover:bg-[#eff6ff] max-[700px]:px-2">
-                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3 w-3"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg><span class="max-[420px]:hidden">Unduh</span>
-                    </a>
+                    @if ($document['available'])
+                        <button type="button" wire:click="showDocument({{ $index }})" class="rounded-[7px] border border-[#dce4f0] bg-white px-3 py-[7px] text-[11px] font-semibold text-[#1458f5] hover:bg-[#eff6ff]">Lihat</button>
+                        <a href="{{ $document['download_url'] }}" aria-label="Unduh {{ $document['name'] }}" class="inline-flex items-center gap-1 rounded-[7px] border border-[#dce4f0] bg-white px-3 py-[7px] text-[11px] font-semibold text-[#1458f5] no-underline hover:bg-[#eff6ff] max-[700px]:px-2">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-3 w-3"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg><span class="max-[420px]:hidden">Unduh</span>
+                        </a>
+                    @endif
                 </div>
             </div>
         @endforeach
@@ -99,10 +106,10 @@
                     <button type="button" wire:click="closeDocumentPreview" aria-label="Tutup preview dokumen" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border border-[#dce4ef] bg-white text-2xl leading-none text-[#475569] hover:bg-[#f3f6fb]">×</button>
                 </header>
                 <div class="flex min-h-[180px] items-center justify-center overflow-auto bg-[#f5f7fb] p-[18px]">
-                    @if ($this->previewDocument['type'] === 'pdf')
-                        <iframe src="{{ $this->previewDocument['url'] }}" title="Preview PDF {{ $this->previewDocument['name'] }}" class="h-[min(72vh,760px)] w-full rounded-lg border border-[#dce4ef] bg-white"></iframe>
+                    @if ($this->previewDocument['file_type'] === 'pdf')
+                        <iframe src="{{ $this->previewDocument['view_url'] }}" title="Preview PDF {{ $this->previewDocument['name'] }}" class="h-[min(72vh,760px)] w-full rounded-lg border border-[#dce4ef] bg-white"></iframe>
                     @else
-                        <img src="{{ $this->previewDocument['url'] }}" alt="Preview {{ $this->previewDocument['name'] }} — {{ $this->previewDocument['filename'] }}" class="block max-h-[calc(90vh-145px)] max-w-full rounded bg-white object-contain" />
+                        <img src="{{ $this->previewDocument['view_url'] }}" alt="Preview {{ $this->previewDocument['name'] }} — {{ $this->previewDocument['filename'] }}" class="block max-h-[calc(90vh-145px)] max-w-full rounded bg-white object-contain" />
                     @endif
                 </div>
             </section>

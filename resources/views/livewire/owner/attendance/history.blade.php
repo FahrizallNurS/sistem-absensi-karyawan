@@ -15,7 +15,7 @@
         <div class="flex h-[62px] w-[62px] flex-none items-center justify-center rounded-full bg-[#dbeafe] text-lg font-bold text-[#1d4ed8] max-[650px]:h-[50px] max-[650px]:w-[50px]">{{ $employee['initials'] }}</div>
         <div class="min-w-0">
             <h2 class="mt-0 mb-1.5 text-lg font-bold text-[#172033]">{{ $employee['name'] }}</h2>
-            <p class="mb-1 mt-0 text-[11px] text-[#8ca0bd]">ID Karyawan: {{ $employee['id'] }}</p>
+            <p class="mb-1 mt-0 text-[11px] text-[#8ca0bd]">ID Karyawan: {{ $employee['employee_code'] }}</p>
             <small class="text-[11px] text-[#71819b]">{{ $employee['division'] }}</small>
         </div>
         <span class="ml-auto min-w-[70px] rounded-full border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-[5px] text-center text-[11px] text-[#059669]">Aktif</span>
@@ -24,7 +24,7 @@
     <section class="mt-0 rounded-[17px] border border-[#e2e8f2] bg-white px-6 py-[25px] shadow-[0_2px_3px_rgb(15_23_42_/_3%)] max-[650px]:px-[14px] max-[650px]:py-[18px]">
         <div class="mb-[21px]">
             <h2 class="mt-0 mb-1 text-lg font-bold text-[#172033]">Catatan Absensi</h2>
-            <p class="m-0 text-xs text-[#8190a9]">Riwayat waktu masuk dan keluar karyawan melalui Fingerprint dan Mobile.</p>
+            <p class="m-0 text-xs text-[#8190a9]">Riwayat waktu masuk dan keluar karyawan melalui sidik jari dan aplikasi seluler.</p>
         </div>
 
         <div class="mb-[9px] flex flex-wrap items-center gap-3 max-[1100px]:items-start max-[1100px]:flex-col">

@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\Owner\AdminAccountController;
 use App\Http\Controllers\Owner\AdminDocumentController;
+use App\Http\Controllers\Owner\EmployeeDocumentController;
 use App\Http\Controllers\Owner\OwnerPasswordResetController;
 use App\Http\Controllers\Owner\ProfileController;
+use App\Http\Controllers\Owner\SubmissionDocumentController;
 use App\Http\Middleware\EnsureOwnerAuthenticated;
 use App\Livewire\Owner\Dashboard\Index as OwnerDashboardIndex;
 use App\Livewire\Owner\Attendance\Index as OwnerAttendanceIndex;
@@ -16,10 +18,7 @@ use App\Livewire\Owner\Admin\Detail as OwnerAdminDetail;
 use App\Livewire\Owner\Admin\Create as OwnerAdminCreate;
 use App\Livewire\Owner\Profile\Index as OwnerProfileIndex;
 use App\Livewire\Owner\Auth\ForgotPassword as OwnerForgotPassword;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Validation\ValidationException;
 
 /*
 |--------------------------------------------------------------------------
@@ -47,44 +46,7 @@ Route::middleware('web')->group(function () {
         ->middleware('throttle:10,15')
         ->name('owner.password.reset');
 
-    // Employee and sample attendance data are declared below
-    // before private routes.
-
-    // Employee and sample attendance data are declared below before private routes.
-
-// ========================================
-// DATA KARYAWAN OWNER - DATA CONTOH
-// ========================================
-
-// Fixture bersama halaman Owner; Dashboard memakainya langsung dari Livewire.
-$ownerPanelSamples = require resource_path('data/owner-panel-samples.php');
-$ownerEmployeeSamples = $ownerPanelSamples['employees'];
-
-// ========================================
-// OWNER PRESENSI - DATA SIMULASI
-// Identitas karyawan mengacu pada $ownerEmployeeSamples.
-// Data jam/status berikut hanya contoh frontend.
-// ========================================
-
-
-
-
-Route::middleware(EnsureOwnerAuthenticated::class)->group(function () use ($ownerEmployeeSamples) {
-
-// Menyimpan akun Admin dan profil Karyawan.
-Route::post('/owner/admin/tambah', [
-    AdminAccountController::class,
-    'store',
-])
-    ->middleware('throttle:10,1')
-    ->name('owner.admin.store');
-
-Route::get('/owner/admin/fingerprint-slot/{slot}', [
-    AdminAccountController::class,
-    'checkFingerprintSlot',
-])
-    ->where('slot', '[0-9]{3}')
-    ->name('owner.admin.fingerprint-slot.check');
+    Route::middleware(EnsureOwnerAuthenticated::class)->group(function () {
 
     // Mengubah status akun Admin.
 Route::patch('/owner/admin/{adminId}/status', [
@@ -131,16 +93,18 @@ Route::livewire('/owner/karyawan', OwnerEmployeeIndex::class)
 
 // Halaman detail seorang karyawan
 Route::livewire('/owner/karyawan/{employeeId}', OwnerEmployeeDetail::class)
-    ->where('employeeId', '[A-Za-z0-9-]+')
+    ->whereNumber('employeeId')
     ->name('owner.karyawan.detail');
 
+Route::get('/owner/karyawan/{employeeId}/dokumen/{type}/lihat', [EmployeeDocumentController::class, 'view'])
+    ->whereNumber('employeeId')
+    ->where('type', 'pasfoto|ktp|kk')
+    ->name('owner.karyawan.document.view');
 
-/*
-|--------------------------------------------------------------------------
-| Pengajuan Owner - Data Simulasi
-|--------------------------------------------------------------------------
-*/
-
+Route::get('/owner/karyawan/{employeeId}/dokumen/{type}/unduh', [EmployeeDocumentController::class, 'download'])
+    ->whereNumber('employeeId')
+    ->where('type', 'pasfoto|ktp|kk')
+    ->name('owner.karyawan.document.download');
 
 
 Route::livewire('/owner/dashboard', OwnerDashboardIndex::class)
@@ -150,70 +114,11 @@ Route::livewire('/owner/pengajuan/{type}', OwnerSubmissionIndex::class)
     ->whereIn('type', ['izin', 'cuti', 'lembur', 'reimbursement'])
     ->name('owner.pengajuan');
 
-
-/*
-|--------------------------------------------------------------------------
-| Kelola Admin Owner - Data Simulasi
-|--------------------------------------------------------------------------
-*/
-
-$ownerAdminSamples = [
-    [
-        'id' => 'ADM-001',
-        'employee_id' => 'EMP-001',
-        'name' => 'Dave Mustaine',
-        'initials' => 'DM',
-        'position' => 'Project Manager',
-        'email' => 'dave@example.com',
-        'status' => 'Aktif',
-        'status_key' => 'aktif',
-        'office' => 'crog',
-    ],
-    [
-        'id' => 'ADM-002',
-        'employee_id' => 'EMP-014',
-        'name' => 'Ozzy Osbourne',
-        'initials' => 'OO',
-        'position' => 'Fullstack Developer',
-        'email' => 'ozzy@example.com',
-        'status' => 'Nonaktif',
-        'status_key' => 'nonaktif',
-        'office' => 'cyber',
-    ],
-    [
-        'id' => 'ADM-003',
-        'employee_id' => 'EMP-023',
-        'name' => 'Farid Stevy',
-        'initials' => 'FS',
-        'position' => 'UI/UX Designer',
-        'email' => 'farid@example.com',
-        'status' => 'Aktif',
-        'status_key' => 'aktif',
-        'office' => 'crog',
-    ],
-    [
-        'id' => 'ADM-004',
-        'employee_id' => 'EMP-036',
-        'name' => 'Axl Rose',
-        'initials' => 'AR',
-        'position' => 'Administrator',
-        'email' => 'axl@example.com',
-        'status' => 'Nonaktif',
-        'status_key' => 'nonaktif',
-        'office' => 'cyber',
-    ],
-    [
-        'id' => 'ADM-005',
-        'employee_id' => 'EMP-042',
-        'name' => 'James Hatfield',
-        'initials' => 'JH',
-        'position' => 'Quality Assurance',
-        'email' => 'james@example.com',
-        'status' => 'Aktif',
-        'status_key' => 'aktif',
-        'office' => 'crog',
-    ],
-];
+Route::get('/owner/pengajuan/{type}/{requestId}/lampiran/{attachmentType}', [SubmissionDocumentController::class, 'view'])
+    ->whereIn('type', ['izin', 'cuti', 'lembur', 'reimbursement'])
+    ->whereNumber('requestId')
+    ->whereIn('attachmentType', ['employee', 'approval'])
+    ->name('owner.pengajuan.document.view');
 
 
 Route::livewire('/owner/admin', OwnerAdminIndex::class)

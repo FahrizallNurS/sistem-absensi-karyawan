@@ -2,7 +2,16 @@
 
 namespace App\Livewire\Owner\Attendance;
 
+use App\Models\Karyawan;
+use App\Livewire\Forms\LocationForm;
+use App\Models\LokasiKantor;
+use App\Models\PengajuanCuti;
+use App\Models\PengajuanIzin;
+use App\Models\PengajuanLembur;
+use App\Models\RekapPresensi;
 use App\Support\ArrayPagination;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -11,8 +20,13 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
+use App\Services\Geocoding\NominatimReverseGeocoder;
 
-#[Layout('owner.layouts.app', ['title' => 'Pemantauan Presensi', 'livewirePage' => true])]
+#[Layout('owner.layouts.app', [
+    'title' => 'Pemantauan Presensi',
+    'livewirePage' => true,
+    'ownerLocationAssets' => true,
+])]
 class Index extends Component
 {
     use WithPagination;
@@ -21,11 +35,30 @@ class Index extends Component
 
     private const FILTERS = ['semua', 'hadir', 'tidak-hadir', 'terlambat', 'lembur'];
 
-    #[Locked]
-    public array $employeeSamples = [];
+    private const LOCATION_ACTIVATE = 'activate';
+
+    private const LOCATION_DELETE = 'delete';
+
+    public LocationForm $form;
 
     #[Locked]
-    public array $attendanceSamples = [];
+    public ?int $pendingLocationId = null;
+
+    #[Locked]
+    public ?string $pendingLocationAction = null;
+
+    public string $activeTab = 'monitoring';
+
+    public bool $showLocationForm = false;
+
+    public ?string $locationNotice = null;
+
+    public string $locationNoticeTone = 'success';
+
+    #[Locked]
+    public ?string $autoFilledAddress = null;
+
+    private NominatimReverseGeocoder $geocoder;
 
     public string $search = '';
 
@@ -33,17 +66,158 @@ class Index extends Component
 
     public string $selectedDate = '';
 
-    public function boot(): void
+    public function boot(NominatimReverseGeocoder $geocoder): void
     {
         abort_unless(Auth::user()?->canAccessOwnerPanel(), 403);
+        $this->geocoder = $geocoder;
+    }
+
+    public function showTab(string $tab): void
+    {
+        if (! in_array($tab, ['monitoring', 'locations'], true)) {
+            return;
+        }
+
+        $this->activeTab = $tab;
+    }
+
+    public function beginCreateLocation(): void
+    {
+        $this->form->reset();
+        $this->form->radius_meter = LokasiKantor::RADIUS_DEFAULT;
+        $this->form->locationId = null;
+        $this->autoFilledAddress = null;
+        $this->showLocationForm = true;
+        $this->locationNotice = null;
+        $this->resetValidation();
+    }
+
+    public function beginEditLocation(int $id): void
+    {
+        $location = LokasiKantor::query()->findOrFail($id);
+        $this->form->setLocation($location);
+        $this->autoFilledAddress = null;
+        $this->showLocationForm = true;
+        $this->locationNotice = null;
+        $this->resetValidation();
+    }
+
+    public function cancelLocationForm(): void
+    {
+        $this->showLocationForm = false;
+        $this->form->reset();
+        $this->autoFilledAddress = null;
+        $this->resetValidation();
+    }
+
+    public function updateCoordinates(float $latitude, float $longitude): void
+    {
+        if (
+            ! is_finite($latitude)
+            || ! is_finite($longitude)
+            || $latitude < LokasiKantor::LATITUDE_MIN
+            || $latitude > LokasiKantor::LATITUDE_MAX
+            || $longitude < LokasiKantor::LONGITUDE_MIN
+            || $longitude > LokasiKantor::LONGITUDE_MAX
+        ) {
+            return;
+        }
+
+        $this->form->latitude = round($latitude, 7);
+        $this->form->longitude = round($longitude, 7);
+
+        $addressIsEmpty = trim($this->form->alamat) === '';
+        $addressIsAutoFilled = $this->form->alamat === $this->autoFilledAddress;
+
+        if ($addressIsEmpty || $addressIsAutoFilled) {
+            $address = $this->geocoder->addressFor($this->form->latitude, $this->form->longitude);
+
+            if ($address !== null) {
+                $this->form->alamat = $address;
+                $this->autoFilledAddress = $address;
+                $this->resetValidation('form.alamat');
+            }
+        }
+
+        $this->resetValidation(['form.latitude', 'form.longitude']);
+    }
+
+    public function saveLocation(): void
+    {
+        $creating = $this->form->locationId === null;
+        $location = DB::transaction(function () use ($creating): LokasiKantor {
+            $hasActiveLocation = LokasiKantor::query()->active()->exists();
+            $location = $this->form->save();
+
+            // Lokasi baru menjadi aktif hanya bila belum ada lokasi aktif.
+            if ($creating && $hasActiveLocation) {
+                $location->update(['is_active' => false]);
+            }
+
+            return $location;
+        });
+
+        $this->showLocationForm = false;
+        $this->form->reset();
+        $this->locationNotice = $creating
+            ? 'Lokasi kantor berhasil ditambahkan.'
+            : 'Perubahan lokasi kantor berhasil disimpan.';
+        $this->locationNoticeTone = 'success';
+        $this->autoFilledAddress = null;
+        $this->resetValidation();
+    }
+
+    public function requestLocationActivation(int $id): void
+    {
+        $this->openLocationDialog(self::LOCATION_ACTIVATE, $id);
+    }
+
+    public function requestLocationDeletion(int $id): void
+    {
+        $this->openLocationDialog(self::LOCATION_DELETE, $id);
+    }
+
+    public function cancelAction(): void
+    {
+        $this->pendingLocationId = null;
+        $this->pendingLocationAction = null;
+    }
+
+    public function confirmAction(): void
+    {
+        if ($this->pendingLocationId === null || $this->pendingLocationAction === null) {
+            $this->cancelAction();
+
+            return;
+        }
+
+        $location = LokasiKantor::query()->find($this->pendingLocationId);
+
+        if ($location === null) {
+            $this->cancelAction();
+            $this->notifyLocation('Lokasi tidak ditemukan. Mungkin sudah dihapus.', 'error');
+
+            return;
+        }
+
+        if ($this->pendingLocationAction === self::LOCATION_ACTIVATE) {
+            $location->activate();
+            $this->notifyLocation("Lokasi aktif kini {$location->nama_kantor}.");
+        } elseif ($this->pendingLocationAction === self::LOCATION_DELETE) {
+            if (! $location->isDeletable()) {
+                $this->notifyLocation('Lokasi aktif tidak dapat dihapus. Aktifkan lokasi lain terlebih dahulu.', 'error');
+            } else {
+                $location->delete();
+                $this->notifyLocation("Lokasi {$location->nama_kantor} berhasil dihapus.");
+            }
+        }
+
+        $this->cancelAction();
     }
 
     public function mount(): void
     {
-        $samples = require resource_path('data/owner-panel-samples.php');
-        $this->employeeSamples = $samples['employees'];
-        $this->attendanceSamples = $samples['attendance'];
-        $this->selectedDate = now('Asia/Jakarta')->format('Y-m-d');
+        $this->selectedDate = CarbonImmutable::now($this->timezone())->toDateString();
     }
 
     public function updatedSearch(): void
@@ -62,8 +236,8 @@ class Index extends Component
 
     public function updatedSelectedDate(): void
     {
-        if ($this->selectedDate !== '' && ! $this->isValidDate($this->selectedDate)) {
-            $this->selectedDate = now('Asia/Jakarta')->format('Y-m-d');
+        if ($this->selectedDate === '' || ! $this->isValidDate($this->selectedDate)) {
+            $this->selectedDate = CarbonImmutable::now($this->timezone())->toDateString();
         }
 
         $this->resetPage();
@@ -82,72 +256,69 @@ class Index extends Component
     #[Computed]
     public function attendanceRecords(): array
     {
-        $today = now('Asia/Jakarta')->format('Y-m-d');
-        $avatarClasses = [
-            'EMP-001' => 'avatar-blue',
-            'EMP-014' => 'avatar-yellow',
-            'EMP-023' => 'avatar-purple',
-            'EMP-036' => 'avatar-gray',
-            'EMP-042' => 'avatar-pink',
-            'EMP-050' => 'avatar-blue',
-            'EMP-055' => 'avatar-yellow',
-            'EMP-060' => 'avatar-purple',
-        ];
-        $activeEmployees = array_filter(
-            $this->employeeSamples,
-            static fn (array $employee): bool => ($employee['office'] ?? null) === 'crog'
-                && ($employee['status_key'] ?? null) === 'aktif'
-        );
+        $date = $this->selectedDate !== '' && $this->isValidDate($this->selectedDate)
+            ? $this->selectedDate
+            : CarbonImmutable::now($this->timezone())->toDateString();
 
-        return array_map(function (array $employee) use ($today, $avatarClasses): array {
-            $attendance = $this->attendanceSamples[$employee['id']] ?? [
-                'check_in' => '—',
-                'check_out' => '—',
-                'attendance_status_key' => 'belum-tercatat',
-                'attendance_status_label' => 'Belum Tercatat',
-                'badge_class' => 'badge-belum',
-            ];
-            $statusKey = strtolower(trim((string) ($attendance['attendance_status_key'] ?? 'belum-tercatat')));
-            $checkIn = trim((string) ($attendance['check_in'] ?? '—'));
-            $hasValidCheckIn = $this->isValidTime($checkIn);
-            $absenceStatuses = ['belum-tercatat', 'izin', 'cuti', 'tidak-hadir'];
-            $presentStatuses = ['hadir', 'terlambat', 'belum-pulang', 'lembur'];
-            $isPresent = ! in_array($statusKey, $absenceStatuses, true)
-                && (in_array($statusKey, $presentStatuses, true) || $hasValidCheckIn);
-            $isLate = $isPresent && (
-                $statusKey === 'terlambat'
-                || ($hasValidCheckIn && strcmp($checkIn, '08:05') > 0)
-            );
-            $summaryStatusKey = $statusKey === 'lembur'
-                ? 'lembur'
-                : ($isLate ? 'terlambat' : ($isPresent ? 'hadir' : 'tidak-hadir'));
-            $checkInIsMuted = in_array($statusKey, $absenceStatuses, true);
+        $employees = Karyawan::query()
+            ->with('user')
+            ->whereHas('user', fn ($query) => $query->where('is_active', true))
+            ->orderBy('id')
+            ->get();
 
-            return array_merge($employee, $attendance, [
-                'attendance_date' => $today,
-                'avatar_class' => $avatarClasses[$employee['id']] ?? 'avatar-blue',
-                'check_in_display' => $checkInIsMuted
-                    ? (in_array($statusKey, ['izin', 'cuti'], true) ? ucfirst($statusKey) : 'Belum Tercatat')
-                    : $checkIn,
-                'check_out_display' => $attendance['check_out'] ?? '—',
-                'check_in_muted' => $checkInIsMuted,
-                'presensi_status_key' => $summaryStatusKey,
-                'presensi_status_label' => match ($summaryStatusKey) {
+        $recaps = RekapPresensi::query()
+            ->whereIn('karyawan_id', $employees->modelKeys())
+            ->whereDate('tanggal_presensi', $date)
+            ->get()
+            ->keyBy('karyawan_id');
+
+        $approvedOvertime = PengajuanLembur::query()
+            ->whereIn('karyawan_id', $employees->modelKeys())
+            ->where('status', 'Disetujui')
+            ->whereDate('tanggal_lembur', $date)
+            ->pluck('karyawan_id')
+            ->flip();
+
+        $approvedLeaves = $this->approvedLeaveTypes($employees->modelKeys(), $date);
+        $avatarClasses = ['avatar-blue', 'avatar-yellow', 'avatar-purple', 'avatar-gray', 'avatar-pink'];
+
+        return $employees->map(function (Karyawan $employee) use ($date, $recaps, $approvedOvertime, $approvedLeaves, $avatarClasses): array {
+            $recap = $recaps->get($employee->id);
+            $leaveType = $approvedLeaves[$employee->id] ?? null;
+            $checkIn = $recap?->waktu_masuk?->timezone($this->timezone())->format('H:i');
+            $checkOut = $recap?->waktu_keluar?->timezone($this->timezone())->format('H:i');
+            $isPresent = $recap?->status_kehadiran === 'Hadir' && $checkIn !== null;
+            $isLate = $isPresent && (int) ($recap->menit_terlambat ?? 0) > 0;
+            $isOvertime = $isPresent && $approvedOvertime->has($employee->id);
+            $statusKey = ! $isPresent
+                ? 'tidak-hadir'
+                : ($isOvertime ? 'lembur' : ($isLate ? 'terlambat' : 'hadir'));
+            $checkInDisplay = $checkIn
+                ?? ($leaveType ?? '—');
+
+            return [
+                'id' => $employee->id,
+                'employee_code' => $employee->employee_code,
+                'name' => $employee->user?->nama ?? 'Nama tidak tersedia',
+                'initials' => $this->initials($employee->user?->nama),
+                'avatar_class' => $avatarClasses[($employee->id - 1) % count($avatarClasses)],
+                'position' => $employee->jabatan,
+                'email' => $employee->user?->email ?? '',
+                'attendance_date' => $date,
+                'check_in_display' => $checkInDisplay,
+                'check_out_display' => $checkOut ?? '—',
+                'check_in_muted' => ! $isPresent,
+                'presensi_status_key' => $statusKey,
+                'presensi_status_label' => match ($statusKey) {
                     'hadir' => 'Hadir',
                     'terlambat' => 'Terlambat',
                     'lembur' => 'Lembur',
                     default => 'Tidak Hadir',
                 },
-                'presensi_badge_class' => match ($summaryStatusKey) {
-                    'hadir' => 'badge-hadir',
-                    'terlambat' => 'badge-terlambat',
-                    'lembur' => 'badge-lembur',
-                    default => 'badge-tidak-hadir',
-                },
                 'is_present' => $isPresent,
                 'is_late' => $isLate,
-            ]);
-        }, array_values($activeEmployees));
+            ];
+        })->all();
     }
 
     #[Computed]
@@ -169,7 +340,6 @@ class Index extends Component
         $query = mb_strtolower(trim($this->search), 'UTF-8');
 
         return array_values(array_filter($this->attendanceRecords, function (array $record) use ($query): bool {
-            $matchesDate = $this->selectedDate === '' || $record['attendance_date'] === $this->selectedDate;
             $matchesStatus = match ($this->statusFilter) {
                 'hadir' => $record['is_present'],
                 'tidak-hadir' => ! $record['is_present'],
@@ -179,14 +349,14 @@ class Index extends Component
             };
             $searchable = mb_strtolower(implode(' ', [
                 $record['name'],
-                $record['id'],
+                $record['employee_code'],
                 $record['position'],
                 $record['check_in_display'],
                 $record['check_out_display'],
                 $record['presensi_status_label'],
             ]), 'UTF-8');
 
-            return $matchesDate && $matchesStatus && ($query === '' || str_contains($searchable, $query));
+            return $matchesStatus && ($query === '' || str_contains($searchable, $query));
         }));
     }
 
@@ -203,12 +373,77 @@ class Index extends Component
 
     public function render(): View
     {
-        return view('livewire.owner.attendance.index');
+        $locations = $this->activeTab === 'locations'
+            ? LokasiKantor::query()->orderBy('id')->get()
+            : collect();
+        $pendingLocation = $this->pendingLocationId === null
+            ? null
+            : $locations->firstWhere('id', $this->pendingLocationId)
+                ?? LokasiKantor::query()->find($this->pendingLocationId);
+
+        return view('livewire.owner.attendance.index', [
+            'locations' => $locations,
+            'activeLocation' => $locations->firstWhere('is_active', true),
+            'activationTarget' => $this->pendingLocationAction === self::LOCATION_ACTIVATE
+                ? $pendingLocation
+                : null,
+            'deletionTarget' => $this->pendingLocationAction === self::LOCATION_DELETE
+                ? $pendingLocation
+                : null,
+            'coordinates' => [
+                'latitude' => $this->form->latitude,
+                'longitude' => $this->form->longitude,
+            ],
+            'radius' => $this->form->radius_meter,
+        ]);
     }
 
-    private function isValidTime(string $time): bool
+    private function openLocationDialog(string $action, int $id): void
     {
-        return preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $time) === 1;
+        $location = LokasiKantor::query()->findOrFail($id);
+        $this->locationNotice = null;
+        $this->pendingLocationId = $location->getKey();
+        $this->pendingLocationAction = $action;
+    }
+
+    private function notifyLocation(string $message, string $tone = 'success'): void
+    {
+        $this->locationNotice = $message;
+        $this->locationNoticeTone = $tone;
+    }
+
+    private function approvedLeaveTypes(array $employeeIds, string $date): array
+    {
+        $types = [];
+
+        foreach (PengajuanIzin::query()
+            ->whereIn('karyawan_id', $employeeIds)
+            ->where('status', 'Disetujui')
+            ->whereDate('tanggal_mulai', '<=', $date)
+            ->whereDate('tanggal_selesai', '>=', $date)
+            ->get(['karyawan_id']) as $leave) {
+            $types[$leave->karyawan_id] = 'Izin';
+        }
+
+        foreach (PengajuanCuti::query()
+            ->whereIn('karyawan_id', $employeeIds)
+            ->where('status', 'Disetujui')
+            ->whereDate('tanggal_mulai', '<=', $date)
+            ->whereDate('tanggal_selesai', '>=', $date)
+            ->get(['karyawan_id']) as $leave) {
+            $types[$leave->karyawan_id] = 'Cuti';
+        }
+
+        return $types;
+    }
+
+    private function initials(?string $name): string
+    {
+        $parts = preg_split('/\s+/u', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $first = $parts[0] ?? '?';
+        $last = count($parts) > 1 ? $parts[array_key_last($parts)] : '';
+
+        return mb_strtoupper(mb_substr($first, 0, 1).mb_substr($last, 0, 1), 'UTF-8');
     }
 
     private function isValidDate(string $date): bool
@@ -218,5 +453,10 @@ class Index extends Component
         }
 
         return checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1]);
+    }
+
+    private function timezone(): string
+    {
+        return (string) config('attendance.mobile.timezone', 'Asia/Jakarta');
     }
 }

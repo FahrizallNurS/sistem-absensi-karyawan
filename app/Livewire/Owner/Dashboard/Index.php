@@ -2,13 +2,20 @@
 
 namespace App\Livewire\Owner\Dashboard;
 
+use App\Models\Karyawan;
+use App\Models\PengajuanCuti;
+use App\Models\PengajuanIzin;
+use App\Models\PengajuanLembur;
+use App\Models\PengajuanReimbursement;
+use App\Models\RekapPresensi;
 use App\Support\ArrayPagination;
+use Carbon\CarbonImmutable;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
-use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -19,19 +26,6 @@ class Index extends Component
 
     private const PER_PAGE = 5;
 
-    #[Locked]
-    public array $employeeSamples = [];
-
-    #[Locked]
-    public array $attendanceSamples = [];
-
-    #[Locked]
-    public array $pendingSubmissionCounts = [];
-
-    #[Locked]
-    public string $ownerName = '';
-
-    #[Locked]
     public string $chartPeriod = 'today';
 
     public function boot(): void
@@ -41,19 +35,7 @@ class Index extends Component
 
     public function mount(): void
     {
-        $samples = require resource_path('data/owner-panel-samples.php');
-        $this->employeeSamples = $samples['employees'];
-        $this->attendanceSamples = $samples['attendance'];
-
-        foreach ($samples['submissions'] as $type => $submissionPage) {
-            $this->pendingSubmissionCounts[$type] = count(array_filter(
-                $submissionPage['rows'] ?? [],
-                static fn (array $row): bool => ($row['office'] ?? null) === 'crog'
-                    && ($row['status_key'] ?? null) === 'menunggu'
-            ));
-        }
-
-        $this->ownerName = Auth::user()?->nama ?? 'Owner';
+        // Nama pemilik dibaca langsung dari akun yang sedang login di Blade.
     }
 
     public function setChartPeriod(string $period): void
@@ -64,129 +46,131 @@ class Index extends Component
     }
 
     #[Computed]
+    public function ownerName(): string
+    {
+        return Auth::user()?->nama ?? 'Owner';
+    }
+
+    #[Computed]
     public function dashboardStats(): array
     {
-        $activeEmployees = $this->activeEmployees();
+        $pendingStatus = 'Pending';
 
         return [
-            'employees' => count($activeEmployees),
-            'izin' => $this->pendingSubmissionCounts['izin'] ?? 0,
-            'cuti' => $this->pendingSubmissionCounts['cuti'] ?? 0,
-            'lembur' => $this->pendingSubmissionCounts['lembur'] ?? 0,
-            'reimbursement' => $this->pendingSubmissionCounts['reimbursement'] ?? 0,
+            'employees' => $this->activeEmployees()->count(),
+            'izin' => PengajuanIzin::query()->where('status', $pendingStatus)->count(),
+            'cuti' => PengajuanCuti::query()->where('status', $pendingStatus)->count(),
+            'lembur' => PengajuanLembur::query()->where('status', $pendingStatus)->count(),
+            'reimbursement' => PengajuanReimbursement::query()->where('status', $pendingStatus)->count(),
         ];
     }
 
     #[Computed]
     public function dashboardAttendance(): array
     {
-        $records = [];
+        $today = CarbonImmutable::today($this->timezone());
         $avatarClasses = ['avatar-blue', 'avatar-yellow', 'avatar-purple', 'avatar-gray', 'avatar-pink'];
-        $statusLabels = [
-            'hadir' => 'Hadir',
-            'izin' => 'Izin',
-            'belum-pulang' => 'Belum Pulang',
-            'belum-tercatat' => 'Belum Tercatat',
-            'terlambat' => 'Terlambat',
-            'lembur' => 'Lembur',
-        ];
-        $statusClasses = [
-            'hadir' => 'status-hadir',
-            'izin' => 'status-izin',
-            'belum-pulang' => 'status-belum-pulang',
-            'belum-tercatat' => 'status-belum',
-            'terlambat' => 'status-terlambat',
-            'lembur' => 'status-lembur',
-        ];
+        $employees = $this->activeEmployees()
+            ->with(['user:id,nama,email', 'rekapPresensi' => fn ($query) => $query->whereDate('tanggal_presensi', $today)])
+            ->get();
+        $approvedOvertime = PengajuanLembur::query()
+            ->whereIn('karyawan_id', $employees->modelKeys())
+            ->where('status', 'Disetujui')
+            ->whereDate('tanggal_lembur', $today)
+            ->pluck('karyawan_id')
+            ->flip();
 
-        foreach ($this->activeEmployees() as $index => $employee) {
-            $attendance = $this->attendanceSamples[$employee['id']] ?? [
-                'check_in' => '—',
-                'check_out' => '—',
-                'attendance_status_key' => 'belum-tercatat',
-                'attendance_status_label' => 'Belum Tercatat',
-            ];
-            $statusKey = $attendance['attendance_status_key'] ?? 'belum-tercatat';
-            $checkIn = (string) ($attendance['check_in'] ?? '—');
-            $checkOut = (string) ($attendance['check_out'] ?? '—');
+        $records = $employees->map(function (Karyawan $employee, int $index) use ($avatarClasses, $approvedOvertime): array {
+            /** @var RekapPresensi|null $attendance */
+            $attendance = $employee->rekapPresensi->first();
+            $checkIn = $attendance?->waktu_masuk?->timezone($this->timezone())->format('H:i');
+            $checkOut = $attendance?->waktu_keluar?->timezone($this->timezone())->format('H:i');
+            $isPresent = $attendance?->status_kehadiran === 'Hadir' && $checkIn !== null;
+            $statusKey = ! $isPresent
+                ? 'tidak-hadir'
+                : ($approvedOvertime->has($employee->id)
+                    ? 'lembur'
+                    : ((int) ($attendance->menit_terlambat ?? 0) > 0 ? 'terlambat' : 'hadir'));
+            $statusLabel = match ($statusKey) {
+                'hadir' => 'Hadir',
+                'terlambat' => 'Terlambat',
+                'lembur' => 'Lembur',
+                default => 'Tidak Hadir',
+            };
 
-            if ($this->isValidTime($checkOut)) {
-                $lastActivityLabel = 'Keluar ' . $checkOut;
-                $sortTime = $checkOut;
-            } elseif ($this->isValidTime($checkIn)) {
-                $lastActivityLabel = 'Masuk ' . $checkIn;
-                $sortTime = $checkIn;
-            } elseif ($statusKey === 'izin') {
-                $lastActivityLabel = 'Izin';
-                $sortTime = '00:00';
-            } else {
-                $lastActivityLabel = 'Belum Tercatat';
-                $sortTime = '00:00';
-            }
+            $lastActivity = $checkOut
+                ? 'Keluar '.$checkOut
+                : ($checkIn ? 'Masuk '.$checkIn : 'Belum Tercatat');
 
-            $records[] = array_merge($employee, $attendance, [
+            return [
+                'id' => $employee->employee_code,
+                'name' => $employee->user?->nama ?? '—',
+                'initials' => $this->initials($employee->user?->nama),
+                'position' => $employee->jabatan ?: '—',
+                'check_in' => $checkIn,
+                'check_out' => $checkOut,
                 'attendance_status_key' => $statusKey,
-                'attendance_status_label' => $statusLabels[$statusKey]
-                    ?? ($attendance['attendance_status_label'] ?? 'Belum Tercatat'),
-                'status_class' => $statusClasses[$statusKey] ?? 'status-belum',
-                'last_activity_label' => $lastActivityLabel,
-                'sort_time' => $sortTime,
+                'attendance_status_label' => $statusLabel,
+                'status_class' => match ($statusKey) {
+                    'hadir' => 'status-hadir',
+                    'tidak-hadir' => 'status-tidak-hadir',
+                    'terlambat' => 'status-terlambat',
+                    'lembur' => 'status-lembur',
+                },
+                'last_activity_label' => $lastActivity,
+                'sort_time' => $checkOut ?? $checkIn ?? '00:00',
                 'avatar_class' => $avatarClasses[$index % count($avatarClasses)],
-            ]);
-        }
+            ];
+        });
 
-        usort(
-            $records,
-            static fn (array $left, array $right): int => strcmp($right['sort_time'], $left['sort_time'])
-        );
-
-        return $records;
+        return $records->sortByDesc('sort_time')->values()->all();
     }
 
     #[Computed]
     public function dashboardChartData(): array
     {
-        $eligibleEmployees = array_values(array_filter(
-            $this->activeEmployees(),
-            function (array $employee): bool {
-                $statusKey = $this->attendanceSamples[$employee['id']]['attendance_status_key'] ?? 'belum-tercatat';
+        $today = CarbonImmutable::today($this->timezone());
+        $employeeCount = $this->activeEmployees()->count();
 
-                return ! in_array($statusKey, ['izin', 'cuti'], true);
+        $todayRows = RekapPresensi::query()
+            ->whereDate('tanggal_presensi', $today)
+            ->whereHas('karyawan.user', fn ($query) => $query->where('is_active', true)->whereIn('role', ['admin', 'karyawan']))
+            ->get(['waktu_masuk', 'status_kehadiran']);
+
+        $leaveCountToday = $todayRows->whereIn('status_kehadiran', ['Izin', 'Cuti'])->count();
+        $eligibleEmployeeCountToday = max(0, $employeeCount - $leaveCountToday);
+        $eligibleTodayRows = $todayRows->reject(fn (RekapPresensi $row) => in_array($row->status_kehadiran, ['Izin', 'Cuti'], true));
+        $todayCheckIns = $eligibleTodayRows
+            ->filter(fn (RekapPresensi $row) => $row->waktu_masuk !== null)
+            ->groupBy(fn (RekapPresensi $row) => $row->waktu_masuk->timezone($this->timezone())->format('H:i'))
+            ->sortKeys();
+        $todayChart = null;
+
+        if ($todayCheckIns->isNotEmpty()) {
+            $labels = ['Awal'];
+            $present = [0];
+            $absent = [$eligibleEmployeeCountToday];
+            $presentCount = 0;
+
+            foreach ($todayCheckIns as $time => $rows) {
+                $presentCount += $rows->count();
+                $labels[] = str_replace(':', '.', $time);
+                $present[] = min($presentCount, $employeeCount);
+                $absent[] = max(0, $eligibleEmployeeCountToday - $presentCount);
             }
-        ));
-        $checkInEvents = [];
 
-        foreach ($eligibleEmployees as $employee) {
-            $checkIn = (string) ($this->attendanceSamples[$employee['id']]['check_in'] ?? '—');
-
-            if ($this->isValidTime($checkIn)) {
-                $checkInEvents[] = $checkIn;
-            }
-        }
-
-        sort($checkInEvents);
-        $eventsByTime = array_count_values($checkInEvents);
-        $labels = ['Awal'];
-        $present = [0];
-        $absent = [count($eligibleEmployees)];
-        $presentCount = 0;
-
-        foreach ($eventsByTime as $time => $numberOfCheckIns) {
-            $presentCount += $numberOfCheckIns;
-            $labels[] = str_replace(':', '.', $time);
-            $present[] = min($presentCount, count($eligibleEmployees));
-            $absent[] = max(0, count($eligibleEmployees) - $presentCount);
-        }
-
-        return [
-            'today' => [
+            $todayChart = [
                 'labels' => $labels,
                 'hadir' => $present,
                 'tidak' => $absent,
                 'description' => 'Akumulasi karyawan yang sudah melakukan presensi berdasarkan waktu masuk hari ini.',
-            ],
-            'week' => null,
-            'month' => null,
+            ];
+        }
+
+        return [
+            'today' => $todayChart,
+            'week' => $this->dailyChart($today->subDays(6), $today, '7 hari terakhir'),
+            'month' => $this->dailyChart($today->subDays(29), $today, '30 hari terakhir'),
         ];
     }
 
@@ -201,13 +185,11 @@ class Index extends Component
             || count($selected['labels']) !== count($selected['tidak'] ?? [])) {
             return [
                 'available' => false,
-                'description' => $this->chartPeriod === 'today'
-                    ? 'Belum ada data presensi untuk hari ini.'
-                    : 'Grafik berdasarkan catatan presensi pada periode terpilih.',
+                'description' => 'Grafik berdasarkan catatan presensi pada periode terpilih.',
                 'empty_message' => match ($this->chartPeriod) {
-                    'week' => 'Riwayat presensi 7 hari terakhir belum tersedia pada sumber data saat ini.',
-                    'month' => 'Riwayat presensi 30 hari terakhir belum tersedia pada sumber data saat ini.',
-                    default => 'Data presensi untuk periode ini belum tersedia.',
+                    'week' => 'Belum ada data presensi dalam 7 hari terakhir.',
+                    'month' => 'Belum ada data presensi dalam 30 hari terakhir.',
+                    default => 'Belum ada data presensi untuk hari ini.',
                 },
             ];
         }
@@ -219,24 +201,12 @@ class Index extends Component
         $maxValue = max(1, ...$present, ...$absent);
         $tickStep = max(1, (int) ceil($maxValue / 5));
         $yMax = $tickStep * 5;
-        $xStep = count($labels) > 1
-            ? ($bounds['right'] - $bounds['left']) / (count($labels) - 1)
-            : 0;
-        $pointFor = static function (int $value, int $index) use ($bounds, $xStep, $labels, $yMax): array {
-            return [
-                'x' => count($labels) > 1
-                    ? $bounds['left'] + ($index * $xStep)
-                    : ($bounds['left'] + $bounds['right']) / 2,
-                'y' => $bounds['bottom'] - (($value / $yMax) * ($bounds['bottom'] - $bounds['top'])),
-            ];
-        };
-        $makePoints = static function (array $values) use ($pointFor): array {
-            return array_map(
-                static fn (int $value, int $index): array => $pointFor($value, $index),
-                $values,
-                array_keys($values)
-            );
-        };
+        $xStep = count($labels) > 1 ? ($bounds['right'] - $bounds['left']) / (count($labels) - 1) : 0;
+        $pointFor = static fn (int $value, int $index): array => [
+            'x' => count($labels) > 1 ? $bounds['left'] + ($index * $xStep) : ($bounds['left'] + $bounds['right']) / 2,
+            'y' => $bounds['bottom'] - (($value / $yMax) * ($bounds['bottom'] - $bounds['top'])),
+        ];
+        $makePoints = static fn (array $values): array => array_map($pointFor, $values, array_keys($values));
         $presentPoints = $makePoints($present);
         $absentPoints = $makePoints($absent);
         $pointString = static fn (array $points): string => implode(' ', array_map(
@@ -286,17 +256,61 @@ class Index extends Component
         return view('livewire.owner.dashboard.index');
     }
 
-    private function activeEmployees(): array
+    private function activeEmployees(): \Illuminate\Database\Eloquent\Builder
     {
-        return array_values(array_filter(
-            $this->employeeSamples,
-            static fn (array $employee): bool => ($employee['office'] ?? null) === 'crog'
-                && ($employee['status_key'] ?? null) === 'aktif'
-        ));
+        return Karyawan::query()
+            ->whereHas('user', fn ($query) => $query->where('is_active', true)->whereIn('role', ['admin', 'karyawan']));
     }
 
-    private function isValidTime(string $time): bool
+    private function dailyChart(CarbonImmutable $start, CarbonImmutable $end, string $periodLabel): ?array
     {
-        return preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $time) === 1;
+        $employeeCount = $this->activeEmployees()->count();
+        $rowsByDate = RekapPresensi::query()
+            ->whereBetween('tanggal_presensi', [$start->toDateString(), $end->toDateString()])
+            ->whereHas('karyawan.user', fn ($query) => $query->where('is_active', true)->whereIn('role', ['admin', 'karyawan']))
+            ->get(['tanggal_presensi', 'status_kehadiran'])
+            ->groupBy(fn (RekapPresensi $row) => $row->tanggal_presensi->toDateString());
+
+        if ($rowsByDate->isEmpty()) {
+            return null;
+        }
+
+        $labels = [];
+        $present = [];
+        $absent = [];
+
+        for ($date = $start; $date <= $end; $date = $date->addDay()) {
+            $key = $date->toDateString();
+            $rows = $rowsByDate->get($key, new Collection());
+            $excluded = $rows->whereIn('status_kehadiran', ['Izin', 'Cuti'])->count();
+            $eligibleCount = max(0, $employeeCount - $excluded);
+            $presentCount = $rows->where('status_kehadiran', 'Hadir')->count();
+
+            $labels[] = $date->format('d/m');
+            $present[] = $presentCount;
+            $absent[] = max(0, $eligibleCount - $presentCount);
+        }
+
+        return [
+            'labels' => $labels,
+            'hadir' => $present,
+            'tidak' => $absent,
+            'description' => 'Rekap jumlah karyawan hadir dan tidak hadir selama '.$periodLabel.'.',
+        ];
+    }
+
+    private function initials(?string $name): string
+    {
+        $parts = preg_split('/\s+/', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $initials = collect(array_slice($parts, 0, 2))
+            ->map(fn (string $part) => mb_substr($part, 0, 1))
+            ->implode('');
+
+        return mb_strtoupper($initials ?: '?');
+    }
+
+    private function timezone(): string
+    {
+        return (string) config('attendance.mobile.timezone', 'Asia/Jakarta');
     }
 }

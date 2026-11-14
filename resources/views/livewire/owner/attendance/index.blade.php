@@ -1,8 +1,37 @@
 <div class="mx-auto flex w-full min-w-0 max-w-[1600px] flex-col gap-6 text-[#172033]">
-    <header>
-        <h1 class="mt-0 mb-1.5 text-[25px] font-bold leading-tight text-[#172033]">Presensi Hari Ini</h1>
-        <p class="m-0 text-[13px] text-[#71819b]">Pantau catatan presensi karyawan.</p>
+    <header class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="mt-0 mb-1.5 text-[25px] font-bold leading-tight text-[#172033]">Presensi</h1>
+            <p class="m-0 text-[13px] text-[#71819b]">Pantau catatan presensi karyawan dan kelola lokasi kantor.</p>
+        </div>
+        @if ($activeTab === 'locations' && ! $showLocationForm)
+            <x-ui.button type="button" wire:click="beginCreateLocation" class="owner-location-primary-button shrink-0">
+                <x-ui.icon name="plus" class="h-4 w-4" />
+                Tambah Lokasi
+            </x-ui.button>
+        @endif
     </header>
+
+    <nav class="owner-attendance-tabs flex flex-wrap items-center gap-7 border-b border-[#dce4f0]" aria-label="Navigasi presensi Owner">
+        <button type="button" wire:click="showTab('monitoring')" @class([
+            'relative -mb-px inline-flex appearance-none items-center border-0 bg-transparent px-1 py-3 text-sm font-semibold shadow-none outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2864ed]',
+            'text-[#2864ed]' => $activeTab === 'monitoring',
+            'text-[#71819b] hover:text-[#2864ed]' => $activeTab !== 'monitoring',
+        ]) @if ($activeTab === 'monitoring') aria-current="page" @endif>
+            Pemantauan Presensi
+            @if ($activeTab === 'monitoring')<span class="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-[#2864ed]" aria-hidden="true"></span>@endif
+        </button>
+        <button type="button" wire:click="showTab('locations')" @class([
+            'relative -mb-px inline-flex appearance-none items-center border-0 bg-transparent px-1 py-3 text-sm font-semibold shadow-none outline-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2864ed]',
+            'text-[#2864ed]' => $activeTab === 'locations',
+            'text-[#71819b] hover:text-[#2864ed]' => $activeTab !== 'locations',
+        ]) @if ($activeTab === 'locations') aria-current="page" @endif>
+            Lokasi Kantor
+            @if ($activeTab === 'locations')<span class="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-[#2864ed]" aria-hidden="true"></span>@endif
+        </button>
+    </nav>
+
+    @if ($activeTab === 'monitoring')
 
     <section class="grid grid-cols-4 gap-4 max-[1100px]:grid-cols-2 max-[650px]:gap-[10px]" aria-label="Ringkasan presensi">
         @foreach ([
@@ -80,7 +109,7 @@
                                     </span>
                                 </div>
                             </td>
-                            <td class="border-b border-[#edf1f7] px-[18px] py-[14px] text-xs text-[#40506a] whitespace-nowrap">{{ $record['id'] }}</td>
+                            <td class="border-b border-[#edf1f7] px-[18px] py-[14px] text-xs text-[#40506a] whitespace-nowrap">{{ $record['employee_code'] }}</td>
                             <td class="border-b border-[#edf1f7] px-[18px] py-[14px] text-xs text-[#40506a] whitespace-nowrap">
                                 @if ($record['presensi_status_key'] === 'tidak-hadir' || $record['check_in_muted'])
                                     <span class="text-[#91a2bc] italic">{{ $record['presensi_status_key'] === 'tidak-hadir' ? '—' : $record['check_in_display'] }}</span>
@@ -134,4 +163,7 @@
             @endif
         </div>
     </section>
+    @else
+        @include('livewire.owner.attendance.locations')
+    @endif
 </div>
