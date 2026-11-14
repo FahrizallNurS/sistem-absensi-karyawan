@@ -53,4 +53,9 @@ class User extends Authenticatable
         return $this->is_active === true
             && in_array($this->role, ['admin', 'karyawan'], true);
     }
+
+    public const ROLE_OWNER = 'owner';
+    public const ROLE_ADMIN = 'admin';
+    public const ROLE_KARYAWAN = 'karyawan';
+    
 }

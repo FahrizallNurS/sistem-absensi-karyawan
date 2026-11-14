@@ -2,12 +2,14 @@
 
 namespace App\Livewire\Owner\Admin;
 
-use App\Models\RegistrasiBiometrik;
 use App\Models\User;
 use App\Services\Owner\CreateAdminAccount;
+use App\Support\Employees\AdminRegistrationRules;
+use App\Support\Employees\FingerprintSlotAvailability;
+use App\Support\Employees\RegistrationSchema;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\View\View;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Session;
@@ -19,6 +21,12 @@ class Create extends Component
 {
     use WithFileUploads;
 
+    private const PROFILE_FIELDS = ['name', 'gender', 'phone', 'address', 'email', 'fingerprintSlot'];
+
+    private const SECRET_FIELDS = ['password', 'passwordConfirmation'];
+
+    private const DOCUMENT_FIELDS = ['photo', 'ktp', 'kk'];
+
     #[Session] public string $name = '';
     #[Session] public string $gender = '';
     #[Session] public string $phone = '';
@@ -26,7 +34,7 @@ class Create extends Component
     #[Session] public string $email = '';
     #[Session] public string $fingerprintSlot = '';
 
-    public int $step = 1;
+    public int $step = RegistrationSchema::STEP_BIODATA;
     public string $password = '';
     public string $passwordConfirmation = '';
     public mixed $photo = null;
@@ -54,7 +62,7 @@ class Create extends Component
 
     public function updatedFingerprintSlot(string $value): void
     {
-        $this->fingerprintSlot = substr(preg_replace('/\D+/', '', $value) ?? '', 0, 3);
+        $this->fingerprintSlot = substr(preg_replace('/\D+/', '', $value) ?? '', 0, RegistrationSchema::SLOT_DIGITS);
     }
 
     public function updatedPhoto(): void
@@ -75,12 +83,12 @@ class Create extends Component
     private function validateDocumentUpload(string $field): void
     {
         try {
-            $this->validateOnly($field, [
-                $field => ['bail', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
-            ], [
-                $field.'.mimes' => 'Format dokumen harus JPG, JPEG, PNG, atau PDF.',
-                $field.'.max' => 'Ukuran dokumen maksimal 2 MB.',
-            ]);
+            $this->validateOnly(
+                $field,
+                AdminRegistrationRules::only([$field]),
+                AdminRegistrationRules::messages(),
+                AdminRegistrationRules::attributes(),
+            );
         } catch (ValidationException $exception) {
             $messages = $exception->validator->errors()->get($field);
             $this->{$field} = null;
@@ -95,63 +103,42 @@ class Create extends Component
     public function nextStep(): void
     {
         $this->validateStep($this->step);
-        $this->step = min(4, $this->step + 1);
+        $this->step = min(RegistrationSchema::STEP_REVIEW, $this->step + 1);
     }
 
     public function previousStep(): void
     {
-        $this->step = max(1, $this->step - 1);
+        $this->step = max(RegistrationSchema::STEP_BIODATA, $this->step - 1);
     }
 
     public function editStep(int $step): void
     {
-        if (in_array($step, [1, 2, 3], true)) $this->step = $step;
+        if ($step >= RegistrationSchema::STEP_BIODATA && $step <= RegistrationSchema::STEP_ACCOUNT) {
+            $this->step = $step;
+        }
     }
 
     private function validateStep(int $step): void
     {
-        if ($step === 1) {
-            $this->validate([
-                'name' => ['required', 'string', 'max:100'],
-                'gender' => ['required', 'in:Laki-laki,Perempuan'],
-                'phone' => ['nullable', 'regex:/^8\d{7,12}$/'],
-                'address' => ['nullable', 'string', 'max:255'],
-            ], ['phone.regex' => 'Nomor HP harus 8–13 digit dan diawali angka 8.']);
-        } elseif ($step === 2) {
-            $this->validate([
-                'photo' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
-                'ktp' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
-                'kk' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
-            ], [
-                'photo.required' => 'Pasfoto wajib diunggah.',
-                'ktp.required' => 'KTP wajib diunggah.',
-                'kk.required' => 'Kartu Keluarga wajib diunggah.',
-                'photo.max' => 'Ukuran dokumen maksimal 2 MB.',
-                'ktp.max' => 'Ukuran dokumen maksimal 2 MB.',
-                'kk.max' => 'Ukuran dokumen maksimal 2 MB.',
-            ]);
-        } elseif ($step === 3) {
-            $this->validate([
-                'email' => ['required', 'email', 'max:100', 'unique:users,email'],
-                'fingerprintSlot' => ['required', 'regex:/^[0-9]{3}$/', 'numeric', 'between:1,127', function ($attribute, $value, $fail): void {
-                    if (RegistrasiBiometrik::query()->where('slot_fingerprint', (int) $value)->exists()) $fail('ID-Slot Fingerprint sudah digunakan karyawan lain.');
-                }],
-                'password' => ['required', 'string', 'min:8', 'regex:/^(?=.*[A-Za-z])(?=.*\d).+$/'],
-                'passwordConfirmation' => ['required', 'same:password'],
-            ], ['email.unique' => 'Email tersebut sudah digunakan oleh akun lain.', 'passwordConfirmation.same' => 'Konfirmasi password tidak cocok.']);
+        $rules = AdminRegistrationRules::forStep($step);
+
+        if ($rules === []) {
+            return;
         }
+
+        $this->validate($rules, AdminRegistrationRules::messages(), AdminRegistrationRules::attributes());
     }
 
     public function togglePassword(string $field): void
     {
-        if (in_array($field, ['password', 'passwordConfirmation'], true)) {
+        if (in_array($field, self::SECRET_FIELDS, true)) {
             $this->visiblePassword = $this->visiblePassword === $field ? '' : $field;
         }
     }
 
     public function openPreview(string $type): void
     {
-        abort_unless(in_array($type, ['photo', 'ktp', 'kk'], true) && $this->{$type}, 404);
+        abort_unless(in_array($type, self::DOCUMENT_FIELDS, true) && $this->{$type}, 404);
         $this->previewType = $type;
     }
 
@@ -187,6 +174,31 @@ class Create extends Component
         ];
     }
 
+    /** Definisi tampilan dokumen; format dan batas ukuran mengikuti RegistrationSchema. */
+    #[Computed]
+    public function documentTypes(): array
+    {
+        return [
+            'photo' => $this->documentType('pasfoto', 'Pasfoto Admin', 'Pasfoto resmi Admin'),
+            'ktp' => $this->documentType('ktp', 'Kartu Tanda Penduduk (KTP)', 'Dokumen identitas'),
+            'kk' => $this->documentType('kk', 'Kartu Keluarga (KK)', 'Dokumen keluarga'),
+        ];
+    }
+
+    private function documentType(string $schemaKey, string $label, string $hint): array
+    {
+        $definition = RegistrationSchema::document($schemaKey);
+
+        return [
+            'label' => $label,
+            'hint' => $hint,
+            'formats' => strtoupper(implode(', ', $definition['extensions'])),
+            'limit' => ($definition['max_kb'] / 1024).' MB',
+            'limit_kb' => $definition['max_kb'],
+            'accept' => '.'.implode(',.', $definition['extensions']),
+        ];
+    }
+
     #[Computed]
     public function previewUrl(): ?string
     {
@@ -212,49 +224,54 @@ class Create extends Component
     #[Computed]
     public function slotAvailable(): ?bool
     {
-        if (! preg_match('/^[0-9]{3}$/', $this->fingerprintSlot) || (int) $this->fingerprintSlot < 1 || (int) $this->fingerprintSlot > 127) return null;
-        return ! RegistrasiBiometrik::query()->where('slot_fingerprint', (int) $this->fingerprintSlot)->exists();
+        $slot = (int) $this->fingerprintSlot;
+
+        if (
+            ! preg_match('/^[0-9]{'.RegistrationSchema::SLOT_DIGITS.'}$/', $this->fingerprintSlot)
+            || $slot < RegistrationSchema::SLOT_MIN
+            || $slot > RegistrationSchema::SLOT_MAX
+        ) {
+            return null;
+        }
+
+        return app(FingerprintSlotAvailability::class)->isAvailable($slot);
     }
 
     public function finalize(CreateAdminAccount $creator): void
     {
-        $this->validateStep(1);
-        $this->validateStep(2);
-        $this->validateStep(3);
-        $this->result = $creator->create([
-            'name' => $this->name, 'gender' => $this->gender, 'phone' => $this->phone,
-            'address' => $this->address, 'email' => $this->email,
-            'fingerprint_slot' => $this->fingerprintSlot, 'password' => $this->password,
-            'password_confirmation' => $this->passwordConfirmation,
-        ], ['photo' => $this->photo, 'ktp' => $this->ktp, 'kk' => $this->kk]);
+        foreach ([RegistrationSchema::STEP_BIODATA, RegistrationSchema::STEP_DOCUMENTS, RegistrationSchema::STEP_ACCOUNT] as $step) {
+            $this->validateStep($step);
+        }
+
+        $this->result = $creator->create($this->accountInput(), $this->documentInput());
         $this->success = true;
-        $this->reset(['password', 'passwordConfirmation']);
-        $this->name = '';
-        $this->gender = '';
-        $this->phone = '';
-        $this->address = '';
-        $this->email = '';
-        $this->fingerprintSlot = '';
+        $this->reset([...self::PROFILE_FIELDS, ...self::SECRET_FIELDS]);
     }
 
     public function createAnother(): void
     {
-        $this->name = '';
-        $this->gender = '';
-        $this->phone = '';
-        $this->address = '';
-        $this->email = '';
-        $this->fingerprintSlot = '';
-        $this->password = '';
-        $this->passwordConfirmation = '';
-        $this->photo = null;
-        $this->ktp = null;
-        $this->kk = null;
-        $this->previewType = null;
-        $this->visiblePassword = '';
-        $this->result = [];
-        $this->success = false;
-        $this->step = 1;
+        $this->reset([
+            ...self::PROFILE_FIELDS,
+            ...self::SECRET_FIELDS,
+            ...self::DOCUMENT_FIELDS,
+            'previewType',
+            'visiblePassword',
+            'result',
+            'success',
+            'step',
+        ]);
+    }
+
+    /** @return array<string, string> */
+    private function accountInput(): array
+    {
+        return $this->only([...self::PROFILE_FIELDS, ...self::SECRET_FIELDS]);
+    }
+
+    /** @return array<string, mixed> */
+    private function documentInput(): array
+    {
+        return $this->only(self::DOCUMENT_FIELDS);
     }
 
     public function render(): View

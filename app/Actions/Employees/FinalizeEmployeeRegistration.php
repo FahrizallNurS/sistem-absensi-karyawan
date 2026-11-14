@@ -2,11 +2,12 @@
 
 namespace App\Actions\Employees;
 
-use App\Models\Karyawan;
-use App\Models\RegistrasiBiometrik;
 use App\Models\User;
+use App\Services\Employees\EmployeeRecordFactory;
 use App\Services\Employees\EmployeeRegistrationDraft;
+use App\Support\Employees\EmployeeAccountData;
 use App\Support\Employees\EmployeeRegistrationRules;
+use App\Support\Employees\RegistrationUniqueViolation;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,10 @@ use Throwable;
 
 final class FinalizeEmployeeRegistration
 {
+    public function __construct(private readonly EmployeeRecordFactory $records)
+    {
+    }
+
     public function handle(
         EmployeeRegistrationDraft $draft,
         array $validatedInput,
@@ -36,12 +41,20 @@ final class FinalizeEmployeeRegistration
         );
 
         $biodata = $validated['form'];
-        $account = [
-            'accountEmail' => $validated['accountEmail'],
-            // "001" disimpan sebagai integer 1.
-            'fingerprintSlot' => (int) $validated['fingerprintSlot'],
-            'password' => $validated['password'],
-        ];
+
+        $account = new EmployeeAccountData(
+            role: User::ROLE_KARYAWAN,
+            name: (string) $biodata['name'],
+            email: (string) $validated['accountEmail'],
+            password: (string) $validated['password'],
+            gender: (string) $biodata['gender'],
+            position: (string) $biodata['position'],
+            phone: $biodata['phone'] ?? null,
+            address: $biodata['address'] ?? null,
+        );
+
+        // "001" disimpan sebagai integer 1.
+        $fingerprintSlot = (int) $validated['fingerprintSlot'];
 
         $photoPath = null;
         $ktpPath = null;
@@ -49,8 +62,8 @@ final class FinalizeEmployeeRegistration
 
         try {
             $user = DB::transaction(function () use (
-                $biodata,
                 $account,
+                $fingerprintSlot,
                 $photo,
                 $ktp,
                 $kk,
@@ -76,23 +89,17 @@ final class FinalizeEmployeeRegistration
                     'KK'
                 );
 
-                $user = $this->createUser(
-                    $biodata,
-                    $account
-                );
+                // profil_foto_path sengaja tidak diisi: foto profil akun
+                // diunggah terpisah. Pasfoto hanya disimpan di karyawan.pas_foto_path.
+                $user = $this->records->createUser($account);
 
-                $karyawan = $this->createKaryawan(
-                    $user->id,
-                    $biodata,
-                    $photoPath,
-                    $ktpPath,
-                    $kkPath
-                );
+                $karyawan = $this->records->createKaryawan($user, $account, [
+                    'pas_foto_path' => $photoPath,
+                    'ktp_path' => $ktpPath,
+                    'kk_path' => $kkPath,
+                ]);
 
-                $this->createBiometrik(
-                    $karyawan->id,
-                    $account['fingerprintSlot']
-                );
+                $this->records->createBiometrik($karyawan, $fingerprintSlot);
 
                 return $user;
             });
@@ -197,91 +204,14 @@ final class FinalizeEmployeeRegistration
         return $path;
     }
 
-    private function createUser(
-        array $biodata,
-        array $account
-    ): User {
-        $user = new User();
-
-        $user->nama = trim((string) $biodata['name']);
-
-        $user->email = mb_strtolower(
-            trim((string) $account['accountEmail'])
-        );
-
-        // Model User menggunakan cast password => hashed.
-        $user->password = $account['password'];
-
-        $user->role = 'karyawan';
-        $user->is_active = true;
-
-        $phone = trim((string) ($biodata['phone'] ?? ''));
-        $address = trim((string) ($biodata['address'] ?? ''));
-
-        $user->no_hp = $phone !== ''
-            ? '+62'.$phone
-            : null;
-
-        $user->alamat = $address !== ''
-            ? $address
-            : null;
-
-        // profil_foto_path sengaja tidak diisi: foto profil akun
-        // diunggah terpisah. Pasfoto hanya disimpan di karyawan.pas_foto_path.
-
-        $user->save();
-
-        return $user;
-    }
-
-    private function createKaryawan(
-        int $userId,
-        array $biodata,
-        string $photoPath,
-        string $ktpPath,
-        string $kkPath
-    ): Karyawan {
-        $karyawan = new Karyawan();
-
-        $karyawan->users_id = $userId;
-        $karyawan->jk_karyawan = $biodata['gender'];
-        $karyawan->jabatan = $biodata['position'];
-
-        $karyawan->pas_foto_path = $photoPath;
-        $karyawan->ktp_path = $ktpPath;
-        $karyawan->kk_path = $kkPath;
-
-        $karyawan->save();
-
-        return $karyawan;
-    }
-
-    private function createBiometrik(
-        int $karyawanId,
-        int $fingerprintSlot
-    ): void {
-        $biometrik = new RegistrasiBiometrik();
-
-        $biometrik->karyawan_id = $karyawanId;
-        $biometrik->slot_fingerprint = $fingerprintSlot;
-
-        $biometrik->save();
-    }
-
     private function uniqueViolationField(
         UniqueConstraintViolationException $exception
     ): ?string {
-        $message = strtolower($exception->getMessage());
-
-        if (str_contains($message, 'slot_fingerprint')) {
-            return 'fingerprintSlot';
-        }
-
-        if (str_contains($message, 'email')) {
-            return 'accountEmail';
-        }
-
-        return null;
+        return match (RegistrationUniqueViolation::field($exception)) {
+            RegistrationUniqueViolation::EMAIL => 'accountEmail',
+            RegistrationUniqueViolation::SLOT => 'fingerprintSlot',
+            default => null,
+        };
     }
 
     private function discardFiles(array $paths): void
