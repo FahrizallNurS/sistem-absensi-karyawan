@@ -1,6 +1,6 @@
 @props([
     'label',
-    'selectAction',
+    'model',
     'clearAction',
     'selected' => null,
     'error' => null,
@@ -11,7 +11,14 @@
     'button' => 'Pilih File',
 ])
 
-<div x-data {{ $attributes->class(['min-w-0']) }}>
+<div
+    x-data="{ uploading: false, progress: 0 }"
+    x-on:livewire-upload-start="uploading = true; progress = 0"
+    x-on:livewire-upload-progress="progress = $event.detail.progress"
+    x-on:livewire-upload-finish="uploading = false"
+    x-on:livewire-upload-error="uploading = false"
+    {{ $attributes->class(['min-w-0']) }}
+>
 
     <p class="text-sm font-semibold text-slate-900">
         {{ $label }}
@@ -20,25 +27,17 @@
         @endif
     </p>
 
-    {{-- Input tidak mengunggah isi file; hanya nama dan ukuran yang dikirim --}}
+    {{-- Input sungguhan: Livewire mengunggah file ke properti $model --}}
     <input
         type="file"
         x-ref="input"
+        wire:model="{{ $model }}"
         accept="{{ $accept }}"
         class="hidden"
         aria-label="Pilih {{ $label }}"
-        x-on:change="
-            const file = $event.target.files?.[0];
-
-            if (file) {
-                $wire.{{ $selectAction }}(file.name, file.size);
-            }
-
-            $event.target.value = '';
-        "
     />
 
-    @if (is_array($selected))
+    @if ($selected !== null)
         {{-- File terpilih --}}
         <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50 p-3">
             <div class="flex min-w-0 items-center gap-3">
@@ -49,13 +48,13 @@
                 <div class="min-w-0">
                     <p
                         class="truncate text-sm font-semibold text-slate-900"
-                        title="{{ $selected['name'] }}"
+                        title="{{ $selected->getClientOriginalName() }}"
                     >
-                        {{ $selected['name'] }}
+                        {{ $selected->getClientOriginalName() }}
                     </p>
 
                     <p class="text-xs text-slate-500">
-                        {{ $selected['size'] }} · Disiapkan (Simulasi)
+                        {{ \Illuminate\Support\Number::fileSize($selected->getSize(), precision: 1) }}
                     </p>
                 </div>
             </div>
@@ -104,8 +103,10 @@
                 size="sm"
                 class="mt-3"
                 x-on:click="$refs.input.click()"
+                x-bind:disabled="uploading"
             >
-                {{ $button }}
+                <span x-show="! uploading">{{ $button }}</span>
+                <span x-show="uploading" x-cloak>Mengunggah <span x-text="progress"></span>%</span>
             </x-ui.button>
         </div>
     @endif

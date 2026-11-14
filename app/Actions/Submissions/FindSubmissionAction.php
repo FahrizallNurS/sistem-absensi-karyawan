@@ -146,6 +146,7 @@ final class FindSubmissionAction
             ? null
             : (float) $submission->nominal;
 
+        // DIUBAH: key 'note' => null dihapus (tidak punya sumber data).
         $detail = [
             'expense_date' => $this->date($submission->tanggal_transaksi),
             'purpose' => $submission->keperluan_pengeluaran,
@@ -153,7 +154,6 @@ final class FindSubmissionAction
             'amount_label' => $amount === null
                 ? '-'
                 : 'Rp'.number_format($amount, 0, ',', '.'),
-            'note' => null,
         ];
 
         $receipt = $this->attachment($submission->file_lampiran_path);
@@ -162,10 +162,12 @@ final class FindSubmissionAction
             $detail['receipt'] = $receipt;
         }
 
+        // DIUBAH: catatan admin ikut dipetakan bersama bukti transfer.
         $transferProof = $this->attachment($submission->bukti_transfer_path);
 
         if ($transferProof !== null) {
             $detail['transfer_proof'] = $transferProof;
+            $detail['transfer_note'] = $submission->catatan_admin;
         }
 
         return $this->base(
@@ -203,6 +205,8 @@ final class FindSubmissionAction
             'status' => StatusPengajuan::fromDatabase($submission->status)
                 ?->key() ?? 'menunggu',
             'rejection_reason' => $submission->alasan_penolakan,
+            // BARU: waktu pengajuan diproses admin (null jika masih Pending)
+            'processed_at' => $submission->diproses_pada?->toIso8601String(),
             'detail' => $detail,
         ];
     }
@@ -228,6 +232,7 @@ final class FindSubmissionAction
             'name' => basename(str_replace('\\', '/', $path)),
             'size' => 'Lampiran',
             'path' => Storage::url($path),
+            'disk_path' => $path,
         ];
     }
 

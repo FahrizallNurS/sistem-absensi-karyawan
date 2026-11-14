@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'diproses_pada',
     'alasan_penolakan',
     'bukti_transfer_path',
+    'catatan_admin',
 ])]
 class PengajuanReimbursement extends Model
 {

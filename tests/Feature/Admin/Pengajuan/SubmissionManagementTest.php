@@ -122,8 +122,7 @@ final class SubmissionManagementTest extends TestCase
             ->assertOk()
             ->assertSee('Budi Santoso')
             ->assertSee('Cuti tahunan')
-            ->assertSee('Menghadiri acara keluarga.')
-            ->assertSee('mode baca');
+            ->assertSee('Menghadiri acara keluarga.');
     }
 
     public function test_detail_page_rejects_submission_from_another_type(): void

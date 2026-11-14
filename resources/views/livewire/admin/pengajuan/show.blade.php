@@ -139,6 +139,8 @@
 
             @elseif ($reimbursement)
 
+                {{-- DIUBAH: cabang reimbursement kini read-only (tanpa form edit) --}}
+
                 {{-- Tanggal Transaksi --}}
                 <x-pengajuan.detail-field
                     label="Tanggal Transaksi"
@@ -151,15 +153,6 @@
                     label="Keperluan Pengeluaran"
                     :value="$detail['purpose']"
                 />
-
-                {{-- Keterangan (opsional) --}}
-                @if (filled($detail['note'] ?? null))
-                    <x-pengajuan.detail-field
-                        label="Keterangan Tambahan"
-                        :value="$detail['note']"
-                        :multiline="true"
-                    />
-                @endif
 
                 {{-- Nominal --}}
                 <div>
@@ -198,23 +191,6 @@
                     empty-text="Tidak ada bukti transaksi"
                     :attachment="$detail['receipt'] ?? null"
                 />
-
-                {{-- Bukti Transfer (setelah diterima) --}}
-                @if (! empty($detail['transfer_proof']))
-                    <x-pengajuan.attachment-preview
-                        title="Bukti Transfer"
-                        preview-title="Preview Bukti Transfer"
-                        :attachment="$detail['transfer_proof']"
-                    />
-
-                    @if (filled($detail['transfer_note'] ?? null))
-                        <x-pengajuan.detail-field
-                            label="Catatan Admin"
-                            :value="$detail['transfer_note']"
-                            :multiline="true"
-                        />
-                    @endif
-                @endif
 
             @else
 
@@ -286,7 +262,16 @@
         @endif
     </section>
 
-    {{-- Kembali --}}
+    @if ($notice)
+        <x-ui.notice :tone="$noticeTone" class="mt-3">
+            {{ $notice }}
+        </x-ui.notice>
+    @endif
+
+    {{-- Hasil peninjauan (disetujui / ditolak) --}}
+    <x-pengajuan.decision-result :submission="$submission" />
+
+    {{-- DIUBAH: tombol Hapus dihapus, hanya tersisa Kembali --}}
     <div class="mt-14 flex justify-end">
         <x-ui.button
             variant="soft"
@@ -300,9 +285,11 @@
 
     {{-- Decision Modal --}}
     @if ($showDecisionModal)
+        {{-- DIUBAH: tambah prop transfer-proof --}}
         <x-pengajuan.decision-modal
             :submission="$submission"
             :mode="$decisionMode"
+            :transfer-proof="$transferProof"
         />
     @endif
 

@@ -107,14 +107,16 @@ final class SubmissionController extends Controller
             throw MobileSubmissionException::notFound();
         }
 
+        // DIUBAH: pakai 'disk_path' (path relatif di disk),
+        // bukan 'path' yang berisi URL.
         $path = match ($type) {
             JenisPengajuan::Izin => data_get(
                 $submission,
-                'detail.attachment.path',
+                'detail.attachment.disk_path',
             ),
             JenisPengajuan::Reimbursement => data_get(
                 $submission,
-                'detail.receipt.path',
+                'detail.receipt.disk_path',
             ),
             default => null,
         };
@@ -138,9 +140,10 @@ final class SubmissionController extends Controller
             throw MobileSubmissionException::notFound();
         }
 
+        // DIUBAH: 'path' -> 'disk_path'
         return $this->stream(
             $storage,
-            data_get($submission, 'detail.transfer_proof.path'),
+            data_get($submission, 'detail.transfer_proof.disk_path'),
         );
     }
 

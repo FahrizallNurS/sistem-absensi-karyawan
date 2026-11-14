@@ -157,8 +157,8 @@
                 <x-ui.file-picker
                     label="Bukti Transfer"
                     :required="true"
+                    model="transferProof"
                     :selected="$transferProof"
-                    select-action="selectTransferProof"
                     clear-action="clearTransferProof"
                     :error="$errors->first('transferProof')"
                     accept=".jpg,.jpeg,.png,image/jpeg,image/png"
