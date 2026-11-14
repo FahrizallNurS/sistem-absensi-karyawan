@@ -50,6 +50,7 @@ class AppServiceProvider extends ServiceProvider
                 'email' => $user->email,
                 'position' => 'Administrator',
                 'initials' => $initials ?: 'A',
+                'profile_photo_url' => $user->profil_foto_path ? asset('storage/' . $user->profil_foto_path) : null,
             ]);
         });
     }

@@ -4,7 +4,10 @@ namespace App\Actions\Attendance;
 
 use App\Enums\JenisPresensi;
 use App\Models\LogPresensi;
+use App\Models\PengajuanCuti;
+use App\Models\PengajuanIzin;
 use App\Models\RekapPresensi;
+use App\Models\JadwalKerja;
 use App\Support\Attendance\LatenessCalculator;
 use App\Support\Attendance\ScheduleResolver;
 use Carbon\CarbonInterface;
@@ -27,9 +30,17 @@ final class RebuildDailyRecap
             ->get();
 
         $firstIn = $logs->first(fn (LogPresensi $log) => $log->jenis_presensi === JenisPresensi::Masuk);
-        $lastOut = $logs->last(fn (LogPresensi $log) => $log->jenis_presensi === JenisPresensi::Keluar);
+        $firstOut = $logs->first(fn (LogPresensi $log) => $log->jenis_presensi === JenisPresensi::Keluar);
 
         $schedule = $this->schedules->forDate($karyawanId, $date);
+
+        $approvedStatus = $this->checkApprovedSubmission($karyawanId, $date);
+
+        $isWorkday = $this->isWorkday($schedule, $date);
+
+        $statusKehadiran = $isWorkday
+            ? ($approvedStatus ?? ($firstIn !== null ? 'Hadir' : 'Tidak-Hadir'))
+            : 'Libur';
 
         return RekapPresensi::updateOrCreate(
             [
@@ -39,13 +50,51 @@ final class RebuildDailyRecap
             [
                 'jadwal_kerja_id' => $schedule->id,
                 'waktu_masuk' => $firstIn?->waktu_presensi,
-                'waktu_keluar' => $lastOut?->waktu_presensi,
-                'status_kehadiran' => 'Hadir',
-                'menit_terlambat' => $firstIn !== null
+                'waktu_keluar' => $firstOut?->waktu_presensi,
+                'status_kehadiran' => $statusKehadiran,
+                'menit_terlambat' => $firstIn !== null && $statusKehadiran === 'Hadir'
                     ? $this->lateness->minutesLate($schedule, $firstIn->waktu_presensi)
                     : null,
-                'catatan' => $firstIn === null ? 'Tidak ada tap masuk' : null,
+                'catatan' => $firstIn === null && $statusKehadiran === 'Hadir' ? 'Tidak ada tap masuk' : null,
             ]
         );
+    }
+
+    private function checkApprovedSubmission(int $karyawanId, CarbonInterface $date): ?string
+    {
+        $dateString = $date->toDateString();
+
+        $izin = PengajuanIzin::query()
+            ->where('karyawan_id', $karyawanId)
+            ->where('status', 'Disetujui')
+            ->whereDate('tanggal_mulai', '<=', $dateString)
+            ->whereDate('tanggal_selesai', '>=', $dateString)
+            ->exists();
+
+        if ($izin) {
+            return 'Izin';
+        }
+
+        $cuti = PengajuanCuti::query()
+            ->where('karyawan_id', $karyawanId)
+            ->where('status', 'Disetujui')
+            ->whereDate('tanggal_mulai', '<=', $dateString)
+            ->whereDate('tanggal_selesai', '>=', $dateString)
+            ->exists();
+
+        if ($cuti) {
+            return 'Cuti';
+        }
+
+        return null;
+    }
+
+    private function isWorkday(JadwalKerja $schedule, CarbonInterface $date): bool
+    {
+        $dayName = mb_strtolower($date->locale('id')->dayName);
+
+        $hariKerja = $schedule->hari_kerja ?? ['senin', 'selasa', 'rabu', 'kamis', 'jumat'];
+
+        return in_array($dayName, $hariKerja, true);
     }
 }

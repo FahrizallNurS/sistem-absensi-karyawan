@@ -3,19 +3,24 @@
 namespace App\Livewire\Admin\Karyawan;
 
 use App\Models\User;
+use App\Actions\Biometric\ReleaseFingerprintSlot;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Layout('layouts::admin', [
     'title' => 'Detail Karyawan | Presensi Pintar',
 ])]
 class Show extends Component
 {
+    use WithFileUploads;
+
     #[Locked]
     public int $employeeId;
 
@@ -26,7 +31,11 @@ class Show extends Component
 
     public array $form = [];
 
-    public array $replacementNames = [];
+    public $pasfotoFile = null;
+
+    public $ktpFile = null;
+
+    public $kkFile = null;
 
     public ?string $notice = null;
 
@@ -64,7 +73,9 @@ class Show extends Component
             'email' => $user->email,
         ];
 
-        $this->replacementNames = [];
+        $this->pasfotoFile = null;
+        $this->ktpFile = null;
+        $this->kkFile = null;
 
         $this->resetValidation();
     }
@@ -79,10 +90,24 @@ class Show extends Component
 
     public function cancelEditing(): void
     {
+        $this->clearFiles();
         $this->loadForm();
 
         $this->notice = null;
         $this->isEditing = false;
+    }
+
+    private function clearFiles(): void
+    {
+        if ($this->pasfotoFile) {
+            $this->pasfotoFile->delete();
+        }
+        if ($this->ktpFile) {
+            $this->ktpFile->delete();
+        }
+        if ($this->kkFile) {
+            $this->kkFile->delete();
+        }
     }
 
     public function saveChanges(): void
@@ -103,12 +128,17 @@ class Show extends Component
                 'max:255',
                 Rule::unique('users', 'email')->ignore($this->employeeId),
             ],
+            'pasfotoFile' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'ktpFile' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'kkFile' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
         ], [
             'required' => ':attribute wajib diisi.',
             'email' => 'Format email tidak valid.',
             'min' => ':attribute terlalu pendek.',
             'max' => ':attribute terlalu panjang.',
             'in' => ':attribute tidak valid.',
+            'file' => ':attribute harus berupa file.',
+            'mimes' => ':attribute harus format JPG, JPEG, PNG, atau PDF.',
         ], [
             'form.name' => 'Nama lengkap',
             'form.address' => 'Alamat',
@@ -116,10 +146,14 @@ class Show extends Component
             'form.phone' => 'Nomor HP',
             'form.position' => 'Jabatan',
             'form.email' => 'Email login',
+            'pasfotoFile' => 'Pasfoto',
+            'ktpFile' => 'Foto KTP',
+            'kkFile' => 'Kartu Keluarga',
         ]);
 
         DB::transaction(function () use ($validated) {
-            $user = User::findOrFail($this->employeeId);
+            $user = User::with('karyawan')->findOrFail($this->employeeId);
+
             $user->nama = trim($validated['form']['name']);
             $user->email = mb_strtolower(trim($validated['form']['email']));
 
@@ -135,10 +169,39 @@ class Show extends Component
             if ($karyawan) {
                 $karyawan->jabatan = trim($validated['form']['position']);
                 $karyawan->jk_karyawan = $validated['form']['gender'] === 'Laki-laki' ? 'L' : 'P';
+
+                if ($this->pasfotoFile) {
+                    $oldPath = $karyawan->pas_foto_path;
+                    $newPath = $this->pasfotoFile->store('employee-profile-photos', 'public');
+                    $karyawan->pas_foto_path = $newPath;
+                    if ($oldPath && Storage::disk('public')->exists($oldPath)) {
+                        Storage::disk('public')->delete($oldPath);
+                    }
+                }
+
+                if ($this->ktpFile) {
+                    $oldPath = $karyawan->ktp_path;
+                    $newPath = $this->ktpFile->store('employee-ktp', 'public');
+                    $karyawan->ktp_path = $newPath;
+                    if ($oldPath && Storage::disk('public')->exists($oldPath)) {
+                        Storage::disk('public')->delete($oldPath);
+                    }
+                }
+
+                if ($this->kkFile) {
+                    $oldPath = $karyawan->kk_path;
+                    $newPath = $this->kkFile->store('employee-kk', 'public');
+                    $karyawan->kk_path = $newPath;
+                    if ($oldPath && Storage::disk('public')->exists($oldPath)) {
+                        Storage::disk('public')->delete($oldPath);
+                    }
+                }
+
                 $karyawan->save();
             }
         });
 
+        $this->clearFiles();
         $this->loadForm();
 
         $this->isEditing = false;
@@ -146,9 +209,6 @@ class Show extends Component
         $this->notice = 'Perubahan data karyawan berhasil disimpan ke database.';
     }
 
-    /**
-     * Reset password ke default "crog2026" menggunakan Hash::make secara eksplisit
-     */
     public function resetPassword(): void
     {
         $user = User::findOrFail($this->employeeId);
@@ -158,9 +218,6 @@ class Show extends Component
         $this->notice = 'Password akun '.$user->nama.' berhasil direset menjadi default "crog2026".';
     }
 
-    /**
-     * Toggle status aktif / nonaktif akun karyawan
-     */
     public function toggleActiveStatus(): void
     {
         $user = User::findOrFail($this->employeeId);
@@ -171,16 +228,29 @@ class Show extends Component
         $this->notice = 'Akun karyawan berhasil '.$statusText.'.';
     }
 
-    /**
-     * Hapus karyawan menggunakan Soft Delete (User & Karyawan)
-     */
     public function deleteEmployee(): void
     {
         DB::transaction(function () {
             $user = User::with('karyawan')->findOrFail($this->employeeId);
 
             if ($user->karyawan) {
-                $user->karyawan->delete();
+                $karyawan = $user->karyawan;
+
+                if ($karyawan->pas_foto_path && Storage::disk('public')->exists($karyawan->pas_foto_path)) {
+                    Storage::disk('public')->delete($karyawan->pas_foto_path);
+                }
+
+                if ($karyawan->ktp_path && Storage::disk('public')->exists($karyawan->ktp_path)) {
+                    Storage::disk('public')->delete($karyawan->ktp_path);
+                }
+
+                if ($karyawan->kk_path && Storage::disk('public')->exists($karyawan->kk_path)) {
+                    Storage::disk('public')->delete($karyawan->kk_path);
+                }
+
+                app(ReleaseFingerprintSlot::class)->handle($karyawan);   // ← BARIS BARU
+
+                $karyawan->delete();
             }
 
             $user->delete();
@@ -226,9 +296,13 @@ class Show extends Component
     {
         $user = User::with('karyawan')->findOrFail($this->employeeId);
 
-        $pasfotoPath = $user->profil_foto_path ?? $user->karyawan?->pas_foto_path;
+        $pasfotoPath = $user->karyawan?->pas_foto_path;
         $ktpPath = $user->karyawan?->ktp_path;
         $kkPath = $user->karyawan?->kk_path;
+        $profilePhotoPath = $user->profil_foto_path;
+        $profilePhotoUrl = $profilePhotoPath 
+            ? asset('storage/' . $profilePhotoPath) 
+            : null;
 
         $employee = [
             'id' => $user->id,
@@ -241,6 +315,7 @@ class Show extends Component
             'position' => $user->karyawan?->jabatan ?? '-',
             'gender' => $user->karyawan?->jk_karyawan === 'L' ? 'Laki-laki' : ($user->karyawan?->jk_karyawan === 'P' ? 'Perempuan' : '-'),
             'employee_code' => $user->karyawan?->employee_code ?? '-',
+            'profile_photo_url' => $profilePhotoUrl,
             'documents' => [
                 'pasfoto' => (bool) $pasfotoPath,
                 'ktp' => (bool) $ktpPath,

@@ -47,9 +47,8 @@ final class CompleteEnrollment
 
     private function assertValidTemplate(string $template): void
     {
-        $binary = base64_decode($template, true);
 
-        if ($binary === false || $binary === '') {
+        if (empty($template)) {
             throw DeviceException::invalidTemplate();
         }
     }

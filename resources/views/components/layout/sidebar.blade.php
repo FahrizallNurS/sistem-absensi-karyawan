@@ -26,6 +26,12 @@
             'match' => 'admin.presensi.*',
         ],
         [
+            'label' => 'Rekap',
+            'icon' => 'clipboard-check',
+            'route' => 'admin.rekap.daily',
+            'match' => 'admin.rekap.*',
+        ],
+        [
             'label' => 'Profil',
             'icon' => 'user',
             'route' => 'admin.profil.index',
@@ -111,9 +117,17 @@
             class="flex items-center gap-3 rounded-lg p-2"
             x-bind:class="sidebarExpanded ? '' : 'justify-center'"
         >
-            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-700 text-sm font-semibold text-white">
-                {{ $adminIdentity['initials'] }}
-            </div>
+            @if (!empty($adminIdentity['profile_photo_url']))
+                <img
+                    src="{{ $adminIdentity['profile_photo_url'] }}"
+                    alt="Foto {{ $adminIdentity['name'] }}"
+                    class="h-9 w-9 shrink-0 rounded-full object-cover"
+                />
+            @else
+                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-700 text-sm font-semibold text-white">
+                    {{ $adminIdentity['initials'] }}
+                </div>
+            @endif
 
             <div x-show="sidebarExpanded" x-cloak class="min-w-0">
                 <p class="truncate text-sm font-semibold text-slate-900">

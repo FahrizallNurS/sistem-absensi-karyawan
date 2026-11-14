@@ -5,16 +5,10 @@
             <p class="mt-1 text-sm text-slate-500">Kelola informasi pribadi dan keamanan akun Anda.</p>
         </header>
 
-        @if (session('admin_profile_notice'))
-            <div role="status" class="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-                {{ session('admin_profile_notice') }}
-            </div>
-        @endif
-
-        @if ($notice)
-            <div role="status" wire:transition class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
-                {{ $notice }}
-            </div>
+        @if ($notice || session('admin_profile_notice'))
+            <x-ui.notice>
+                {{ $notice ?? session('admin_profile_notice') }}
+            </x-ui.notice>
         @endif
 
         {{-- Kartu identitas, dari satu sumber data mock yang sama dengan topbar. --}}

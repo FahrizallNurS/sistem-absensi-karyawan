@@ -6,6 +6,7 @@ use App\Actions\Attendance\GetAttendanceHistoryAction;
 use App\Models\Karyawan;
 use App\Support\ArrayPagination;
 use App\Support\Attendance\AttendanceRecordStatus;
+use App\Support\Attendance\LatenessFormatter;
 use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -107,11 +108,14 @@ class History extends Component
 
         $rows = collect($history['riwayat'])
             ->map(function (array $item) use ($focusDateIso): array {
+                $lateLabel = LatenessFormatter::format($item['menit_terlambat'] ?? 0);
+
                 return [
                     'date' => $this->formatDate($item['tanggal']),
                     'date_iso' => $item['tanggal'],
                     'check_in' => $item['waktu_masuk'],
                     'check_out' => $item['waktu_keluar'],
+                    'late' => $lateLabel,
                     'status' => AttendanceRecordStatus::resolve(
                         $item['status'],
                         $item['waktu_masuk'] !== null,

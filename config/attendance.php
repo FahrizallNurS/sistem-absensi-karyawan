@@ -7,8 +7,13 @@ return [
     // Antrean offline mesin tertua yang masih diterima (hari).
     'scan_max_age_days' => 7,
 
+    // Aturan lembur (SSOT). Durasi dibulatkan ke bawah per kelipatan ini (menit).
+    'overtime' => [
+        'rounding_step_minutes' => 30,
+    ],
+
     'mobile' => [
-        'timezone' => env('MOBILE_ATTENDANCE_TIMEZONE', 'Asia/Jakarta'),
+        'timezone' => env('APP_TIMEZONE', 'Asia/Jakarta'),
         'max_accuracy_m' => (int) env('MOBILE_ATTENDANCE_MAX_ACCURACY_M', 100),
     ],
 

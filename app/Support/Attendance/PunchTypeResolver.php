@@ -8,8 +8,17 @@ use Carbon\CarbonInterface;
 
 final class PunchTypeResolver
 {
-    public function resolve(JadwalKerja $schedule, CarbonInterface $scannedAt): JenisPresensi
-    {
+    public function resolve(
+        JadwalKerja $schedule,
+        CarbonInterface $scannedAt,
+        bool $hasPunchedToday,
+    ): JenisPresensi {
+        // Tap pertama di hari itu selalu Masuk, walau jamnya sudah di zona keluar.
+        // Keterlambatannya tetap dihitung dari jam masuk jadwal.
+        if (! $hasPunchedToday) {
+            return JenisPresensi::Masuk;
+        }
+
         $start = $scannedAt->copy()->setTimeFromTimeString($schedule->jam_masuk);
         $end = $scannedAt->copy()->setTimeFromTimeString($schedule->jam_pulang);
 

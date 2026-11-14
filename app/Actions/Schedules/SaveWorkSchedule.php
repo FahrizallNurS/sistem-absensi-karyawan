@@ -50,6 +50,7 @@ final class SaveWorkSchedule
             'is_default' => false,
             'is_active' => true,
             'berlaku_mulai' => null,
+            'hari_kerja' => $attributes['hari_kerja'] ?? ['senin', 'selasa', 'rabu', 'kamis', 'jumat'],
         ]);
     }
 
@@ -95,6 +96,7 @@ final class SaveWorkSchedule
             'is_default' => false,
             'is_active' => true,
             'berlaku_mulai' => $tomorrow->toDateString(),
+            'hari_kerja' => $attributes['hari_kerja'] ?? ['senin', 'selasa', 'rabu', 'kamis', 'jumat'],
         ]);
     }
 
@@ -103,7 +105,8 @@ final class SaveWorkSchedule
         return $schedule->nama_jadwal === $attributes['nama_jadwal']
             && substr($schedule->jam_masuk, 0, 5) === $attributes['jam_masuk']
             && substr($schedule->jam_pulang, 0, 5) === $attributes['jam_pulang']
-            && $schedule->toleransi_terlambat === (int) $attributes['toleransi_terlambat'];
+            && $schedule->toleransi_terlambat === (int) $attributes['toleransi_terlambat']
+            && collect($schedule->hari_kerja ?? [])->sort()->values()->all() === collect($attributes['hari_kerja'] ?? [])->sort()->values()->all();
     }
 
     private function syncAssignments(JadwalKerja $root, array $employeeIds): void

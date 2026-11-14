@@ -39,8 +39,8 @@
                     scope="col"
                     @class([
                         'whitespace-nowrap px-5 py-4',
-                        'w-[14%]' => ! $isHistory,
-                        'w-[20%]' => $isHistory,
+                        'w-[12%]' => ! $isHistory,
+                        'w-[16%]' => $isHistory,
                     ])
                 >
                     {{ $field === 'check_in'
@@ -48,6 +48,17 @@
                         : 'Jam Keluar' }}
                 </th>
             @endforeach
+
+            <th
+                scope="col"
+                @class([
+                    'whitespace-nowrap px-5 py-4',
+                    'w-[12%]' => ! $isHistory,
+                    'w-[16%]' => $isHistory,
+                ])
+            >
+                Keterlambatan
+            </th>
 
             <th
                 scope="col"
@@ -159,6 +170,21 @@
                     </td>
                 @endforeach
 
+                {{-- Keterlambatan --}}
+                <td class="px-5 py-5">
+                    <span
+                        @class([
+                            'whitespace-nowrap text-sm tabular-nums',
+                            'font-semibold text-slate-900'
+                                => filled($row['late']),
+                            'text-slate-400'
+                                => blank($row['late']),
+                        ])
+                    >
+                        {{ $row['late'] ?? '—' }}
+                    </span>
+                </td>
+
                 {{-- Status Pencatatan --}}
                 <td class="px-5 py-5">
                     <x-presensi.status-badge
@@ -191,7 +217,7 @@
 
             <tr>
                 <td
-                    colspan="{{ $isHistory ? 4 : 5 }}"
+                    colspan="{{ $isHistory ? 5 : 6 }}"
                     class="px-5 py-12 text-center
                            text-sm text-slate-500"
                 >

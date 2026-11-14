@@ -146,11 +146,11 @@
 
                 @case(3)
 
-                    <div wire:key="wizard-step-3">
-                        <x-karyawan.wizard.step-account
-                            :email-valid="$accountEmailValid"
-                        />
-                    </div>
+                    <x-karyawan.wizard.step-account
+                        :email-valid="$accountEmailValid"
+                        :slots="$fingerprintSlots"
+                        :selected-slot="$fingerprintSlot"
+                    />
 
                     @break
 
@@ -170,14 +170,9 @@
 
         {{-- Error draft --}}
         @error('draft')
-            <div
-                role="alert"
-                class="mt-5 rounded-xl border
-                       border-red-200 bg-red-50
-                       px-5 py-4 text-sm text-red-700"
-            >
+            <x-ui.notice tone="error" class="mt-5">
                 {{ $message }}
-            </div>
+            </x-ui.notice>
         @enderror
 
     </div>

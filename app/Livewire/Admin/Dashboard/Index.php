@@ -2,10 +2,9 @@
 
 namespace App\Livewire\Admin\Dashboard;
 
-use App\Support\ArrayPagination;
-use App\Mock\EmployeeData;
-use App\Mock\SubmissionData;
-use Illuminate\Pagination\LengthAwarePaginator;
+use App\Actions\Submissions\ListSubmissionsAction;
+use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -21,40 +20,39 @@ class Index extends Component
 
     private const PER_PAGE = 5;
 
+    // Definisi "aktif" sama dengan filter aktif di Daftar Karyawan.
     #[Computed]
     public function activeEmployees(): int
     {
-        return EmployeeData::activeCount();
+        return User::query()
+            ->where('role', 'karyawan')
+            ->where('is_active', true)
+            ->count();
     }
 
+    /**
+     * @return array<string, int> jumlah pengajuan menunggu per jenis
+     */
     #[Computed]
-    public function pendingData(): array
+    public function pendingCounts(): array
     {
-        return SubmissionData::pending();
+        return app(ListSubmissionsAction::class)->pendingCountsByType();
     }
 
     #[Computed]
     public function totalPending(): int
     {
-        return count($this->pendingData);
+        return array_sum($this->pendingCounts);
     }
 
-    #[Computed]
-    public function pendingCounts(): array
-    {
-        return array_count_values(
-            array_column($this->pendingData, 'type')
-        );
-    }
-
+    // Terlama lebih dulu (urutan default action), jadi yang paling
+    // lama menunggu muncul paling atas.
     #[Computed]
     public function pendingRequests(): LengthAwarePaginator
     {
-        return ArrayPagination::make(
-            $this->pendingData,
-            $this->getPage(),
-            self::PER_PAGE,
-            route('admin.dashboard')
+        return app(ListSubmissionsAction::class)->execute(
+            status: 'menunggu',
+            perPage: self::PER_PAGE,
         );
     }
 

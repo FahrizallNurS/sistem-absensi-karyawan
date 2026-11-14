@@ -6,6 +6,12 @@
             Tambah Karyawan
         </x-ui.button>
     </x-karyawan.page-header>
+    
+    @if (session('notice'))
+        <x-ui.notice class="mt-6">
+            {{ session('notice') }}
+        </x-ui.notice>
+    @endif
 
     {{-- Search dan Filter --}}
 

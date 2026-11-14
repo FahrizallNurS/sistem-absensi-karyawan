@@ -2,29 +2,29 @@
 
 namespace App\Livewire\Admin\Pengajuan;
 
-use App\Mock\SubmissionData;
+use App\Actions\Submissions\Admin\ApproveSubmissionAction;
+use App\Actions\Submissions\Admin\RejectSubmissionAction;
+use App\Actions\Submissions\FindSubmissionAction;
+use App\Enums\JenisPengajuan;
+use App\Exceptions\SubmissionAlreadyProcessedException;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
-use LogicException;
-use Throwable;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 #[Layout('layouts::admin', [
     'title' => 'Tinjau Pengajuan | Presensi Pintar',
 ])]
 class Show extends Component
 {
-    private const ROUTE_TYPES = [
-        'admin.pengajuan.cuti.show' => 'cuti',
-        'admin.pengajuan.izin.show' => 'izin',
-        'admin.pengajuan.lembur.show' => 'lembur',
-        'admin.pengajuan.reimbursement.show' => 'reimbursement',
-    ];
+    use WithFileUploads;
 
-    private const PROOF_EXTENSIONS = ['jpg', 'jpeg', 'png'];
+    private const MODE_APPROVE = 'approve';
 
-    private const PROOF_MAX_BYTES = 2 * 1024 * 1024;
+    private const MODE_REJECT = 'reject';
 
     #[Locked]
     public int $submissionId;
@@ -33,277 +33,209 @@ class Show extends Component
     public string $submissionType;
 
     #[Locked]
-    public ?string $dialogAction = null;
+    public bool $showDecisionModal = false;
 
-    /**
-     * Bukti transfer reimbursement (mode simulasi: hanya nama dan ukuran).
-     * Diisi lewat selectTransferProof(), bukan langsung dari browser.
-     *
-     * @var array{name: string, size: string}|null
-     */
     #[Locked]
-    public ?array $transferProof = null;
+    public string $decisionMode = self::MODE_APPROVE;
+
+    // BARU: notifikasi hasil proses; 'success' atau 'error'.
+    #[Locked]
+    public ?string $notice = null;
+
+    #[Locked]
+    public string $noticeTone = 'success';
 
     public string $rejectionReason = '';
 
     public string $approvalNote = '';
 
-    public ?string $notice = null;
+    /** @var TemporaryUploadedFile|null */
+    public $transferProof = null;
 
     public function mount(int $submission): void
     {
-        $expectedType = self::ROUTE_TYPES[
-            request()->route()?->getName()
-        ] ?? null;
+        $routeName = request()->route()?->getName();
 
-        abort_if($expectedType === null, 404);
+        $type = collect(JenisPengajuan::cases())
+            ->first(
+                fn (JenisPengajuan $type): bool => $type->routeName() === $routeName
+            );
 
-        $item = SubmissionData::find($submission);
+        abort_if($type === null, 404);
 
-        abort_if(
-            $item === null
-                || $item['type'] !== $expectedType
-                || $item['detail'] === null,
-            404
-        );
+        $item = app(FindSubmissionAction::class)->execute($type, $submission);
+
+        abort_if($item === null, 404);
 
         $this->submissionId = $submission;
-        $this->submissionType = $expectedType;
+        $this->submissionType = $type->value;
     }
 
-    public function openDecisionDialog(string $action): void
+    public function openApproveModal(): void
     {
-        if (! in_array($action, ['approve', 'reject'], true)) {
-            return;
-        }
+        $this->openDecisionModal(self::MODE_APPROVE);
+    }
 
-        if ($this->submission()['status'] !== 'menunggu') {
-            return;
-        }
-
-        $this->resetDialogFields();
-        $this->dialogAction = $action;
+    public function openRejectModal(): void
+    {
+        $this->openDecisionModal(self::MODE_REJECT);
     }
 
     public function cancelDecisionDialog(): void
     {
-        $this->dialogAction = null;
-
-        $this->resetDialogFields();
+        $this->closeDecisionModal();
     }
 
-    /**
-     * Simulasi pemilihan bukti transfer. Saat backend siap, ganti dengan
-     * upload sungguhan (WithFileUploads) dengan aturan yang sama.
-     */
-    public function selectTransferProof(
-        string $filename,
-        int $size
-    ): void {
-        if (! $this->requiresTransferProof()) {
-            return;
+    public function updatedTransferProof(): void
+    {
+        try {
+            $this->validateOnly('transferProof');
+        } catch (ValidationException $exception) {
+            $this->discardTransferProof();
+
+            throw $exception;
         }
-
-        $this->resetValidation('transferProof');
-
-        $filename = basename(
-            str_replace('\\', '/', trim($filename))
-        );
-
-        $extension = strtolower(
-            pathinfo($filename, PATHINFO_EXTENSION)
-        );
-
-        if (
-            $filename === ''
-            || mb_strlen($filename) > 255
-            || ! in_array($extension, self::PROOF_EXTENSIONS, true)
-        ) {
-            $this->transferProof = null;
-
-            $this->addError(
-                'transferProof',
-                'Gunakan file JPG atau PNG.'
-            );
-
-            return;
-        }
-
-        if ($size <= 0 || $size > self::PROOF_MAX_BYTES) {
-            $this->transferProof = null;
-
-            $this->addError(
-                'transferProof',
-                'Ukuran file maksimal 2 MB.'
-            );
-
-            return;
-        }
-
-        $this->transferProof = [
-            'name' => $filename,
-            'size' => $this->formatBytes($size),
-        ];
     }
 
     public function clearTransferProof(): void
     {
-        if (! $this->requiresTransferProof()) {
-            return;
-        }
-
-        $this->transferProof = null;
-
+        $this->discardTransferProof();
         $this->resetValidation('transferProof');
     }
 
-    public function submitDecision(): void
-    {
-        if (! in_array(
-            $this->dialogAction,
-            ['approve', 'reject'],
-            true
-        )) {
-            return;
-        }
+    public function submitDecision(
+        ApproveSubmissionAction $approve,
+        RejectSubmissionAction $reject,
+    ): void {
+        $this->validate();
 
-        if ($this->submission()['status'] !== 'menunggu') {
-            $this->cancelDecisionDialog();
-
-            return;
-        }
-
-        if ($this->dialogAction === 'reject') {
-            $this->rejectionReason = trim($this->rejectionReason);
-
-            $this->validate([
-                'rejectionReason' =>
-                    'required|string|min:5|max:500',
-            ], [
-                'rejectionReason.required' =>
-                    'Alasan penolakan wajib diisi.',
-
-                'rejectionReason.min' =>
-                    'Alasan penolakan minimal 5 karakter.',
-
-                'rejectionReason.max' =>
-                    'Alasan penolakan maksimal 500 karakter.',
-            ]);
-        }
-
-        if ($this->requiresTransferProof()) {
-            $this->approvalNote = trim($this->approvalNote);
-
-            $this->validate([
-                'transferProof' => 'required',
-                'approvalNote' => 'nullable|string|max:500',
-            ], [
-                'transferProof.required' =>
-                    'Bukti transfer wajib diunggah.',
-
-                'approvalNote.max' =>
-                    'Keterangan maksimal 500 karakter.',
-            ]);
-        }
-
-        $action = $this->dialogAction;
+        $type = $this->type();
 
         try {
-            SubmissionData::decide(
-                $this->submissionId,
-
-                $action === 'approve'
-                    ? 'disetujui'
-                    : 'ditolak',
-
-                $action === 'reject'
-                    ? $this->rejectionReason
-                    : null,
-
-                $this->requiresTransferProof()
-                    ? $this->approvedDetail()
-                    : []
-            );
-        } catch (LogicException $e) {
-            $this->addError('decision', $e->getMessage());
-
-            return;
-        } catch (Throwable $e) {
-            report($e);
-
-            $this->addError(
-                'decision',
-                'Keputusan gagal disimpan. Silakan coba lagi.'
-            );
+            if ($this->decisionMode === self::MODE_REJECT) {
+                $reject->execute($type, $this->submissionId, $this->rejectionReason);
+            } else {
+                $approve->execute(
+                    $type,
+                    $this->submissionId,
+                    $this->transferProof,
+                    $this->approvalNote,
+                );
+            }
+        } catch (SubmissionAlreadyProcessedException $exception) {
+            // DIUBAH: tutup modal dan tampilkan banner error. Halaman akan
+            // dirender ulang sehingga status terbaru langsung terlihat.
+            $this->closeDecisionModal();
+            $this->notify($exception->getMessage(), 'error');
 
             return;
         }
 
-        $this->cancelDecisionDialog();
-
-        $typeName = ucfirst($this->submissionType);
-
-        $result = match (true) {
-            $action === 'reject' => 'ditolak.',
-            $this->submissionType === 'reimbursement' => 'diterima.',
-            default => 'disetujui.',
-        };
-
-        $this->notice = "Pengajuan {$typeName} berhasil {$result} (Simulasi)";
-    }
-
-    private function requiresTransferProof(): bool
-    {
-        return $this->dialogAction === 'approve'
-            && $this->submissionType === 'reimbursement';
-    }
-
-    private function approvedDetail(): array
-    {
-        return [
-            'transfer_proof' => $this->transferProof,
-            'transfer_note' => $this->approvalNote !== ''
-                ? $this->approvalNote
-                : null,
-        ];
-    }
-
-    private function resetDialogFields(): void
-    {
-        $this->rejectionReason = '';
-        $this->approvalNote = '';
-        $this->transferProof = null;
-
-        $this->resetValidation();
-    }
-
-    private function formatBytes(int $bytes): string
-    {
-        $megabyte = 1024 * 1024;
-
-        return $bytes >= $megabyte
-            ? number_format($bytes / $megabyte, 1, ',', '.') . ' MB'
-            : number_format(max($bytes, 1024) / 1024, 0, ',', '.') . ' KB';
-    }
-
-    private function submission(): array
-    {
-        $item = SubmissionData::find($this->submissionId);
-
-        abort_if(
-            $item === null
-                || $item['type'] !== $this->submissionType
-                || $item['detail'] === null,
-            404
-        );
-
-        return $item;
+        // BARU: notifikasi sukses.
+        $this->closeDecisionModal();
+        $this->notify($this->successMessage());
     }
 
     public function render(): View
     {
+        $submission = app(FindSubmissionAction::class)->execute(
+            $this->type(),
+            $this->submissionId,
+        );
+
+        abort_if($submission === null, 404);
+
         return view('livewire.admin.pengajuan.show', [
-            'submission' => $this->submission(),
+            'submission' => $submission,
         ]);
+    }
+
+    protected function rules(): array
+    {
+        if ($this->decisionMode === self::MODE_REJECT) {
+            return [
+                'rejectionReason' => ['required', 'string', 'max:500'],
+            ];
+        }
+
+        if ($this->type() !== JenisPengajuan::Reimbursement) {
+            return [];
+        }
+
+        return [
+            'transferProof' => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:2048'],
+            'approvalNote' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'required' => ':attribute wajib diisi.',
+            'mimes' => ':attribute harus berformat JPG atau PNG.',
+            'max.file' => ':attribute maksimal :max KB.',
+            'max.string' => ':attribute maksimal :max karakter.',
+            'uploaded' => ':attribute gagal diunggah.',
+        ];
+    }
+
+    protected function validationAttributes(): array
+    {
+        return [
+            'rejectionReason' => 'Alasan penolakan',
+            'transferProof' => 'Bukti transfer',
+            'approvalNote' => 'Keterangan tambahan',
+        ];
+    }
+
+    private function type(): JenisPengajuan
+    {
+        return JenisPengajuan::from($this->submissionType);
+    }
+
+    private function openDecisionModal(string $mode): void
+    {
+        $this->resetDecisionForm();
+
+        $this->decisionMode = $mode;
+        $this->showDecisionModal = true;
+        $this->notice = null; // BARU: bersihkan notifikasi lama.
+    }
+
+    private function closeDecisionModal(): void
+    {
+        $this->resetDecisionForm();
+
+        $this->showDecisionModal = false;
+    }
+
+    private function resetDecisionForm(): void
+    {
+        $this->discardTransferProof();
+        $this->reset('rejectionReason', 'approvalNote');
+        $this->resetValidation();
+    }
+
+    private function discardTransferProof(): void
+    {
+        $this->transferProof?->delete();
+        $this->reset('transferProof');
+    }
+
+    // BARU: satu-satunya tempat yang mengisi banner notifikasi.
+    private function notify(string $message, string $tone = 'success'): void
+    {
+        $this->notice = $message;
+        $this->noticeTone = $tone;
+    }
+
+    // BARU: pesan sukses mengikuti jenis pengajuan dan mode keputusan.
+    private function successMessage(): string
+    {
+        $label = mb_strtolower($this->type()->label());
+
+        return $this->decisionMode === self::MODE_REJECT
+            ? "Pengajuan {$label} berhasil ditolak."
+            : "Pengajuan {$label} berhasil disetujui.";
     }
 }

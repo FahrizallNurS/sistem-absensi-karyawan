@@ -154,6 +154,44 @@
                         </div>
                     </div>
 
+                    {{-- Hari Kerja --}}
+                    <div class="mt-5">
+                        <label class="block text-sm font-semibold text-slate-800">
+                            Hari Kerja <span class="text-red-600">*</span>
+                        </label>
+                        <p class="mt-1 text-xs text-slate-500">
+                            Pilih rentang hari kerja untuk jadwal ini.
+                        </p>
+                        <div class="mt-3 flex flex-wrap gap-3">
+                            @php
+                                $days = [
+                                    'senin' => 'Senin',
+                                    'selasa' => 'Selasa',
+                                    'rabu' => 'Rabu',
+                                    'kamis' => 'Kamis',
+                                    'jumat' => 'Jumat',
+                                    'sabtu' => 'Sabtu',
+                                    'minggu' => 'Minggu',
+                                ];
+                            @endphp
+                            @foreach ($days as $key => $label)
+                                <label class="inline-flex items-center gap-2 cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        wire:model.live="form.hari_kerja"
+                                        value="{{ $key }}"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                    />
+                                    <span class="text-sm text-slate-700">{{ $label }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                        @error('form.hari_kerja')
+                            <p role="alert" class="mt-2 text-xs text-red-600">
+                                {{ $message }}
+                            </p>
+                        @enderror
+                    </div>
                 </div>
             </section>
 
@@ -180,13 +218,13 @@
                 </div>
 
                 @if ($incomingCount > 0 || $outgoingCount > 0)
-                    <div role="status" class="mt-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+                    <x-ui.notice tone="info" class="mt-3">
                         Perubahan besok: {{ $incomingCount }} karyawan ditambahkan, {{ $outgoingCount }} dikeluarkan.
                         @if ($fromOtherCount > 0)
                             {{ $fromOtherCount }} di antaranya dipindahkan otomatis dari jadwal kustom lain.
                         @endif
                         Karyawan yang dikeluarkan akan mengikuti jadwal default, kecuali jika sudah dijadwalkan pindah ke jadwal lain.
-                    </div>
+                    </x-ui.notice>
                 @endif
 
                 @error('selectedEmployeeIds')

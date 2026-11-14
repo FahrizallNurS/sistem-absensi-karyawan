@@ -18,6 +18,8 @@ final class AttendanceRecordStatus
 
     public const ABSENT = 'absent';
 
+    public const HOLIDAY = 'holiday';         
+
     public static function fromRecap(?RekapPresensi $recap): string
     {
         if ($recap === null) {
@@ -45,6 +47,7 @@ final class AttendanceRecordStatus
             'Izin' => self::IZIN,
             'Cuti' => self::CUTI,
             'Tidak-Hadir' => self::ABSENT,
+            'Libur' => self::HOLIDAY,
             default => self::UNRECORDED,
         };
     }
@@ -54,7 +57,7 @@ final class AttendanceRecordStatus
         return match ($status) {
             self::COMPLETE => 0,
             self::MISSING_CHECKOUT => 1,
-            self::IZIN, self::CUTI => 2,
+            self::IZIN, self::CUTI, self::HOLIDAY => 2,
             self::ABSENT => 3,
             default => 4,
         };

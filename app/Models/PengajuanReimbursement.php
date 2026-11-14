@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'karyawan_id',
+    'uuid_pengajuan',
     'tanggal_transaksi',
     'keperluan_pengeluaran',
     'file_lampiran_path',
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'diproses_pada',
     'alasan_penolakan',
     'bukti_transfer_path',
+    'catatan_admin',
 ])]
 class PengajuanReimbursement extends Model
 {

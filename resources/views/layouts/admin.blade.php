@@ -45,10 +45,11 @@
 
                 @if (request()->routeIs(
                     'admin.pengajuan.*',
-                    'admin.presensi.*'
+                    'admin.presensi.*',
+                    'admin.rekap.*'
                 ))
 
-                    {{-- Container existing untuk kedua modul --}}
+                    {{-- Container bersama modul Pengajuan, Presensi, dan Rekap --}}
                     <div
                         class="mx-auto w-full max-w-[1440px]
                                px-6 py-8 xl:px-8"

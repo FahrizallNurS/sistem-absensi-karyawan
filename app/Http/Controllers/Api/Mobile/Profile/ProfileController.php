@@ -15,7 +15,7 @@ use Throwable;
 
 final class ProfileController extends Controller
 {
-    private const PHOTO_DISK = 'local';
+    private const PHOTO_DISK = 'public';
     private const PHOTO_DIR = 'user-profile-photos';
 
     /**

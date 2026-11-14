@@ -157,8 +157,8 @@
                 <x-ui.file-picker
                     label="Bukti Transfer"
                     :required="true"
+                    model="transferProof"
                     :selected="$transferProof"
-                    select-action="selectTransferProof"
                     clear-action="clearTransferProof"
                     :error="$errors->first('transferProof')"
                     accept=".jpg,.jpeg,.png,image/jpeg,image/png"
@@ -194,13 +194,6 @@
                 </div>
             </div>
         @endif
-
-        {{-- Error Proses --}}
-        @error('decision')
-            <p role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">
-                {{ $message }}
-            </p>
-        @enderror
 
         {{-- Footer --}}
         <div class="mt-6 flex justify-end gap-3">

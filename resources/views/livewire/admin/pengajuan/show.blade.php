@@ -1,5 +1,5 @@
 @php
-    $typeLabel = ucfirst($submission['type']);
+    $typeLabel = $submission['type_label'];
     $detail = $submission['detail'];
 
     $pending = $submission['status'] === 'menunggu';
@@ -39,20 +39,9 @@
         </h1>
 
         <p class="mt-1 text-sm text-slate-500">
-            Tinjau informasi pengajuan sebelum memberikan keputusan.
+            Tinjau informasi pengajuan yang dikirim karyawan.
         </p>
     </header>
-
-    {{-- Notifikasi sukses --}}
-    @if ($notice)
-        <div
-            role="status"
-            aria-live="polite"
-            class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-        >
-            {{ $notice }}
-        </div>
-    @endif
 
     {{-- Identitas Pemohon --}}
     <section
@@ -150,6 +139,8 @@
 
             @elseif ($reimbursement)
 
+                {{-- DIUBAH: cabang reimbursement kini read-only (tanpa form edit) --}}
+
                 {{-- Tanggal Transaksi --}}
                 <x-pengajuan.detail-field
                     label="Tanggal Transaksi"
@@ -162,15 +153,6 @@
                     label="Keperluan Pengeluaran"
                     :value="$detail['purpose']"
                 />
-
-                {{-- Keterangan (opsional) --}}
-                @if (filled($detail['note'] ?? null))
-                    <x-pengajuan.detail-field
-                        label="Keterangan Tambahan"
-                        :value="$detail['note']"
-                        :multiline="true"
-                    />
-                @endif
 
                 {{-- Nominal --}}
                 <div>
@@ -209,23 +191,6 @@
                     empty-text="Tidak ada bukti transaksi"
                     :attachment="$detail['receipt'] ?? null"
                 />
-
-                {{-- Bukti Transfer (setelah diterima) --}}
-                @if (! empty($detail['transfer_proof']))
-                    <x-pengajuan.attachment-preview
-                        title="Bukti Transfer"
-                        preview-title="Preview Bukti Transfer"
-                        :attachment="$detail['transfer_proof']"
-                    />
-
-                    @if (filled($detail['transfer_note'] ?? null))
-                        <x-pengajuan.detail-field
-                            label="Catatan Admin"
-                            :value="$detail['transfer_note']"
-                            :multiline="true"
-                        />
-                    @endif
-                @endif
 
             @else
 
@@ -275,33 +240,38 @@
 
         </div>
 
-        {{-- Tombol Keputusan --}}
         @if ($pending)
-            <div class="mt-8 flex flex-col justify-end gap-4 border-t border-slate-100 pt-6 sm:flex-row">
+            <div class="mt-8 flex flex-wrap items-center justify-end gap-3">
                 <x-ui.button
-                    variant="danger-outline"
-                    wire:click="openDecisionDialog('reject')"
-                    class="w-full sm:w-64"
+                    variant="outline"
+                    wire:click="openRejectModal"
                 >
                     <x-ui.icon name="x" class="h-4 w-4" />
 
-                    Tolak Pengajuan
+                    Tolak
                 </x-ui.button>
 
                 <x-ui.button
-                    variant="primary"
-                    wire:click="openDecisionDialog('approve')"
-                    class="w-full sm:w-64"
+                    wire:click="openApproveModal"
                 >
                     <x-ui.icon name="check" class="h-4 w-4" />
 
-                    {{ $reimbursement ? 'Terima Pengajuan' : 'Setujui Pengajuan' }}
+                    Setujui
                 </x-ui.button>
             </div>
         @endif
     </section>
 
-    {{-- Kembali --}}
+    @if ($notice)
+        <x-ui.notice :tone="$noticeTone" class="mt-3">
+            {{ $notice }}
+        </x-ui.notice>
+    @endif
+
+    {{-- Hasil peninjauan (disetujui / ditolak) --}}
+    <x-pengajuan.decision-result :submission="$submission" />
+
+    {{-- DIUBAH: tombol Hapus dihapus, hanya tersisa Kembali --}}
     <div class="mt-14 flex justify-end">
         <x-ui.button
             variant="soft"
@@ -313,11 +283,12 @@
         </x-ui.button>
     </div>
 
-    {{-- Modal reusable --}}
-    @if ($pending && $dialogAction !== null)
+    {{-- Decision Modal --}}
+    @if ($showDecisionModal)
+        {{-- DIUBAH: tambah prop transfer-proof --}}
         <x-pengajuan.decision-modal
             :submission="$submission"
-            :mode="$dialogAction"
+            :mode="$decisionMode"
             :transfer-proof="$transferProof"
         />
     @endif

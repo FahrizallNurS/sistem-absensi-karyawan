@@ -6,6 +6,7 @@ use App\Actions\Employees\FinalizeEmployeeRegistration;
 use App\Services\Employees\EmployeeRegistrationDraft;
 use App\Support\Employees\EmployeeRegistrationPresentation;
 use App\Support\Employees\EmployeeRegistrationRules;
+use App\Support\Employees\FingerprintSlotAvailability;
 use App\Support\Employees\RegistrationSchema;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -288,6 +289,23 @@ class Create extends Component
             0,
             RegistrationSchema::SLOT_DIGITS
         );
+
+        $this->saveAccountDraftField(
+            'fingerprint_slot',
+            'fingerprintSlot'
+        );
+    }
+
+    public function selectFingerprintSlot(int $slot): void
+    {
+        if (
+            ! $this->isOnStep(RegistrationSchema::STEP_ACCOUNT)
+            || ! app(FingerprintSlotAvailability::class)->isAvailable($slot)
+        ) {
+            return;
+        }
+
+        $this->fingerprintSlot = RegistrationSchema::formatSlot($slot);
 
         $this->saveAccountDraftField(
             'fingerprint_slot',
@@ -626,6 +644,10 @@ class Create extends Component
                 $this->accountEmail,
                 FILTER_VALIDATE_EMAIL
             ) !== false,
+
+            'fingerprintSlots' => $this->isOnStep(RegistrationSchema::STEP_ACCOUNT)
+            ? app(FingerprintSlotAvailability::class)->all()
+            : [],
 
             'profilePhoto' => $this->profilePhoto,
             'ktpPhoto' => $this->ktpPhoto,

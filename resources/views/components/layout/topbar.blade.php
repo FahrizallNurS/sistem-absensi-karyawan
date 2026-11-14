@@ -28,9 +28,17 @@
                 <span class="block max-w-36 truncate text-sm font-semibold text-slate-900">{{ $adminIdentity['name'] }}</span>
                 <span class="block text-xs text-slate-500">{{ $adminIdentity['position'] }}</span>
             </span>
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">
-                {{ $adminIdentity['initials'] }}
-            </span>
+            @if (!empty($adminIdentity['profile_photo_url']))
+                <img
+                    src="{{ $adminIdentity['profile_photo_url'] }}"
+                    alt="Foto {{ $adminIdentity['name'] }}"
+                    class="h-10 w-10 shrink-0 rounded-full object-cover"
+                />
+            @else
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">
+                    {{ $adminIdentity['initials'] }}
+                </span>
+            @endif
         </a>
     </div>
 </header>

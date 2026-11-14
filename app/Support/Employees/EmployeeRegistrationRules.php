@@ -2,7 +2,6 @@
 
 namespace App\Support\Employees;
 
-use App\Models\RegistrasiBiometrik;
 use App\Models\User;
 use Closure;
 use Illuminate\Validation\Rule;
@@ -63,11 +62,7 @@ final class EmployeeRegistrationRules
                 'between:'.RegistrationSchema::SLOT_MIN.','.RegistrationSchema::SLOT_MAX,
                 // Dibandingkan sebagai integer, sehingga "001" dan "1" dianggap sama.
                 function (string $attribute, mixed $value, Closure $fail): void {
-                    $exists = RegistrasiBiometrik::query()
-                        ->where('slot_fingerprint', (int) $value)
-                        ->exists();
-
-                    if ($exists) {
+                    if (! app(FingerprintSlotAvailability::class)->isAvailable((int) $value)) {
                         $fail('ID-Slot Fingerprint sudah digunakan karyawan lain.');
                     }
                 },
@@ -86,15 +81,6 @@ final class EmployeeRegistrationRules
         ];
     }
 
-    /**
-     * Aturan dokumen.
-     *
-     * $required = false:
-     * Digunakan ketika file baru dipilih dan hanya perlu memeriksa format.
-     *
-     * $required = true:
-     * Digunakan ketika pengguna melanjutkan atau melakukan finalisasi.
-     */
     public static function document(string $type, bool $required = false): array
     {
         $definition = RegistrationSchema::document($type);

@@ -40,6 +40,12 @@
             'tone' => 'danger',
             'dot' => 'bg-red-500',
         ],
+
+        'holiday' => [
+            'label' => 'Libur',
+            'tone' => 'neutral',
+            'dot' => 'bg-slate-400',
+        ],
     ];
 
     $appearance = $statuses[$status]

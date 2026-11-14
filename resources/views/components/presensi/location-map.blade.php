@@ -85,14 +85,13 @@
         </div>
     </div>
 
-    <div
+    <x-ui.notice
+        tone="warning"
+        compact
         x-cloak
         x-show="locationNotice"
-        role="status"
-        aria-live="polite"
-        class="mt-3 rounded-lg border border-amber-200
-               bg-amber-50 px-3 py-2 text-xs text-amber-800"
+        class="mt-3"
     >
         <span x-text="locationNotice"></span>
-    </div>
+    </x-ui.notice>
 </section>

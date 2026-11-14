@@ -2,6 +2,7 @@
 
 namespace App\Exceptions\Mobile;
 
+use App\Enums\JenisPresensi;
 use Illuminate\Http\JsonResponse;
 use RuntimeException;
 
@@ -84,6 +85,24 @@ final class MobileAttendanceException extends RuntimeException
             'NOT_CHECKED_IN',
             'Presensi masuk belum tercatat.',
             409,
+        );
+    }
+
+    /**
+     * Jenis presensi dari aplikasi tidak sama dengan jenis yang berlaku
+     * menurut aturan server (sama dengan mesin IoT).
+     */
+    public static function punchTypeMismatch(JenisPresensi $expected): self
+    {
+        $message = $expected === JenisPresensi::Keluar
+            ? 'Saat ini yang berlaku adalah presensi keluar.'
+            : 'Belum waktunya presensi keluar.';
+
+        return new self(
+            'PUNCH_TYPE_MISMATCH',
+            $message,
+            409,
+            ['aksi_seharusnya' => $expected->value],
         );
     }
 

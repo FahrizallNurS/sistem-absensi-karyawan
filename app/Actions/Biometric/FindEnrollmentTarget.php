@@ -19,7 +19,10 @@ final class FindEnrollmentTarget
         $registration = $this->slots->handle($slot, $lock);
 
         if (! $registration->isPending()) {
-            throw DeviceException::slotAlreadyEnrolled();
+            throw DeviceException::slotAlreadyEnrolled([
+                'slot' => (int) $registration->slot_fingerprint,
+                'nama' => (string) $registration->karyawan->user->nama,
+            ]);
         }
 
         return $registration;

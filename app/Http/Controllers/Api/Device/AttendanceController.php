@@ -6,6 +6,7 @@ use App\Actions\Attendance\RecordFingerprintAttendance;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\Device\StoreAttendanceRequest;
 use App\Support\Device\DeviceResponse;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 
 final class AttendanceController extends Controller
@@ -17,10 +18,13 @@ final class AttendanceController extends Controller
         StoreAttendanceRequest $request,
         RecordFingerprintAttendance $recordAttendance,
     ): JsonResponse {
+        // Waktu presensi ditentukan server saat request diterima, bukan oleh mesin.
+        $receivedAt = CarbonImmutable::now(config('attendance.mobile.timezone'));
+
         $result = $recordAttendance->handle(
             uuid: $request->validated('uuid'),
             slot: (int) $request->validated('slot'),
-            scannedAt: $request->scannedAt(),
+            receivedAt: $receivedAt,
         );
 
         return DeviceResponse::success($result->message(), $result->toArray());

@@ -2,9 +2,8 @@
 
 @php
     $isActive = $employee['status'] === 'aktif';
-    $initial = mb_strtoupper(
-        mb_substr($employee['name'], 0, 1)
-    );
+    $profilePhotoUrl = $employee['profile_photo_url'] ?? null;
+    $initial = mb_strtoupper(mb_substr($employee['name'], 0, 1));
 @endphp
 
 <section
@@ -15,14 +14,22 @@
 >
     <div class="flex min-w-0 items-center gap-5">
 
-        {{-- Avatar --}}
-        <div
-            class="flex h-16 w-16 shrink-0 items-center
-                   justify-center rounded-full bg-blue-100
-                   text-2xl font-bold text-blue-700"
-        >
-            {{ $initial }}
-        </div>
+        {{-- Avatar / Foto Profil --}}
+        @if ($profilePhotoUrl)
+            <img
+                src="{{ $profilePhotoUrl }}"
+                alt="Foto {{ $employee['name'] }}"
+                class="h-16 w-16 shrink-0 rounded-full object-cover"
+            />
+        @else
+            <div
+                class="flex h-16 w-16 shrink-0 items-center
+                       justify-center rounded-full bg-blue-100
+                       text-2xl font-bold text-blue-700"
+            >
+                {{ $initial }}
+            </div>
+        @endif
 
         {{-- Identitas --}}
         <div class="min-w-0">

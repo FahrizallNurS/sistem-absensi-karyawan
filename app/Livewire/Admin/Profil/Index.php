@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Admin\Profil;
 
-use App\Mock\AdminProfileData;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -33,11 +35,14 @@ class Index extends Component
 
     private function resetProfileForm(): void
     {
-        $profile = AdminProfileData::get();
+        $user = Auth::user();
 
-        $this->form = array_intersect_key($profile, array_flip([
-            'name', 'gender', 'phone', 'address',
-        ]));
+        $this->form = [
+            'name' => $user->nama,
+            'gender' => $user->karyawan?->jk_karyawan === 'L' ? 'Laki-laki' : ($user->karyawan?->jk_karyawan === 'P' ? 'Perempuan' : 'Laki-laki'),
+            'phone' => $user->no_hp ?? '',
+            'address' => $user->alamat ?? '',
+        ];
 
         $this->resetValidation();
     }
@@ -82,15 +87,18 @@ class Index extends Component
             'form.address' => 'Alamat',
         ])['form'];
 
-        AdminProfileData::update([
-            'name' => trim($data['name']),
-            'gender' => $data['gender'],
-            'phone' => trim($data['phone']),
-            'address' => trim($data['address']),
-        ]);
+        $user = Auth::user();
+        $user->nama = trim($data['name']);
+        $user->no_hp = trim($data['phone']);
+        $user->alamat = trim($data['address']);
+        $user->save();
 
-        // Full navigation memastikan header dan sidebar membaca session terbaru.
-        session()->flash('admin_profile_notice', 'Biodata berhasil disimpan (simulasi frontend).');
+        if ($user->karyawan) {
+            $user->karyawan->jk_karyawan = $data['gender'] === 'Laki-laki' ? 'L' : 'P';
+            $user->karyawan->save();
+        }
+
+        session()->flash('admin_profile_notice', 'Biodata berhasil disimpan.');
         $this->redirectRoute('admin.profil.index');
     }
 
@@ -118,8 +126,8 @@ class Index extends Component
             return;
         }
 
-        $this->validate([
-            'passwordForm.current' => ['required', 'string'],
+        $validated = $this->validate([
+            'passwordForm.current' => ['required', 'string', 'current_password'],
             'passwordForm.new' => [
                 'required', 'string', 'min:8', 'max:128',
                 'different:passwordForm.current',
@@ -132,17 +140,20 @@ class Index extends Component
             'same' => 'Konfirmasi password baru tidak cocok.',
             'different' => 'Password baru harus berbeda dari password lama.',
             'min' => ':attribute minimal :min karakter.',
+            'current_password' => 'Password lama tidak cocok.',
         ], [
             'passwordForm.current' => 'Password lama',
             'passwordForm.new' => 'Password baru',
             'passwordForm.confirmation' => 'Konfirmasi password baru',
         ]);
 
-        // Tidak memverifikasi password lama dan tidak mengubah kredensial.
-        // Nantinya pemrosesan sesungguhnya wajib dilakukan di backend.
+        $user = Auth::user();
+        $user->password = Hash::make($validated['passwordForm']['new']);
+        $user->save();
+
         $this->isPasswordEditing = false;
         $this->resetPasswordForm();
-        $this->notice = 'Format password valid (simulasi). Password akun belum diubah.';
+        $this->notice = 'Password berhasil diperbarui.';
     }
 
     private function resetPasswordForm(): void
@@ -158,9 +169,37 @@ class Index extends Component
 
     public function render(): View
     {
+        $user = Auth::user();
+
+        $profilePhotoUrl = $user->profil_foto_path 
+            ? asset('storage/' . $user->profil_foto_path) 
+            : null;
+
+        $words = preg_split('/\s+/u', trim($user->nama)) ?: [];
+        $initials = '';
+        foreach (array_slice($words, 0, 2) as $word) {
+            if ($word !== '') {
+                $initials .= mb_substr($word, 0, 1);
+            }
+        }
+
         return view('livewire.admin.profil.index', [
-            'profile' => AdminProfileData::get(),
-            'identity' => AdminProfileData::identity(),
+            'profile' => [
+                'name' => $user->nama,
+                'email' => $user->email,
+                'position' => $user->karyawan?->jabatan ?? 'Administrator',
+                'gender' => $user->karyawan?->jk_karyawan === 'L' ? 'Laki-laki' : 'Perempuan',
+                'phone' => $user->no_hp ?? '-',
+                'address' => $user->alamat ?? '-',
+                'profile_photo_url' => $profilePhotoUrl,
+            ],
+            'identity' => [
+                'name' => $user->nama,
+                'email' => $user->email,
+                'position' => $user->karyawan?->jabatan ?? 'Administrator',
+                'initials' => mb_strtoupper($initials ?: 'A'),
+                'profile_photo_url' => $profilePhotoUrl,
+            ],
         ]);
     }
 }
