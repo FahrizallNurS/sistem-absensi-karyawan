@@ -6,39 +6,27 @@ use App\Models\Karyawan;
 use App\Models\RekapPresensi;
 use App\Support\Attendance\OvertimeDuration;
 use App\Support\Recap\RecapRow;
-use Carbon\CarbonInterface;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Carbon\CarbonImmutable;
+use Closure;
 
-final class GetDailyRecapAction
+final class GetDailyRecapAction extends RecapAction
 {
     public function __construct(
         private readonly SumApprovedOvertime $overtime,
     ) {}
 
-    /**
-     * Rekap harian karyawan aktif pada satu tanggal.
-     * Hanya baris pada halaman aktif yang dicocokkan dengan rekap dan lembur.
-     */
-    public function execute(
-        CarbonInterface $date,
-        string $search,
-        int $perPage,
-    ): LengthAwarePaginator {
-        $employees = Karyawan::query()
-            ->forRecap($search)
-            ->paginate($perPage);
-
-        $employeeIds = $employees->modelKeys();
-
+    // Rekap harian karyawan aktif pada satu tanggal ($period).
+    protected function rowResolver(array $employeeIds, CarbonImmutable $period): Closure
+    {
         $recaps = RekapPresensi::query()
             ->whereIn('karyawan_id', $employeeIds)
-            ->where('tanggal_presensi', $date->toDateString())
+            ->where('tanggal_presensi', $period->toDateString())
             ->get(['karyawan_id', 'waktu_masuk', 'waktu_keluar', 'menit_terlambat'])
             ->keyBy('karyawan_id');
 
-        $overtime = $this->overtime->execute($employeeIds, $date, $date);
+        $overtime = $this->overtime->execute($employeeIds, $period, $period);
 
-        return $employees->through(function (Karyawan $employee) use ($recaps, $overtime): array {
+        return function (Karyawan $employee) use ($recaps, $overtime): array {
             $recap = $recaps->get($employee->id);
 
             return RecapRow::make($employee, [
@@ -47,6 +35,6 @@ final class GetDailyRecapAction
                 'late_minutes' => $recap?->menit_terlambat,
                 'overtime_hours' => OvertimeDuration::formatHours($overtime[$employee->id] ?? 0),
             ]);
-        });
+        };
     }
 }

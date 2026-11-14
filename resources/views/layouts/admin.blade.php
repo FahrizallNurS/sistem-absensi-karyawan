@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
+<link rel="icon" href="{{ asset('favicon.ico') }}?v=1">
 
 <head>
     <meta charset="UTF-8">

@@ -20,6 +20,7 @@ use App\Livewire\Admin\Rekap\Daily as RekapDaily;
 use App\Livewire\Admin\Rekap\Monthly as RekapMonthly;
 use App\Livewire\Admin\Rekap\Overtime as RekapOvertime;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\RecapExportController;
 
 // Halaman login publik.
 Route::livewire('/login', AuthLogin::class)
@@ -175,6 +176,12 @@ Route::middleware([
         '/admin/rekap/lembur',
         RekapOvertime::class
     )->name('admin.rekap.overtime');
+
+    // Export PDF Rekap (harian, bulanan, lembur)
+    Route::get(
+        '/admin/rekap/{report}/export',
+        RecapExportController::class
+    )->name('admin.rekap.export');
 
     // Profil Admin
     Route::livewire(

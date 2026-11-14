@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Rekap;
 use App\Actions\Recap\GetOvertimeRecapAction;
 use App\Livewire\Concerns\WithMonthFilter;
 use App\Livewire\Concerns\WithRecapTable;
+use App\Enums\RecapReport;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -25,8 +26,9 @@ class Overtime extends Component
     public function render(GetOvertimeRecapAction $recap): View
     {
         return view('livewire.admin.rekap.overtime', [
-            'records' => $recap->execute(
-                month: $this->selectedMonth(),
+            'report' => RecapReport::Overtime,
+            'records' => $recap->paginate(
+                period: $this->selectedMonth(),
                 search: trim($this->search),
                 perPage: self::PER_PAGE,
             ),
