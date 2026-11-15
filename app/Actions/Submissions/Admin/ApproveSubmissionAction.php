@@ -72,6 +72,14 @@ final class ApproveSubmissionAction
                     );
                 }
 
+                if ($type === JenisPengajuan::Lembur) {
+                    $this->rebuildRecapForDateRange(
+                        $submission->karyawan_id,
+                        $submission->tanggal_lembur,
+                        $submission->tanggal_lembur,
+                    );
+                }
+
                 // BARU: dijadwalkan ke queue setelah transaksi ini commit.
                 $this->notifier->handle($type, $submission);
             });

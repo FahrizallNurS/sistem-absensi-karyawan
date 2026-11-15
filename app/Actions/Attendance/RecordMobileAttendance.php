@@ -97,6 +97,10 @@ final class RecordMobileAttendance
 
         $day = $this->days->handle($employee, $now);
 
+        if (! $day->canPunch) {
+            throw MobileAttendanceException::nonWorkingDay();
+        }
+
         $this->assertPunchIsAllowed($day, $jenis);
 
         $office = $day->office;

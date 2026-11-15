@@ -2,9 +2,14 @@
 
 namespace App\Models;
 
+use \App\Enums\StatusPengajuan;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Builder;
+
 
 #[Fillable([
     'karyawan_id',
@@ -17,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'diproses_pada',
     'alasan_penolakan',
 ])]
+
 class PengajuanLembur extends Model
 {
     protected $table = 'pengajuan_lembur';
@@ -32,5 +38,13 @@ class PengajuanLembur extends Model
     public function karyawan(): BelongsTo
     {
         return $this->belongsTo(Karyawan::class, 'karyawan_id');
+    }
+
+    public function scopeDisetujuiPada(Builder $query, CarbonInterface|string $date): void
+    {
+        $day = $date instanceof CarbonInterface ? $date->toDateString() : $date;
+
+        $query->where('status', StatusPengajuan::Disetujui->value)
+            ->whereDate('tanggal_lembur', $day);
     }
 }

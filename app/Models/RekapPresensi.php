@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'status_kehadiran',
     'menit_terlambat',
     'catatan',
+    'keluar_otomatis',
 ])]
 class RekapPresensi extends Model
 {
@@ -27,6 +28,7 @@ class RekapPresensi extends Model
             'waktu_masuk' => 'datetime',
             'waktu_keluar' => 'datetime',
             'menit_terlambat' => 'integer',
+            'keluar_otomatis' => 'boolean',
         ];
     }
 

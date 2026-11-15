@@ -11,6 +11,7 @@ use App\Models\LogPresensi;
 use App\Models\RekapPresensi;
 use App\Support\Attendance\DailyPunches;
 use App\Support\Attendance\ScheduleResolver;
+use App\Support\Attendance\WorkdayGate;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,9 @@ final class RecordFingerprintAttendance
         private readonly ScheduleResolver $schedules,
         private readonly DailyPunches $punches,
         private readonly RebuildDailyRecap $recap,
-        private readonly NotifyAttendanceRecorded $notifier, // BARU
+        private readonly NotifyAttendanceRecorded $notifier, 
+        private readonly WorkdayGate $workdays,
+
     ) {
     }
 
@@ -65,6 +68,10 @@ final class RecordFingerprintAttendance
             ->firstOrFail();
 
         $schedule = $this->schedules->forDate($registration->karyawan_id, $receivedAt);
+        
+         if (! $this->workdays->allows($schedule, $registration->karyawan_id, $receivedAt)) {
+            throw DeviceException::nonWorkingDay();
+        }
 
         // Semua tap dicatat sebagai jejak audit, termasuk tap masuk kedua.
         $log = LogPresensi::create([

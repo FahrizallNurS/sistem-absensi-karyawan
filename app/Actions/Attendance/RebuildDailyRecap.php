@@ -3,13 +3,15 @@
 namespace App\Actions\Attendance;
 
 use App\Enums\JenisPresensi;
+use App\Models\JadwalKerja;
 use App\Models\LogPresensi;
 use App\Models\PengajuanCuti;
 use App\Models\PengajuanIzin;
 use App\Models\RekapPresensi;
-use App\Models\JadwalKerja;
 use App\Support\Attendance\LatenessCalculator;
 use App\Support\Attendance\ScheduleResolver;
+use App\Support\Attendance\WorkdayGate;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 final class RebuildDailyRecap
@@ -17,10 +19,17 @@ final class RebuildDailyRecap
     public function __construct(
         private readonly ScheduleResolver $schedules,
         private readonly LatenessCalculator $lateness,
+        private readonly WorkdayGate $workdays,
     ) {
     }
 
-    public function handle(int $karyawanId, CarbonInterface $date): RekapPresensi
+    /**
+     * Bangun ulang rekap satu karyawan pada satu tanggal dari log presensi.
+     *
+     * Mengembalikan null bila belum ada yang perlu dicatat: hari kerja yang
+     * belum berakhir tanpa tap, atau hari libur tanpa tap maupun pengajuan.
+     */
+    public function handle(int $karyawanId, CarbonInterface $date): ?RekapPresensi
     {
         $logs = LogPresensi::query()
             ->where('karyawan_id', $karyawanId)
@@ -34,13 +43,20 @@ final class RebuildDailyRecap
 
         $schedule = $this->schedules->forDate($karyawanId, $date);
 
-        $approvedStatus = $this->checkApprovedSubmission($karyawanId, $date);
+        $status = $this->resolveStatus(
+            $schedule->isWorkday($date),
+            $this->isClosed($date),
+            $this->checkApprovedSubmission($karyawanId, $date),
+            $firstIn !== null,
+        );
 
-        $isWorkday = $this->isWorkday($schedule, $date);
+        if ($status === null) {
+            return null;
+        }
 
-        $statusKehadiran = $isWorkday
-            ? ($approvedStatus ?? ($firstIn !== null ? 'Hadir' : 'Tidak-Hadir'))
-            : 'Libur';
+        $missedCheckout = $firstIn !== null && $firstOut === null && $status === 'Hadir'
+            ? $this->missedCheckout($karyawanId, $date, $schedule, $firstIn)
+            : null;
 
         return RekapPresensi::updateOrCreate(
             [
@@ -50,14 +66,61 @@ final class RebuildDailyRecap
             [
                 'jadwal_kerja_id' => $schedule->id,
                 'waktu_masuk' => $firstIn?->waktu_presensi,
-                'waktu_keluar' => $firstOut?->waktu_presensi,
-                'status_kehadiran' => $statusKehadiran,
-                'menit_terlambat' => $firstIn !== null && $statusKehadiran === 'Hadir'
+                'waktu_keluar' => $missedCheckout ?? $firstOut?->waktu_presensi,
+                'keluar_otomatis' => $missedCheckout !== null,
+                'status_kehadiran' => $status,
+                'menit_terlambat' => $firstIn !== null && $status === 'Hadir'
                     ? $this->lateness->minutesLate($schedule, $firstIn->waktu_presensi)
                     : null,
-                'catatan' => $firstIn === null && $statusKehadiran === 'Hadir' ? 'Tidak ada tap masuk' : null,
+                'catatan' => $firstIn === null && $status === 'Hadir' ? 'Tidak ada tap masuk' : null,
             ]
         );
+    }
+
+    /**
+     * Status kehadiran hari itu. Null berarti belum ada yang perlu dicatat.
+     */
+    private function resolveStatus(
+        bool $isWorkday,
+        bool $isClosed,
+        ?string $approvedStatus,
+        bool $hasCheckIn,
+    ): ?string {
+        return match (true) {
+            ! $isWorkday => ($hasCheckIn || $approvedStatus !== null) ? 'Libur' : null,
+            $approvedStatus !== null => $approvedStatus,
+            $hasCheckIn => 'Hadir',
+            $isClosed => 'Tidak-Hadir',
+            default => null,
+        };
+    }
+
+    /**
+     * Jam pulang jadwal untuk mengisi tap pulang yang terlewat. Hanya berlaku
+     * setelah hari berakhir, tanpa lembur disetujui, dan bila tap masuk terjadi
+     * sebelum jam pulang (supaya keluar tidak lebih awal dari masuk).
+     */
+    private function missedCheckout(
+        int $karyawanId,
+        CarbonInterface $date,
+        JadwalKerja $schedule,
+        LogPresensi $firstIn,
+    ): ?CarbonInterface {
+        if (! $this->isClosed($date) || $this->workdays->hasApprovedOvertime($karyawanId, $date)) {
+            return null;
+        }
+
+        $scheduledEnd = $firstIn->waktu_presensi->copy()->setTimeFromTimeString($schedule->jam_pulang);
+
+        return $firstIn->waktu_presensi->lt($scheduledEnd) ? $scheduledEnd : null;
+    }
+
+    // Hari dianggap berakhir setelah tengah malam di zona waktu presensi.
+    private function isClosed(CarbonInterface $date): bool
+    {
+        $today = CarbonImmutable::now(config('attendance.mobile.timezone'))->toDateString();
+
+        return $date->toDateString() < $today;
     }
 
     private function checkApprovedSubmission(int $karyawanId, CarbonInterface $date): ?string
@@ -82,19 +145,6 @@ final class RebuildDailyRecap
             ->whereDate('tanggal_selesai', '>=', $dateString)
             ->exists();
 
-        if ($cuti) {
-            return 'Cuti';
-        }
-
-        return null;
-    }
-
-    private function isWorkday(JadwalKerja $schedule, CarbonInterface $date): bool
-    {
-        $dayName = mb_strtolower($date->locale('id')->dayName);
-
-        $hariKerja = $schedule->hari_kerja ?? ['senin', 'selasa', 'rabu', 'kamis', 'jumat'];
-
-        return in_array($dayName, $hariKerja, true);
+        return $cuti ? 'Cuti' : null;
     }
 }

@@ -88,10 +88,15 @@ final class MobileAttendanceException extends RuntimeException
         );
     }
 
-    /**
-     * Jenis presensi dari aplikasi tidak sama dengan jenis yang berlaku
-     * menurut aturan server (sama dengan mesin IoT).
-     */
+    public static function nonWorkingDay(): self
+    {
+        return new self(
+            'NOT_A_WORKING_DAY',
+            'Hari ini bukan hari kerja Anda. Presensi hanya bisa dilakukan jika ada pengajuan lembur yang disetujui.',
+            422,
+        );
+    }
+
     public static function punchTypeMismatch(JenisPresensi $expected): self
     {
         $message = $expected === JenisPresensi::Keluar

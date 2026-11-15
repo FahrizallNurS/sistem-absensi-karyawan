@@ -38,7 +38,7 @@ class Show extends Component
     #[Locked]
     public string $decisionMode = self::MODE_APPROVE;
 
-    // BARU: notifikasi hasil proses; 'success' atau 'error'.
+    // Notifikasi hasil proses; 'success' atau 'error'.
     #[Locked]
     public ?string $notice = null;
 
@@ -107,7 +107,11 @@ class Show extends Component
         ApproveSubmissionAction $approve,
         RejectSubmissionAction $reject,
     ): void {
-        $this->validate();
+        // DIUBAH: setujui cuti/izin/lembur tidak punya input untuk divalidasi,
+        // sedangkan validate() melempar MissingRulesException bila aturan kosong.
+        if ($this->rules() !== []) {
+            $this->validate();
+        }
 
         $type = $this->type();
 
@@ -123,7 +127,7 @@ class Show extends Component
                 );
             }
         } catch (SubmissionAlreadyProcessedException $exception) {
-            // DIUBAH: tutup modal dan tampilkan banner error. Halaman akan
+            // Tutup modal dan tampilkan banner error. Halaman akan
             // dirender ulang sehingga status terbaru langsung terlihat.
             $this->closeDecisionModal();
             $this->notify($exception->getMessage(), 'error');
@@ -131,7 +135,7 @@ class Show extends Component
             return;
         }
 
-        // BARU: notifikasi sukses.
+        // Notifikasi sukses.
         $this->closeDecisionModal();
         $this->notify($this->successMessage());
     }
@@ -199,7 +203,7 @@ class Show extends Component
 
         $this->decisionMode = $mode;
         $this->showDecisionModal = true;
-        $this->notice = null; // BARU: bersihkan notifikasi lama.
+        $this->notice = null; // Bersihkan notifikasi lama.
     }
 
     private function closeDecisionModal(): void
@@ -222,14 +226,14 @@ class Show extends Component
         $this->reset('transferProof');
     }
 
-    // BARU: satu-satunya tempat yang mengisi banner notifikasi.
+    // Satu-satunya tempat yang mengisi banner notifikasi.
     private function notify(string $message, string $tone = 'success'): void
     {
         $this->notice = $message;
         $this->noticeTone = $tone;
     }
 
-    // BARU: pesan sukses mengikuti jenis pengajuan dan mode keputusan.
+    // Pesan sukses mengikuti jenis pengajuan dan mode keputusan.
     private function successMessage(): string
     {
         $label = mb_strtolower($this->type()->label());
