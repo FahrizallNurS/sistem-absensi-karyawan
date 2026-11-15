@@ -10,3 +10,5 @@ Artisan::command('inspire', function () {
 
 // Draft pendaftaran karyawan yang ditinggalkan dibersihkan setiap jam.
 Schedule::command('employees:purge-expired-drafts')->hourly();
+
+Schedule::command('notifications:prune')->daily();

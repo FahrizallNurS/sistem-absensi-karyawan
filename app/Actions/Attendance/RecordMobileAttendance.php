@@ -2,6 +2,7 @@
 
 namespace App\Actions\Attendance;
 
+use App\Actions\Notifications\NotifyAttendanceRecorded; // BARU
 use App\Enums\JenisPresensi;
 use App\Enums\SumberPresensi;
 use App\Exceptions\Mobile\MobileAttendanceException;
@@ -23,6 +24,7 @@ final class RecordMobileAttendance
         private readonly Geofence $geofence,
         private readonly RebuildDailyRecap $recap,
         private readonly DailyPunches $punches,
+        private readonly NotifyAttendanceRecorded $notifier, // BARU
     ) {}
 
     public function handle(
@@ -146,6 +148,8 @@ final class RecordMobileAttendance
         ]);
 
         $recap = $this->recap->handle($employee->id, $now);
+
+        $this->notifier->handle($log, $recap); // BARU
 
         return $this->resultFor($log, duplicate: false, recap: $recap);
     }

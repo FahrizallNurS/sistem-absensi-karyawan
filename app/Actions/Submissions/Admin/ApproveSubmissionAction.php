@@ -3,6 +3,7 @@
 namespace App\Actions\Submissions\Admin;
 
 use App\Actions\Attendance\RebuildDailyRecap;
+use App\Actions\Notifications\NotifySubmissionDecided; // BARU
 use App\Actions\Submissions\Admin\Concerns\LocksPendingSubmission;
 use App\Enums\JenisPengajuan;
 use App\Enums\StatusPengajuan;
@@ -20,6 +21,7 @@ final class ApproveSubmissionAction
     public function __construct(
         private readonly RebuildDailyRecap $rebuildRecap,
         private readonly SubmissionAttachmentStorage $storage,
+        private readonly NotifySubmissionDecided $notifier, // BARU
     ) {}
 
     public function execute(
@@ -69,6 +71,9 @@ final class ApproveSubmissionAction
                         $submission->tanggal_selesai,
                     );
                 }
+
+                // BARU: dijadwalkan ke queue setelah transaksi ini commit.
+                $this->notifier->handle($type, $submission);
             });
         } catch (Throwable $exception) {
             // Transaksi di-rollback, jangan tinggalkan file yatim.

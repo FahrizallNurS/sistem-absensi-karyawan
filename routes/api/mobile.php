@@ -9,6 +9,8 @@ use App\Http\Controllers\Api\Mobile\Submission\IzinController;
 use App\Http\Controllers\Api\Mobile\Submission\LemburController;
 use App\Http\Controllers\Api\Mobile\Submission\ReimbursementController;
 use App\Http\Controllers\Api\Mobile\Submission\SubmissionController;
+use App\Http\Controllers\Api\Mobile\Notification\NotificationController;
+use App\Http\Controllers\Api\Mobile\Notification\DeviceTokenController;
 use App\Http\Middleware\EnsureMobileAccess;
 use Illuminate\Support\Facades\Route;
 
@@ -90,4 +92,21 @@ Route::middleware(['auth:sanctum', EnsureMobileAccess::class])->group(function (
         ->name('pengajuan.show');
 
     Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+
+    Route::get('notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
+    Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount'])
+        ->name('notifications.unread-count');
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll'])
+        ->name('notifications.read-all');
+    Route::patch('notifications/{id}/read', [NotificationController::class, 'read'])
+        ->whereUuid('id')
+        ->name('notifications.read');
+
+    Route::put('device-tokens', [DeviceTokenController::class, 'store'])
+        ->middleware('throttle:20,1')
+        ->name('device-tokens.store');
+    Route::delete('device-tokens', [DeviceTokenController::class, 'destroy'])
+        ->middleware('throttle:20,1')
+        ->name('device-tokens.destroy');
 });

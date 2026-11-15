@@ -12,6 +12,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['nama', 'email', 'password', 'no_hp', 'alamat'])]
 #[Hidden(['password', 'remember_token'])]
@@ -31,6 +32,19 @@ class User extends Authenticatable
             'password' => 'hashed',
             'is_active' => 'boolean',
         ];
+    }
+
+    public function tokenPerangkat(): HasMany
+    {
+        return $this->hasMany(TokenPerangkat::class, 'users_id');
+    }
+
+    /** Tujuan push FCM. Akun nonaktif tidak menerima push. */
+    public function routeNotificationForFcm(): array
+    {
+        return $this->is_active
+            ? $this->tokenPerangkat()->pluck('token')->all()
+            : [];
     }
 
     public function karyawan(): HasOne
