@@ -171,9 +171,7 @@ class Index extends Component
     {
         $user = Auth::user();
 
-        $profilePhotoUrl = $user->profil_foto_path 
-            ? asset('storage/' . $user->profil_foto_path) 
-            : null;
+        $profilePhotoUrl = $user->profile_photo_url;
 
         $words = preg_split('/\s+/u', trim($user->nama)) ?: [];
         $initials = '';

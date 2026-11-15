@@ -49,13 +49,7 @@
         class="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-6 py-5"
     >
         <div class="flex items-center gap-4">
-            <span
-                aria-hidden="true"
-                class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-700"
-            >
-                {{ $submission['initials'] }}
-            </span>
-
+            <x-ui.avatar :name="$submission['name']" :src="$submission['photo_url']" size="lg" />
             <div>
                 <h2 class="text-lg font-bold text-slate-900">
                     {{ $submission['name'] }}

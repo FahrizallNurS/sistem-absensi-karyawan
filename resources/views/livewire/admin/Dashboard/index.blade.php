@@ -1,5 +1,15 @@
 <div class="mx-auto w-full max-w-[1440px] px-6 py-6 xl:px-8">
 
+    @php
+        // Urutan kartu = urutan tampil. Key harus sama dengan nilai enum JenisPengajuan.
+        $pendingCards = [
+            'izin'          => ['icon' => 'calendar',       'tone' => 'purple'],
+            'cuti'          => ['icon' => 'calendar-check', 'tone' => 'green'],
+            'lembur'        => ['icon' => 'clock',          'tone' => 'orange'],
+            'reimbursement' => ['icon' => 'receipt',        'tone' => 'rose'],
+        ];
+    @endphp
+
     {{-- Welcome Banner --}}
     <section
         aria-labelledby="welcome-title"
@@ -11,7 +21,7 @@
             id="welcome-title"
             class="text-3xl font-bold tracking-tight"
         >
-            Halo, Admin! 👋
+            Halo, {{ $this->adminFirstName }}! 👋
         </h1>
 
         <p class="mt-2 text-sm text-blue-50">
@@ -70,37 +80,17 @@
                 tone="white"
             />
 
-            <x-ui.summary-card
-                label="IZIN"
-                :value="$this->pendingCounts['izin'] ?? 0"
-                description="Menunggu persetujuan"
-                icon="calendar"
-                tone="purple"
-            />
-
-            <x-ui.summary-card
-                label="CUTI"
-                :value="$this->pendingCounts['cuti'] ?? 0"
-                description="Menunggu persetujuan"
-                icon="calendar-check"
-                tone="green"
-            />
-
-            <x-ui.summary-card
-                label="LEMBUR"
-                :value="$this->pendingCounts['lembur'] ?? 0"
-                description="Menunggu persetujuan"
-                icon="clock"
-                tone="orange"
-            />
-
-            <x-ui.summary-card
-                label="REIMBURSEMENT"
-                :value="$this->pendingCounts['reimbursement'] ?? 0"
-                description="Menunggu persetujuan"
-                icon="receipt"
-                tone="rose"
-            />
+            @foreach ($pendingCards as $key => $card)
+                <x-ui.summary-card
+                    wire:key="summary-{{ $key }}"
+                    :label="mb_strtoupper(\App\Enums\JenisPengajuan::from($key)->label())"
+                    :href="route('admin.pengajuan.index', ['jenis' => $key])"
+                    :value="$this->pendingCounts[$key] ?? 0"
+                    description="Menunggu persetujuan"
+                    :icon="$card['icon']"
+                    :tone="$card['tone']"
+                />
+            @endforeach
         </div>
     </section>
 
@@ -108,17 +98,45 @@
     <section
         id="pending-requests"
         aria-labelledby="pending-requests-title"
-        class="mt-10 overflow-hidden rounded-2xl
+        class="mt-12 overflow-hidden rounded-2xl
                border border-slate-200 bg-white shadow-sm"
     >
-        <h2
-            id="pending-requests-title"
-            class="sr-only"
+        {{-- Header Tabel --}}
+        <header
+            class="flex flex-wrap items-start justify-between
+                   gap-x-6 gap-y-4 px-6 py-5"
         >
-            Daftar Pengajuan Menunggu
-        </h2>
+            <div class="min-w-0">
+                <h2
+                    id="pending-requests-title"
+                    class="text-lg font-bold tracking-tight
+                           text-slate-900"
+                >
+                    Pengajuan Menunggu Persetujuan
+                </h2>
 
-        <x-ui.table>
+                <p class="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
+                    Izin, cuti, lembur, dan reimbursement yang belum
+                    diproses, diurutkan dari yang paling lama menunggu.
+                </p>
+            </div>
+
+            <x-ui.button
+                variant="soft"
+                size="sm"
+                :href="route('admin.pengajuan.index')"
+                wire:navigate
+                class="shrink-0"
+            >
+                Lihat Semua
+                <x-ui.icon
+                    name="arrow-right"
+                    class="h-4 w-4"
+                />
+            </x-ui.button>
+        </header>
+
+        <x-ui.table class="border-t border-slate-200">
             <thead class="bg-blue-50/70">
                 <tr
                     class="text-[11px] font-semibold
@@ -156,15 +174,10 @@
                         {{-- Identitas Karyawan --}}
                         <td class="px-6 py-4">
                             <div class="flex items-center gap-3">
-                                <div
-                                    class="flex h-10 w-10 shrink-0
-                                           items-center justify-center
-                                           rounded-full bg-blue-100
-                                           text-xs font-bold
-                                           text-blue-700"
-                                >
-                                    {{ $request['initials'] }}
-                                </div>
+                                <x-ui.avatar
+                                    :name="$request['name']"
+                                    :src="$request['photo_url'] ?? null"
+                                />
 
                                 <div class="min-w-0">
                                     <p

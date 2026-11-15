@@ -132,22 +132,19 @@
 
                     @else
 
-                        <div class="min-w-44">
+                        <div class="flex min-w-44 items-center gap-3">
+                            <x-ui.avatar :name="$row['name']" :src="$row['photo_url'] ?? null" />
 
-                            <p
-                                class="text-sm font-semibold
-                                       text-slate-900"
-                            >
-                                {{ $row['name'] }}
-                            </p>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-slate-900">
+                                    {{ $row['name'] }}
+                                </p>
 
-                            <p
-                                class="mt-1.5 text-[13px]
-                                       leading-5 text-slate-600"
-                            >
-                                {{ $row['employee_code'] }}
-                                · {{ $row['position'] }}
-                            </p>
+                                <p class="mt-1 text-[13px] leading-5 text-slate-600">
+                                    {{ $row['employee_code'] }}
+                                    · {{ $row['position'] }}
+                                </p>
+                            </div>
                         </div>
 
                     @endif

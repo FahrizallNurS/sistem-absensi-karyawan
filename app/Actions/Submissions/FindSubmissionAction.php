@@ -196,7 +196,7 @@ final class FindSubmissionAction
             'employee_id' => (int) $employee->getKey(),
             'employee_code' => $employee->employee_code,
             'name' => $name !== '' ? $name : '-',
-            'initials' => $this->initials($name),
+            'photo_url' => $user->profile_photo_url,
             'position' => (string) $employee->jabatan,
             'type' => $type->value,
             'type_label' => $type->label(),
@@ -234,15 +234,5 @@ final class FindSubmissionAction
             'path' => Storage::url($path),
             'disk_path' => $path,
         ];
-    }
-
-    private function initials(string $name): string
-    {
-        $parts = preg_split('/\s+/u', $name) ?: [];
-
-        return mb_strtoupper(implode('', array_map(
-            static fn (string $part): string => mb_substr($part, 0, 1),
-            array_slice($parts, 0, 2),
-        )));
     }
 }

@@ -135,16 +135,7 @@
                         <td class="px-6 py-4">
                             <div class="flex items-center gap-3">
 
-                                <div
-                                    class="flex h-10 w-10 shrink-0
-                                           items-center justify-center
-                                           rounded-full bg-blue-100
-                                           text-sm font-bold text-blue-700"
-                                >
-                                    {{ mb_strtoupper(
-                                        mb_substr($employee['name'], 0, 1)
-                                    ) }}
-                                </div>
+                            <x-ui.avatar :name="$employee['name']" :src="$employee['photo_url']" />
 
                                 <div class="min-w-0">
                                     <p class="font-semibold text-slate-900">
