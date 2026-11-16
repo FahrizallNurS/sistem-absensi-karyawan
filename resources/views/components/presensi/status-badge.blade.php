@@ -36,7 +36,7 @@
         ],
 
         'absent' => [
-            'label' => 'Tidak Hadir',
+            'label' => 'Tanpa Absensi',
             'tone' => 'danger',
             'dot' => 'bg-red-500',
         ],

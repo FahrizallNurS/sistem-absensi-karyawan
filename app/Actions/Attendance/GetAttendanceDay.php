@@ -10,6 +10,7 @@ use App\Models\RekapPresensi;
 use App\Support\Attendance\AttendanceDay;
 use App\Support\Attendance\DailyPunches;
 use App\Support\Attendance\ScheduleResolver;
+use App\Support\Attendance\WorkdayGate;
 use Carbon\CarbonImmutable;
 
 final class GetAttendanceDay
@@ -17,6 +18,7 @@ final class GetAttendanceDay
     public function __construct(
         private readonly ScheduleResolver $schedules,
         private readonly DailyPunches $punches,
+        private readonly WorkdayGate $workdays,
     ) {}
 
     public function handle(Karyawan $karyawan, CarbonImmutable $at): AttendanceDay
@@ -52,6 +54,7 @@ final class GetAttendanceDay
                 ->whereDate('tanggal_presensi', $at->toDateString())
                 ->first(),
             expectedPunch: $this->punches->expectedType($schedule, $karyawan->id, $at),
+            canPunch: $this->workdays->allows($schedule, $karyawan->id, $at),
         );
     }
 }

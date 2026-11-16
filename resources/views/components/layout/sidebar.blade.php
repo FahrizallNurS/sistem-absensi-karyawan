@@ -110,38 +110,12 @@
             @endif
         @endforeach
     </nav>
-
-    {{-- Profil Admin --}}
+    
+    {{-- Logout --}}
     <div class="border-t border-slate-100 p-3">
-        <div
-            class="flex items-center gap-3 rounded-lg p-2"
-            x-bind:class="sidebarExpanded ? '' : 'justify-center'"
-        >
-            @if (!empty($adminIdentity['profile_photo_url']))
-                <img
-                    src="{{ $adminIdentity['profile_photo_url'] }}"
-                    alt="Foto {{ $adminIdentity['name'] }}"
-                    class="h-9 w-9 shrink-0 rounded-full object-cover"
-                />
-            @else
-                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-700 text-sm font-semibold text-white">
-                    {{ $adminIdentity['initials'] }}
-                </div>
-            @endif
 
-            <div x-show="sidebarExpanded" x-cloak class="min-w-0">
-                <p class="truncate text-sm font-semibold text-slate-900">
-                    {{ $adminIdentity['name'] }}
-                </p>
-
-                <p class="text-xs text-slate-500">
-                    {{ $adminIdentity['position'] }}
-                </p>
-            </div>
-        </div>
-
-        {{-- Logout Confirmation --}}
-        <div x-data class="mt-3">
+            {{-- Logout Confirmation --}}
+            <div x-data>
 
             {{-- Tombol pembuka modal --}}
             <button

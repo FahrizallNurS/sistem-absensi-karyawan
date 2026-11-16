@@ -4,6 +4,7 @@ namespace App\Actions\Submissions;
 
 use App\Enums\JenisPengajuan;
 use App\Enums\StatusPengajuan;
+use App\Support\Profile\ProfilePhoto;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
@@ -36,6 +37,7 @@ final class ListSubmissionsAction
             'submissions.status',
             'submissions.created_at',
             'users.nama',
+            'users.profil_foto_path',
             'karyawan.jabatan',
         ]);
 
@@ -164,7 +166,7 @@ final class ListSubmissionsAction
                 STR_PAD_LEFT,
             ),
             'name' => $name !== '' ? $name : '-',
-            'initials' => $this->initials($name),
+            'photo_url' => ProfilePhoto::url($row->profil_foto_path),
             'position' => (string) $row->jabatan,
             'type' => $type->value,
             'type_label' => $type->label(),
@@ -174,16 +176,6 @@ final class ListSubmissionsAction
             'rejection_reason' => null,
             'detail' => null,
         ];
-    }
-
-    private function initials(string $name): string
-    {
-        $parts = preg_split('/\s+/u', $name) ?: [];
-
-        return mb_strtoupper(implode('', array_map(
-            static fn (string $part): string => mb_substr($part, 0, 1),
-            array_slice($parts, 0, 2),
-        )));
     }
 
     private function employeeIdFromKeyword(string $keyword): ?int

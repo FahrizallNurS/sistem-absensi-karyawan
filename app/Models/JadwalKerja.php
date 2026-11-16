@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Carbon\CarbonInterface;
 
 #[Fillable([
     'induk_jadwal_id',
@@ -23,8 +24,18 @@ class JadwalKerja extends Model
 {
     protected $table = 'jadwal_kerja';
 
-    // Sesuai skema: tabel ini tidak punya created_at / updated_at.
     public $timestamps = false;
+
+    public const HARI_KERJA_DEFAULT = ['senin', 'selasa', 'rabu', 'kamis', 'jumat'];
+        private const NAMA_HARI = [
+        1 => 'senin',
+        2 => 'selasa',
+        3 => 'rabu',
+        4 => 'kamis',
+        5 => 'jumat',
+        6 => 'sabtu',
+        7 => 'minggu',
+    ];
 
     protected function casts(): array
     {
@@ -55,6 +66,15 @@ class JadwalKerja extends Model
     public function grupId(): int
     {
         return $this->induk_jadwal_id ?? $this->id;
+    }
+
+    public function isWorkday(CarbonInterface $date): bool
+    {
+        return in_array(
+            self::NAMA_HARI[$date->dayOfWeekIso],
+            $this->hari_kerja ?? self::HARI_KERJA_DEFAULT,
+            true,
+        );
     }
 
     public function jadwalKaryawan(): HasMany

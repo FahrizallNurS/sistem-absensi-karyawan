@@ -149,6 +149,7 @@ class History extends Component
                 'id' => $employee->id,
                 'employee_code' => $employee->employee_code,
                 'name' => $employee->user->nama,
+                'photo_url' => $employee->user->profile_photo_url,
                 'position' => $employee->jabatan,
                 'account_status' => $employee->user->is_active ? 'active' : 'inactive',
             ],

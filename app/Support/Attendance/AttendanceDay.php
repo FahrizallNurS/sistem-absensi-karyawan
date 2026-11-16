@@ -20,9 +20,14 @@ final readonly class AttendanceDay
         public ?LogPresensi $checkIn,
         public ?LogPresensi $checkOut,
         public ?RekapPresensi $recap,
-        // Jenis yang berlaku untuk tap sekarang (aturan sama dengan mesin IoT).
         public JenisPresensi $expectedPunch,
+        public bool $canPunch,
     ) {}
+
+    public function isWorkday(): bool
+    {
+        return $this->schedule->isWorkday($this->date);
+    }
 
     public function hasCheckedIn(): bool
     {

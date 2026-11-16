@@ -12,7 +12,7 @@
     <x-ui.table-card
         class="mt-6"
         :title="$report->title()"
-        description="Jumlah hari masuk, izin, cuti, dan tanpa absen karyawan pada bulan yang dipilih."
+        description="Jumlah hari masuk, izin, cuti, dan tanpa absensi karyawan pada bulan yang dipilih."
         :records="$records"
     >
         <x-ui.filter-bar>

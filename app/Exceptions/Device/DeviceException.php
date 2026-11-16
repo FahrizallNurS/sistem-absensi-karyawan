@@ -45,6 +45,11 @@ final class DeviceException extends RuntimeException
         return new self('ACCOUNT_INACTIVE', 'Akun karyawan tidak aktif.', 403);
     }
 
+    public static function nonWorkingDay(): self
+    {
+        return new self('NOT_A_WORKING_DAY', 'Bukan hari kerja dan tidak ada lembur disetujui.', 403);
+    }
+
     public static function invalidTemplate(): self
     {
         return new self('TEMPLATE_INVALID', 'Template sidik jari tidak valid.', 422);

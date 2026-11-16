@@ -87,7 +87,7 @@ class Karyawan extends Model
     public function scopeForRecap(Builder $query, string $search = ''): void
     {
         $query
-            ->with('user:id,nama')
+            ->with('user:id,nama,profil_foto_path')
             ->activeMatching($search)
             ->orderedByName();
     }

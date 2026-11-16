@@ -5,6 +5,8 @@ namespace App\Livewire\Admin\Dashboard;
 use App\Actions\Submissions\ListSubmissionsAction;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
@@ -19,6 +21,15 @@ class Index extends Component
     use WithPagination;
 
     private const PER_PAGE = 5;
+
+    // Nama depan admin yang login untuk sapaan. "Admin" jika nama kosong.
+    #[Computed]
+    public function adminFirstName(): string
+    {
+        $name = Str::of((string) Auth::user()?->nama)->squish();
+
+        return $name->isEmpty() ? 'Admin' : (string) $name->before(' ');
+    }
 
     // Definisi "aktif" sama dengan filter aktif di Daftar Karyawan.
     #[Computed]

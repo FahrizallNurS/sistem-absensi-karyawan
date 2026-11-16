@@ -17,6 +17,7 @@ final class RecapRow
         return [
             'id' => $employee->id,
             'name' => $employee->user->nama,
+            'photo_url' => $employee->user->profile_photo_url,
             'employee_code' => $employee->employee_code,
             ...$values,
         ];

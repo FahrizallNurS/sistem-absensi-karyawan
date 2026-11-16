@@ -3,6 +3,7 @@
 namespace App\Actions\Attendance;
 
 use App\Actions\Biometric\ResolveFingerprintSlot;
+use App\Actions\Notifications\NotifyAttendanceRecorded; // BARU
 use App\Enums\SumberPresensi;
 use App\Exceptions\Device\DeviceException;
 use App\Models\Karyawan;
@@ -10,6 +11,7 @@ use App\Models\LogPresensi;
 use App\Models\RekapPresensi;
 use App\Support\Attendance\DailyPunches;
 use App\Support\Attendance\ScheduleResolver;
+use App\Support\Attendance\WorkdayGate;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +23,9 @@ final class RecordFingerprintAttendance
         private readonly ScheduleResolver $schedules,
         private readonly DailyPunches $punches,
         private readonly RebuildDailyRecap $recap,
+        private readonly NotifyAttendanceRecorded $notifier, 
+        private readonly WorkdayGate $workdays,
+
     ) {
     }
 
@@ -63,6 +68,10 @@ final class RecordFingerprintAttendance
             ->firstOrFail();
 
         $schedule = $this->schedules->forDate($registration->karyawan_id, $receivedAt);
+        
+         if (! $this->workdays->allows($schedule, $registration->karyawan_id, $receivedAt)) {
+            throw DeviceException::nonWorkingDay();
+        }
 
         // Semua tap dicatat sebagai jejak audit, termasuk tap masuk kedua.
         $log = LogPresensi::create([
@@ -74,7 +83,9 @@ final class RecordFingerprintAttendance
             'waktu_presensi' => $receivedAt,
         ]);
 
-        $this->recap->handle($registration->karyawan_id, $receivedAt);
+        $recap = $this->recap->handle($registration->karyawan_id, $receivedAt);
+
+        $this->notifier->handle($log, $recap); // BARU
 
         return $this->resultFor($log, duplicate: false);
     }
@@ -84,10 +95,6 @@ final class RecordFingerprintAttendance
         return LogPresensi::query()->where('uuid_presensi', $uuid)->first();
     }
 
-    /**
-     * Yang ditampilkan ke karyawan selalu tap pertama untuk jenis yang sama di hari itu.
-     * Tap berulang tetap tersimpan sebagai jejak audit, tapi tidak mengubah tampilan.
-     */
     private function resultFor(LogPresensi $log, bool $duplicate): AttendanceResult
     {
         $log->loadMissing('karyawan.user');

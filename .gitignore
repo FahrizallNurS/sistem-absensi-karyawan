@@ -20,6 +20,7 @@
 /public/storage
 /storage/*.key
 /storage/pail
+storage/app/firebase-auth.json
 /vendor
 _ide_helper.php
 Homestead.json

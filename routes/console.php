@@ -10,3 +10,10 @@ Artisan::command('inspire', function () {
 
 // Draft pendaftaran karyawan yang ditinggalkan dibersihkan setiap jam.
 Schedule::command('employees:purge-expired-drafts')->hourly();
+
+Schedule::command('notifications:prune')->daily();
+
+Schedule::command('attendance:finalize')
+    ->dailyAt('00:05')
+    ->timezone(config('attendance.mobile.timezone'))
+    ->withoutOverlapping();

@@ -4,10 +4,6 @@
 
 @php
     $isActive = $employee['account_status'] === 'active';
-
-    $initial = mb_strtoupper(
-        mb_substr($employee['name'], 0, 1)
-    );
 @endphp
 
 <section
@@ -18,14 +14,11 @@
 >
     <div class="flex min-w-0 items-center gap-4">
 
-        <div
-            class="flex h-14 w-14 shrink-0
-                   items-center justify-center rounded-full
-                   bg-blue-100 text-xl font-bold text-blue-700"
-            aria-hidden="true"
-        >
-            {{ $initial }}
-        </div>
+        <x-ui.avatar
+            :name="$employee['name']"
+            :src="$employee['photo_url'] ?? null"
+            size="xl"
+        />
 
         <div class="min-w-0">
             <h2 class="truncate text-lg font-bold text-slate-900">

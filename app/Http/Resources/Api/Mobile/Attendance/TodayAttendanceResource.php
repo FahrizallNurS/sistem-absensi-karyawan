@@ -40,6 +40,8 @@ final class TodayAttendanceResource extends JsonResource
                 'menit_terlambat' => (int) ($day->recap?->menit_terlambat ?? 0),
                 'status_kehadiran' => $day->recap?->status_kehadiran,
             ],
+            'hari_kerja' => $day->isWorkday(),
+            'boleh_presensi' => $day->canPunch,
             'aksi_berikutnya' => $day->nextAction()?->value,
             'presensi_selesai' => $day->isComplete(),
         ];

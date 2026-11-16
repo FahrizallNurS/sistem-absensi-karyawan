@@ -75,6 +75,7 @@ class Index extends Component
                 'position' => $user->karyawan->jabatan ?? '-',
                 'email' => $user->email,
                 'status' => $user->is_active ? 'aktif' : 'nonaktif',
+                'photo_url' => $user->profile_photo_url,
             ]);
 
         return view('livewire.admin.karyawan.index', compact('employees'));
