@@ -33,7 +33,10 @@ body {
 
 @layer base {
     button,
-    a {
+    a,
+    input,
+    select,
+    textarea {
         font: inherit;
     }
 

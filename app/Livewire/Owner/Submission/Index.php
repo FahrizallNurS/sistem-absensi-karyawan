@@ -354,6 +354,7 @@ class Index extends Component
         $user = $employee->user;
         $name = $user->nama ?? 'Nama tidak tersedia';
         $createdAt = $submission->created_at ? CarbonImmutable::parse($submission->created_at) : null;
+        $processedAt = $submission->diproses_pada ? CarbonImmutable::parse($submission->diproses_pada) : null;
         $status = match ($submission->status) {
             'Disetujui' => 'disetujui',
             'Ditolak' => 'ditolak',
@@ -404,6 +405,7 @@ class Index extends Component
             'date_label' => $this->shortDate($date),
             'submitted' => $createdAt?->toDateString() ?? '',
             'submitted_label' => $createdAt ? $this->shortDate($createdAt) : '—',
+            'processed_label' => $processedAt ? $this->shortDate($processedAt) : 'Belum diproses',
             'table_value' => $detailValue,
             'kind' => $kind,
             'start_value' => $startValue,

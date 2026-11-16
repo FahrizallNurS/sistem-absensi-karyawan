@@ -4,10 +4,31 @@
         <a href="{{ route('owner.admin') }}" class="inline-flex min-h-9 items-center justify-center gap-2 rounded-[9px] border border-[#d8e3f5] bg-white px-[13px] py-2 text-xs font-semibold leading-[1.2] text-[#24416e] no-underline hover:border-[#bdd1f5] hover:bg-[#f1f6ff]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3.5 w-3.5"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg>Kembali</a>
     </nav>
 
-    <header>
-        <h1 class="mt-0 mb-1.5 text-[25px] font-bold text-[#172033] max-[600px]:text-[21px]">Detail Admin</h1>
-        <p class="m-0 text-[13px] text-[#71819b]">Lihat informasi dan kelola status akun administrator.</p>
+    <header class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="mt-0 mb-1.5 text-[25px] font-bold text-[#172033] max-[600px]:text-[21px]">Detail Admin</h1>
+            <p class="m-0 text-[13px] text-[#71819b]">Lihat informasi dan kelola data akun administrator.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            @if ($isEditing)
+                <button type="button" wire:click="cancelEditing" class="inline-flex min-h-9 items-center justify-center rounded-[9px] border border-[#d8e3f5] bg-white px-[13px] py-2 text-xs font-semibold text-[#24416e] hover:bg-[#f1f6ff]">Batal</button>
+                <button type="submit" form="owner-admin-details-form" wire:loading.attr="disabled" wire:target="saveChanges" class="inline-flex min-h-9 items-center justify-center rounded-[9px] border-0 bg-[#2864ed] px-[14px] py-2 text-xs font-semibold text-white hover:bg-[#1f55d5] disabled:opacity-60">
+                    <span wire:loading.remove wire:target="saveChanges">Simpan Perubahan</span>
+                    <span wire:loading wire:target="saveChanges">Menyimpan...</span>
+                </button>
+            @else
+                <button type="button" wire:click="startEditing" class="inline-flex min-h-9 items-center justify-center gap-2 rounded-[9px] border border-[#d8e3f5] bg-white px-[13px] py-2 text-xs font-semibold text-[#24416e] hover:bg-[#f1f6ff]">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4L16.5 3.5z"/></svg>
+                    Edit Data Admin
+                </button>
+            @endif
+        </div>
     </header>
+
+    @if (session('admin_details_success'))
+        <div class="rounded-[9px] border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-[10px] text-xs leading-[1.5] text-[#047857]" x-data="{ visible: true }" x-init="setTimeout(() => visible = false, 5000)" x-show="visible" x-transition.opacity.duration.300ms role="status" aria-live="polite">{{ session('admin_details_success') }}</div>
+    @endif
 
     <section class="flex items-center gap-[18px] rounded-[14px] border border-[#e1e8f2] bg-white p-6 shadow-[0_2px_3px_rgb(15_23_42_/_3%)] max-[600px]:flex-wrap max-[600px]:gap-[13px] max-[600px]:p-[18px]" aria-label="Profil admin">
         <div class="flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-full bg-[#dbeafe] text-lg font-bold text-[#1d4ed8] max-[600px]:h-[52px] max-[600px]:w-[52px]">{{ $admin['initials'] }}</div>
@@ -23,29 +44,48 @@
         @endif
     </section>
 
-    <div class="grid grid-cols-2 items-stretch gap-[14px] max-[850px]:grid-cols-1">
-        <section class="min-w-0 rounded-[14px] border border-[#e1e8f2] bg-white p-6 shadow-[0_2px_3px_rgb(15_23_42_/_3%)] max-[600px]:px-[15px] max-[600px]:py-[18px]">
-            <h2 class="mt-0 mb-[10px] border-b border-[#edf1f7] pb-[14px] text-[15px] font-bold text-[#172033]">Informasi Admin</h2>
-            @foreach ([
-                'Nama Lengkap' => $admin['name'],
-                'ID-Slot Fingerprint' => $admin['fingerprint_slot'] ?? 'Belum dialokasikan',
-                'Jabatan' => $admin['position'],
-                'Kantor' => 'CROG International',
-            ] as $label => $value)
-                <div class="grid grid-cols-[minmax(90px,0.8fr)_minmax(0,1.2fr)] gap-3 border-b border-[#edf1f7] py-[13px] text-xs leading-[1.6] last:border-0"><span class="text-[#71819b]">{{ $label }}</span><strong class="break-words text-right font-medium text-[#172033]">{{ $value }}</strong></div>
-            @endforeach
-        </section>
+    <form id="owner-admin-details-form" wire:submit="saveChanges" novalidate>
+        <div class="grid grid-cols-2 items-stretch gap-[14px] max-[850px]:grid-cols-1">
+            <section class="min-w-0 rounded-[14px] border border-[#e1e8f2] bg-white p-6 shadow-[0_2px_3px_rgb(15_23_42_/_3%)] max-[600px]:px-[15px] max-[600px]:py-[18px]">
+                <h2 class="mt-0 mb-[10px] border-b border-[#edf1f7] pb-[14px] text-[15px] font-bold text-[#172033]">Informasi Admin</h2>
+                <x-profil.field label="Nama Lengkap" field="name" :max-length="100" :value="$admin['name']" :editing="$isEditing" class="!py-1 items-center [&>label]:!pt-0 [&>div>p]:!py-0 md:!grid-cols-[40%_minmax(0,1fr)]" />
+                <x-profil.field label="Jenis Kelamin" field="gender" type="gender" :value="$admin['gender']" :editing="$isEditing" class="!py-1 items-center [&>label]:!pt-0 [&>div>p]:!py-0 md:!grid-cols-[40%_minmax(0,1fr)]" />
 
-        <section class="min-w-0 rounded-[14px] border border-[#e1e8f2] bg-white p-6 shadow-[0_2px_3px_rgb(15_23_42_/_3%)] max-[600px]:px-[15px] max-[600px]:py-[18px]">
-            <h2 class="mt-0 mb-[10px] border-b border-[#edf1f7] pb-[14px] text-[15px] font-bold text-[#172033]">Informasi Akun</h2>
-            <div class="grid grid-cols-[minmax(90px,0.8fr)_minmax(0,1.2fr)] gap-3 border-b border-[#edf1f7] py-[13px] text-xs leading-[1.6]"><span class="text-[#71819b]">Email Login</span><strong class="break-words text-right font-medium text-[#172033]">{{ $admin['email'] }}</strong></div>
-            <div class="grid grid-cols-[minmax(90px,0.8fr)_minmax(0,1.2fr)] gap-3 border-b border-[#edf1f7] py-[13px] text-xs leading-[1.6]"><span class="text-[#71819b]">Role</span><strong class="text-right font-medium text-[#172033]">Admin</strong></div>
-            <div class="grid grid-cols-[minmax(90px,0.8fr)_minmax(0,1.2fr)] gap-3 py-[13px] text-xs leading-[1.6]"><span class="text-[#71819b]">Status Akun</span><strong class="justify-self-end font-medium">
-                @if ($admin['status_key'] === 'aktif')<span class="inline-flex min-w-[74px] justify-center rounded-[6px] border border-[#a7f3d0] bg-[#ecfdf5] px-[10px] py-1 text-[11px] text-[#059669]">Aktif</span>
-                @else<span class="inline-flex min-w-[74px] justify-center rounded-[6px] border border-[#e2e8f0] bg-[#f1f5f9] px-[10px] py-1 text-[11px] text-[#475569]">Nonaktif</span>@endif
-            </strong></div>
-        </section>
-    </div>
+                <div class="grid items-center gap-2 border-b border-slate-100 py-1 last:border-b-0 md:grid-cols-[40%_minmax(0,1fr)] md:gap-4">
+                    <label @if ($isEditing) for="admin-phone" @endif class="text-sm font-medium text-slate-500">Nomor HP</label>
+                    <div class="min-w-0">
+                        @if ($isEditing)
+                            <div class="flex overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
+                                <span class="flex items-center border-r border-slate-200 bg-blue-50 px-4 text-sm font-medium text-slate-600">+62</span>
+                                <input id="admin-phone" type="tel" inputmode="numeric" maxlength="13" wire:model.live.debounce.300ms="form.phone" placeholder="812345678" class="min-w-0 flex-1 border-0 bg-transparent px-4 py-2.5 text-sm text-slate-900 outline-none" />
+                            </div>
+                            @error('form.phone')<p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>@enderror
+                        @else
+                            <p class="break-words text-sm font-semibold text-slate-900">{{ $admin['phone'] }}</p>
+                        @endif
+                    </div>
+                </div>
+
+                <x-profil.field label="Jabatan" :value="$admin['position']" class="!py-1 items-center [&>label]:!pt-0 [&>div>p]:!py-0 md:!grid-cols-[40%_minmax(0,1fr)]" />
+                <x-profil.field label="Alamat" field="address" type="textarea" :max-length="255" :value="$admin['address']" :editing="$isEditing" class="!py-1 items-center [&>label]:!pt-0 [&>div>p]:!py-0 md:!grid-cols-[40%_minmax(0,1fr)]" />
+                <x-profil.field label="ID-Slot Fingerprint" :value="$admin['fingerprint_slot'] ?? 'Belum dialokasikan'" class="!py-1 items-center [&>label]:!pt-0 [&>div>p]:!py-0 md:!grid-cols-[40%_minmax(0,1fr)]" />
+                <x-profil.field label="Kantor" value="CROG International" class="!py-1 items-center [&>label]:!pt-0 [&>div>p]:!py-0 md:!grid-cols-[40%_minmax(0,1fr)]" />
+            </section>
+
+            <section class="min-w-0 rounded-[14px] border border-[#e1e8f2] bg-white p-6 shadow-[0_2px_3px_rgb(15_23_42_/_3%)] max-[600px]:px-[15px] max-[600px]:py-[18px]">
+                <h2 class="mt-0 mb-[10px] border-b border-[#edf1f7] pb-[14px] text-[15px] font-bold text-[#172033]">Informasi Akun</h2>
+                <x-profil.field label="Email Login" field="email" type="email" :max-length="100" :value="$admin['email']" :editing="$isEditing" class="!py-1 items-center [&>label]:!pt-0 [&>div>p]:!py-0 [&>div>p]:text-right md:!grid-cols-[40%_minmax(0,1fr)]" />
+                <x-profil.field label="Role" value="Admin" class="!py-1 items-center [&>label]:!pt-0 [&>div>p]:!py-0 [&>div>p]:text-right md:!grid-cols-[40%_minmax(0,1fr)]" />
+                <div class="grid items-center gap-2 py-1 md:grid-cols-[40%_minmax(0,1fr)] md:gap-4">
+                    <span class="text-sm font-medium text-slate-500">Status Akun</span>
+                    <span class="text-right">
+                        @if ($admin['status_key'] === 'aktif')<span class="inline-flex min-w-[74px] justify-center rounded-[6px] border border-[#a7f3d0] bg-[#ecfdf5] px-[10px] py-1 text-[11px] text-[#059669]">Aktif</span>
+                        @else<span class="inline-flex min-w-[74px] justify-center rounded-[6px] border border-[#e2e8f0] bg-[#f1f5f9] px-[10px] py-1 text-[11px] text-[#475569]">Nonaktif</span>@endif
+                    </span>
+                </div>
+            </section>
+        </div>
+    </form>
 
     <section class="w-full rounded-[14px] border border-[#e1e8f2] bg-white p-6 shadow-[0_2px_3px_rgb(15_23_42_/_3%)] max-[600px]:px-[15px] max-[600px]:py-[18px]" aria-labelledby="owner-admin-documents-title">
         <h2 id="owner-admin-documents-title" class="mt-0 mb-3 border-b border-[#edf1f7] pb-[14px] text-[15px] font-bold text-[#172033]">Dokumen Pendukung</h2>

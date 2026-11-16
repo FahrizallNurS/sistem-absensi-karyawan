@@ -16,6 +16,7 @@
         <div class="min-w-0">
             <h2 class="m-0 mb-1 text-[28px] font-semibold leading-tight text-[#111827] [overflow-wrap:anywhere] max-[700px]:text-[21px]">{{ $employee['name'] }}</h2>
             <p class="m-0 text-[15px] text-[#71819b] max-[700px]:text-[13px]">{{ $employee['position'] }}</p>
+            <p class="mt-1 mb-0 text-[11px] font-medium text-[#8ca0bd]">ID Karyawan: {{ $employee['employee_code'] }}</p>
         </div>
         @if (($employee['status_key'] ?? '') === 'aktif')
             <span class="ml-auto inline-flex min-w-[72px] items-center justify-center rounded-lg border border-[#a7f3d0] bg-[#ecfdf5] px-[10px] py-1 text-[11px] font-medium text-[#059669] max-[700px]:ml-0">{{ $employee['status'] }}</span>

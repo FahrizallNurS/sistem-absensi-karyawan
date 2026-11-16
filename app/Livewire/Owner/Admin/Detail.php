@@ -2,12 +2,16 @@
 
 namespace App\Livewire\Owner\Admin;
 
+use App\Actions\Employees\UpdateAdminDetails;
 use App\Models\User;
+use App\Support\Employees\EmployeeRegistrationRules;
+use App\Support\Employees\RegistrationSchema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
@@ -27,6 +31,8 @@ class Detail extends Component
     public ?string $previewDocumentType = null;
 
     public bool $statusConfirmationOpen = false;
+    public bool $isEditing = false;
+    public array $form = [];
     public bool $passwordResetConfirmationOpen = false;
     public bool $passwordResetVisible = false;
     public bool $passwordResetConfirmationVisible = false;
@@ -42,6 +48,88 @@ class Detail extends Component
     {
         $this->adminId = $adminId;
         $this->admin;
+    }
+
+    public function startEditing(): void
+    {
+        $admin = User::query()
+            ->where('role', User::ROLE_ADMIN)
+            ->with('karyawan')
+            ->findOrFail($this->adminId);
+
+        $phone = (string) ($admin->no_hp ?? '');
+        if (str_starts_with($phone, '+62')) {
+            $phone = substr($phone, 3);
+        }
+
+        $this->form = [
+            'name' => $admin->nama,
+            'gender' => $admin->karyawan?->jk_karyawan === 'L' ? 'Laki-laki' : 'Perempuan',
+            'phone' => ltrim($phone, '0'),
+            'address' => $admin->alamat ?? '',
+            'position' => $admin->karyawan?->jabatan ?? '',
+            'email' => $admin->email,
+        ];
+        $this->isEditing = true;
+        $this->resetValidation();
+        session()->forget('admin_details_success');
+    }
+
+    public function updatedForm(mixed $value, ?string $key = null): void
+    {
+        if ($key === 'phone') {
+            $digits = preg_replace('/\\D+/', '', (string) $value) ?? '';
+            if (str_starts_with($digits, '62')) {
+                $digits = substr($digits, 2);
+            }
+
+            $this->form['phone'] = substr(ltrim($digits, '0'), 0, 13);
+        }
+
+        if ($key !== null) {
+            $this->resetValidation('form.'.$key);
+        }
+    }
+
+    public function cancelEditing(): void
+    {
+        $this->isEditing = false;
+        $this->form = [];
+        $this->resetValidation();
+    }
+
+    public function saveChanges(UpdateAdminDetails $updateAdminDetails): void
+    {
+        if (! $this->isEditing) {
+            return;
+        }
+
+        $rules = EmployeeRegistrationRules::biodata();
+        // Shared employee rules expect the database codes; this form submits the visible labels.
+        $rules['form.gender'] = [
+            'required',
+            Rule::in(array_values(RegistrationSchema::GENDERS)),
+        ];
+        $rules['form.email'] = [
+            'required',
+            'email:rfc',
+            'max:'.RegistrationSchema::MAX_LENGTH['email'],
+            Rule::unique(User::class, 'email')->ignore($this->adminId),
+        ];
+
+        $validated = $this->validate(
+            $rules,
+            EmployeeRegistrationRules::messages(),
+            array_replace(EmployeeRegistrationRules::attributes(), ['form.email' => 'Email Login']),
+        );
+
+        $updateAdminDetails->execute($this->adminId, $validated['form']);
+
+        $this->isEditing = false;
+        $this->form = [];
+        $this->resetValidation();
+        unset($this->admin);
+        session()->flash('admin_details_success', 'Data Admin berhasil diperbarui.');
     }
 
     public function openStatusConfirmation(): void
@@ -169,6 +257,9 @@ class Detail extends Component
             'name' => $user->nama,
             'initials' => $initials !== '' ? $initials : 'AD',
             'position' => $user->karyawan?->jabatan ?: 'Administrator',
+            'gender' => $user->karyawan?->jk_karyawan === 'L' ? 'Laki-laki' : 'Perempuan',
+            'phone' => $user->no_hp ?: '—',
+            'address' => $user->alamat ?: '—',
             'email' => $user->email,
             'fingerprint_slot' => $slot !== null ? str_pad((string) $slot, 3, '0', STR_PAD_LEFT) : null,
             'status' => $user->is_active ? 'Aktif' : 'Nonaktif',

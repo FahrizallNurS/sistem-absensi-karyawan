@@ -13,6 +13,7 @@ use App\Livewire\Owner\Attendance\History as OwnerAttendanceHistory;
 use App\Livewire\Owner\Employee\Index as OwnerEmployeeIndex;
 use App\Livewire\Owner\Employee\Detail as OwnerEmployeeDetail;
 use App\Livewire\Owner\Submission\Index as OwnerSubmissionIndex;
+use App\Livewire\Owner\Recap\Index as OwnerRecapIndex;
 use App\Livewire\Owner\Admin\Index as OwnerAdminIndex;
 use App\Livewire\Owner\Admin\Detail as OwnerAdminDetail;
 use App\Livewire\Owner\Admin\Create as OwnerAdminCreate;
@@ -109,6 +110,11 @@ Route::get('/owner/karyawan/{employeeId}/dokumen/{type}/unduh', [EmployeeDocumen
 
 Route::livewire('/owner/dashboard', OwnerDashboardIndex::class)
     ->name('owner.dashboard');
+
+Route::livewire('/owner/rekap/{report}', OwnerRecapIndex::class)
+    ->whereIn('report', ['daily', 'monthly', 'overtime'])
+    ->name('owner.rekap');
+
 // Satu komponen untuk empat jenis pengajuan
 Route::livewire('/owner/pengajuan/{type}', OwnerSubmissionIndex::class)
     ->whereIn('type', ['izin', 'cuti', 'lembur', 'reimbursement'])

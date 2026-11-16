@@ -27,7 +27,7 @@
         <div class="w-full overflow-x-auto">
             <table class="w-full min-w-[880px] border-collapse text-left">
                 <thead class="bg-[#f4f7ff]"><tr>
-                    @foreach (['KARYAWAN', 'ID', $pageConfig['date_column'], $pageConfig['value_column'], 'TANGGAL PENGAJUAN', 'STATUS', 'AKSI'] as $heading)
+                    @foreach (['KARYAWAN', 'ID', 'TANGGAL PENGAJUAN', $pageConfig['date_column'], $pageConfig['value_column'], 'STATUS', 'AKSI'] as $heading)
                         <th scope="col" class="whitespace-nowrap border-y border-[#dfe7f3] px-4 py-[18px] text-[10px] font-bold tracking-[0.04em] text-[#737c91]">{{ $heading }}</th>
                     @endforeach
                 </tr></thead>
@@ -44,9 +44,9 @@
                                 <strong class="max-w-[110px] whitespace-normal text-xs font-semibold leading-[1.6] text-[#10213d]">{{ $item['employee_name'] }}</strong>
                             </div></td>
                             <td class="whitespace-nowrap px-4 py-[17px] text-xs text-[#434d63]">{{ $item['employee_id'] }}</td>
+                            <td class="whitespace-nowrap px-4 py-[17px] text-xs text-[#434d63]">{{ $item['submitted_label'] }}</td>
                             <td class="whitespace-nowrap px-4 py-[17px] text-xs text-[#434d63]">{{ $item['date_label'] }}</td>
                             <td class="whitespace-nowrap px-4 py-[17px] text-xs text-[#434d63]">{{ $item['table_value'] }}</td>
-                            <td class="whitespace-nowrap px-4 py-[17px] text-xs text-[#434d63]">{{ $item['submitted_label'] }}</td>
                             <td class="whitespace-nowrap px-4 py-[17px] text-xs text-[#434d63]"><span class="inline-flex items-center justify-center gap-[5px] rounded-md border px-[9px] py-[5px] text-[11px] font-medium leading-[1.2] {{ $statusStyle }}"><i class="h-1.5 w-1.5 rounded-full bg-current"></i>{{ $item['status'] }}</span></td>
                             <td class="whitespace-nowrap px-4 py-[17px] text-center"><button type="button" wire:click="openRequest('{{ $item['request_code'] }}')" class="inline-flex items-center justify-center gap-[7px] rounded-lg border-0 bg-[#e0eafe] px-[11px] py-[7px] text-[11px] font-semibold text-[#0754ee] hover:bg-[#cbdcff]">
                                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-[13px] w-[13px]"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>Detail
@@ -114,7 +114,7 @@
                     <section class="mt-5">
                         <h3 class="mb-[11px] flex items-center gap-[7px] text-[10px] font-bold tracking-[0.045em] text-[#737c91]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><path d="M12 5v16M16 13h2M16 9h2M20 19a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-4a5 5 0 0 0-4 2 5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>INFORMASI {{ strtoupper($pageConfig['label']) }}</h3>
                         <div class="rounded-xl border border-[#dfe8f5] bg-[#f8faff] px-[14px] py-3">
-                            @foreach ([[$pageConfig['kind_label'], $request['kind'], true], [$pageConfig['start_label'], $request['start_value'], false], [$pageConfig['end_label'], $request['end_value'], false], [$pageConfig['detail_value_label'], $request['detail_value'], false], ['Tanggal Pengajuan', $request['submitted_label'], false]] as [$label, $value, $highlight])
+                            @foreach ([[$pageConfig['kind_label'], $request['kind'], true], [$pageConfig['start_label'], $request['start_value'], false], [$pageConfig['end_label'], $request['end_value'], false], [$pageConfig['detail_value_label'], $request['detail_value'], false], ['Tanggal Pengajuan', $request['submitted_label'], false], ['Tanggal Diproses', $request['processed_label'], false]] as [$label, $value, $highlight])
                                 <div class="grid grid-cols-[minmax(95px,0.85fr)_minmax(0,1.15fr)] items-start gap-2 py-[6px] max-[650px]:grid-cols-[minmax(85px,0.85fr)_minmax(0,1.15fr)]"><span class="text-xs leading-[1.5] text-[#737c91]">{{ $label }}</span><strong @class(['break-words text-right text-xs leading-[1.5]', 'font-semibold text-[#0754ee]' => $highlight, 'font-medium text-[#18263e]' => ! $highlight])>{{ $value }}</strong></div>
                             @endforeach
                             <div class="mt-[9px] border-t border-[#e2eaf5] pt-[11px]"><span class="mb-[7px] block text-[11px] text-[#737c91]">{{ $pageConfig['reason_label'] }}</span><p class="m-0 rounded-lg border border-[#dce5f2] bg-white p-[11px] text-xs leading-[1.6] text-[#18263e]">{{ $request['reason'] }}</p></div>

@@ -5,7 +5,15 @@
 @source '../views/livewire/owner/**/*.blade.php';
 @source '../views/livewire/owner/profile/**/*.blade.php';
 @source '../views/components/ui/breadcrumb.blade.php';
+@source '../views/components/ui/table-card.blade.php';
+@source '../views/components/ui/table.blade.php';
+@source '../views/components/ui/filter-bar.blade.php';
+@source '../views/components/ui/search-input.blade.php';
+@source '../views/components/ui/date-input.blade.php';
+@source '../views/components/ui/pagination.blade.php';
+@source '../views/components/rekap/employee-table.blade.php';
 @source '../views/components/karyawan/wizard/progress.blade.php';
+@source '../views/components/profil/field.blade.php';
 @source '../views/components/presensi/location-information-form.blade.php';
 @source '../views/components/presensi/location-map.blade.php';
 @source '../views/components/presensi/location-confirm-modal.blade.php';
@@ -26,6 +34,17 @@
 }
 
 @layer utilities {
+    .owner-recap [aria-current="page"] {
+        border: 0;
+        outline: none;
+        box-shadow: none;
+    }
+
+    .owner-recap [aria-current="page"]:focus-visible {
+        outline: 2px solid #93c5fd;
+        outline-offset: 2px;
+    }
+
     .owner-location-primary-button {
         appearance: none;
         border: 0;

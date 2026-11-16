@@ -40,12 +40,33 @@
             class="owner-nav-link {{ request()->routeIs('owner.presensi*') ? 'is-active' : '' }}"
             @if(request()->routeIs('owner.presensi*')) aria-current="page" @endif
         >
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"
-                stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="9"></circle>
-                <path d="M12 7v5l3 2"></path>
+            <svg class="h-5 w-5 shrink-0" xmlns="http://www.w3.org/2000/svg"
+                width="24" height="24" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                <path d="M16 2v4M8 2v4M3 10h18"></path>
+                <path d="m9 16 2 2 4-4"></path>
             </svg>
             <span>Pemantauan Presensi</span>
+        </a>
+
+        <a
+            href="{{ route('owner.rekap', ['report' => 'daily']) }}"
+            title="Rekap"
+            aria-label="Rekap"
+            class="owner-nav-link {{ request()->routeIs('owner.rekap') ? 'is-active' : '' }}"
+            @if(request()->routeIs('owner.rekap')) aria-current="page" @endif
+        >
+            <svg class="h-5 w-5 shrink-0" xmlns="http://www.w3.org/2000/svg"
+                width="24" height="24" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="18" rx="2"></rect>
+                <rect x="8" y="2" width="8" height="4" rx="1"></rect>
+                <path d="m9 14 2 2 4-4"></path>
+            </svg>
+            <span>Rekap</span>
         </a>
 
         <a
@@ -55,11 +76,14 @@
             class="owner-nav-link {{ request()->routeIs('owner.karyawan*') ? 'is-active' : '' }}"
             @if(request()->routeIs('owner.karyawan*')) aria-current="page" @endif
         >
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"
-                stroke-linecap="round" stroke-linejoin="round">
-                <rect x="4" y="5" width="16" height="16" rx="2"></rect>
-                <path d="M9 5V3h6v2M8 11h8M8 15h5"></path>
-                <circle cx="12" cy="9" r="0.5"></circle>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                class="h-5 w-5 shrink-0" aria-hidden="true">
+                <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path>
+                <path d="M14 2v5a1 1 0 0 0 1 1h5"></path>
+                <path d="M16 22a4 4 0 0 0-8 0"></path>
+                <circle cx="12" cy="15" r="3"></circle>
             </svg>
             <span>Data Karyawan</span>
         </a>
@@ -75,10 +99,13 @@
                 aria-expanded="true"
                 @if(request()->routeIs('owner.pengajuan')) aria-current="page" @endif
             >
-                <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"
-                     stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="4" width="18" height="16" rx="2"></rect>
-                    <path d="M8 4v4h8V4M8 13h8M8 16h5"></path>
+                <svg class="h-5 w-5 shrink-0" xmlns="http://www.w3.org/2000/svg"
+                     width="24" height="24" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <path d="M14 2v6h6"></path>
+                    <path d="M8 13h8M8 17h8"></path>
                 </svg>
                 <span>Pengajuan</span>
                 <svg class="owner-nav-chevron" viewBox="0 0 24 24"
