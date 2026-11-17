@@ -96,6 +96,14 @@
                     <span class="inline-flex shrink-0 items-center gap-[5px] rounded-md border px-[9px] py-[5px] text-[11px] font-medium {{ $requestStatusStyle }}"><i class="h-1.5 w-1.5 rounded-full bg-current"></i>{{ $request['status'] }}</span>
                 </header>
 
+                @if ($notice)
+                    <div role="status" @class([
+                        'mx-5 mt-4 rounded-lg border px-3 py-2 text-xs',
+                        'border-[#a7f3d0] bg-[#ecfdf5] text-[#047857]' => $noticeTone === 'success',
+                        'border-[#fecaca] bg-[#fff1f2] text-[#b91c1c]' => $noticeTone === 'error',
+                    ])>{{ $notice }}</div>
+                @endif
+
                 <div class="overflow-y-auto px-6 py-5 max-[650px]:p-[15px]">
                     <div class="mb-[21px] flex items-center gap-[13px] rounded-xl border border-[#dfe8f5] bg-[#f3f7ff] p-[14px]">
                         <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#dbe5ff] text-sm font-bold text-[#1d4ed8]">{{ $request['initials'] }}</span>
@@ -129,7 +137,7 @@
                                     <div class="flex items-center gap-[11px] rounded-[11px] border border-[#dfe8f5] bg-[#f8faff] p-3">
                                         <span class="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[9px] border border-[#fecaca] bg-[#fff1f2] text-[10px] font-bold text-[#ef4444]">{{ strtoupper(pathinfo($request['attachment'], PATHINFO_EXTENSION) ?: 'FILE') }}</span>
                                         <div class="flex min-w-0 flex-1 flex-col gap-[5px]"><strong class="break-words text-xs text-[#18263e]">{{ $request['attachment'] }}</strong><small class="text-[10px] text-[#7c879c]">{{ $request['attachment_size'] ?? 'Lampiran pengajuan' }}</small></div>
-                                        <button type="button" wire:click="openAttachment('employee')" class="flex shrink-0 items-center gap-1 rounded-md border-0 bg-transparent px-[9px] py-[7px] text-[11px] font-semibold text-[#0754ee] hover:bg-[#eff4ff]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-[13px] w-[13px]"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>Lihat</button>
+                                        <button type="button" wire:click="openAttachment('employee')" class="owner-submission-attachment-action" aria-label="Lihat lampiran {{ $request['attachment'] }}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-[13px] w-[13px]"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>Lihat</button>
                                     </div>
                                 @else
                                     <div class="rounded-[11px] border border-[#dfe8f5] bg-[#f8faff] p-3 text-xs text-[#7c879c]">Lampiran tidak tersedia.</div>
@@ -139,7 +147,7 @@
                                         @if (!empty($request['approval_attachment']))
                                             <span class="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[9px] border border-[#fecaca] bg-[#fff1f2] text-[10px] font-bold text-[#ef4444]">JPG</span>
                                             <div class="flex min-w-0 flex-1 flex-col gap-[5px]"><strong class="break-words text-xs text-[#18263e]">{{ $request['approval_attachment'] }}</strong><small class="text-[10px] text-[#7c879c]">{{ $request['approval_attachment_size'] ?? 'File dummy persetujuan Admin' }}</small></div>
-                                            <button type="button" wire:click="openAttachment('approval')" aria-label="Lihat bukti reimbursement yang disetujui Admin" class="flex shrink-0 items-center gap-1 rounded-md border-0 bg-transparent px-[9px] py-[7px] text-[11px] font-semibold text-[#0754ee] hover:bg-[#eff4ff]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-[13px] w-[13px]"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>Lihat</button>
+                                            <button type="button" wire:click="openAttachment('approval')" aria-label="Lihat bukti reimbursement yang disetujui Admin" class="owner-submission-attachment-action"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-[13px] w-[13px]"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>Lihat</button>
                                         @else
                                             <div class="flex min-w-0 flex-1 flex-col gap-[5px]"><strong class="text-xs text-[#18263e]">Belum tersedia</strong><small class="text-[10px] text-[#7c879c]">Bukti transfer belum tersedia pada data pengajuan ini.</small></div>
                                         @endif
@@ -155,43 +163,50 @@
                         default => 'border-[#fde68a] bg-[#fffbeb] text-[#b45309]',
                     })
                     @php($processingMessage = match ($request['status_key']) {
-                        'disetujui' => 'Pengajuan ini telah disetujui oleh Admin.',
-                        'ditolak' => 'Pengajuan ini telah ditolak oleh Admin.',
-                        default => 'Pengajuan ini masih menunggu pemrosesan oleh Admin.',
+                        'disetujui' => 'Pengajuan ini telah disetujui.',
+                        'ditolak' => 'Pengajuan ini telah ditolak.',
+                        default => $request['employee_role'] === 'admin'
+                            ? 'Pengajuan Admin ini dapat diproses oleh Owner atau Admin.'
+                            : 'Pengajuan ini menunggu pemrosesan oleh Admin.',
                     })
                     <section class="mt-5">
                         <h3 class="mb-[11px] flex items-center gap-[7px] text-[10px] font-bold tracking-[0.045em] text-[#737c91]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>INFORMASI PEMROSESAN</h3>
                         <div class="rounded-[11px] border p-[13px] text-xs leading-[1.6] {{ $processingStyle }}">{{ $processingMessage }}</div>
                     </section>
 
+                    @if ($request['status_key'] === 'menunggu' && $request['employee_role'] === 'admin')
+                        <div class="mt-5 flex flex-wrap justify-end gap-2">
+                            <button type="button" wire:click="openRejectModal" class="rounded-lg border border-[#fecaca] bg-white px-4 py-2 text-xs font-semibold text-[#b91c1c] hover:bg-[#fff1f2]">Tolak Pengajuan</button>
+                            <button type="button" wire:click="openApproveModal" class="rounded-lg border border-transparent bg-[#2864ed] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1749c5]">Setujui Pengajuan</button>
+                        </div>
+                    @endif
+
                     @if ($this->attachmentPreview)
                         @php($preview = $this->attachmentPreview)
-                        <section class="mt-[14px] overflow-hidden rounded-[11px] border border-[#dfe8f5] bg-white">
+                        <div class="fixed inset-0 z-[699] bg-[rgb(8_15_30_/_72%)] backdrop-blur-[2px]" aria-hidden="true"></div>
+                        <section class="fixed left-1/2 top-1/2 z-[700] flex max-h-[92vh] w-[calc(100vw-32px)] max-w-[900px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-[#dfe8f5] bg-white shadow-[0_25px_90px_rgb(0_0_0_/_35%)]">
                             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#e6ecf5] p-3">
                                 <strong class="text-xs text-[#172033]">Pratinjau: {{ $preview['title'] }}</strong>
                                 <div class="flex flex-wrap items-center justify-end gap-2">
-                                    @if (in_array($preview['type'], ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'], true))
-                                        <div class="inline-flex items-center gap-[6px]" aria-label="Kontrol zoom gambar">
-                                            <button type="button" wire:click="adjustZoom(-25)" @disabled($zoom <= 25) aria-label="Perkecil pratinjau" class="min-h-7 min-w-[30px] rounded-[7px] border border-[#dce4f0] bg-[#f8fafc] px-2 py-1 text-xs disabled:opacity-40">−</button>
-                                            <span aria-live="polite" class="min-w-[42px] text-center text-[11px] tabular-nums text-[#475569]">{{ $zoom }}%</span>
-                                            <button type="button" wire:click="adjustZoom(25)" @disabled($zoom >= 300) aria-label="Perbesar pratinjau" class="min-h-7 min-w-[30px] rounded-[7px] border border-[#dce4f0] bg-[#f8fafc] px-2 py-1 text-xs disabled:opacity-40">+</button>
-                                            <button type="button" wire:click="fitImage" class="min-h-7 rounded-[7px] border border-[#dce4f0] bg-[#f8fafc] px-2 py-1 text-[11px]">Sesuaikan</button>
-                                        </div>
-                                    @endif
-                                    <button type="button" wire:click="closeAttachment" class="rounded-[7px] border border-[#dce4f0] bg-[#f8fafc] px-[9px] py-1.5 text-[11px] text-[#2563eb]">Tutup Pratinjau</button>
+                                    <button type="button" wire:click="closeAttachment" aria-label="Tutup pratinjau" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-[#dce4f0] bg-white text-2xl leading-none text-[#475569] hover:bg-[#f1f5f9]">&times;</button>
                                 </div>
                             </div>
-                            <div class="h-[min(62vh,560px)] min-h-[240px] overflow-auto bg-[#f1f5f9] p-3 max-[650px]:h-[min(55vh,420px)] max-[650px]:min-h-[200px]">
+                            <div class="flex h-[min(62vh,560px)] min-h-[240px] items-center justify-center overflow-auto bg-[#f1f5f9] p-3 max-[650px]:h-[min(55vh,420px)] max-[650px]:min-h-[200px]">
                                 @if (in_array($preview['type'], ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'], true))
-                                    <img src="{{ $preview['url'] }}" alt="Pratinjau {{ $preview['title'] }}" style="width: {{ $zoom }}%; max-width: none; height: auto" class="mx-auto block rounded-[2px] shadow-[0_2px_12px_rgb(15_23_42_/_12%)]" />
+                                    <img src="{{ $preview['url'] }}" alt="Pratinjau {{ $preview['title'] }}" style="width: 100%; max-width: min(100%, 360px); max-height: min(52vh, 480px); height: auto; object-fit: contain" class="block shrink-0" />
                                 @else
                                     <iframe src="{{ $preview['url'] }}" title="Pratinjau dokumen pengajuan" class="h-full min-h-[240px] w-full border-0 bg-white"></iframe>
                                 @endif
                             </div>
                             @if (in_array($preview['type'], ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg'], true))
-                                <p class="m-0 px-3 pt-2 pb-[10px] text-[11px] leading-[1.5] text-[#64748b]">Gunakan tombol − dan + untuk mengatur ukuran gambar. Saat diperbesar, gulir area pratinjau untuk melihat bagian lainnya.</p>
+                                <footer class="flex items-center border-t border-[#e6ecf5] bg-white px-5 py-3">
+                                    <a href="{{ $preview['url'] }}" target="_blank" rel="noopener noreferrer" class="owner-submission-open-file">Buka gambar di tab baru</a>
+                                </footer>
                             @else
-                                <p class="m-0 px-3 pt-2 pb-[10px] text-[11px] leading-[1.5] text-[#64748b]">Untuk PDF, gunakan kontrol zoom bawaan penampil PDF.</p>
+                                <footer class="flex flex-col items-start gap-2 border-t border-[#e6ecf5] bg-white px-5 py-3">
+                                    <p class="m-0 text-[11px] leading-[1.5] text-[#64748b]">Untuk PDF, gunakan kontrol zoom bawaan penampil PDF.</p>
+                                    <a href="{{ $preview['url'] }}" target="_blank" rel="noopener noreferrer" class="owner-submission-open-file">Buka dokumen di tab baru</a>
+                                </footer>
                             @endif
                         </section>
                     @endif
@@ -200,5 +215,15 @@
                 <footer class="flex justify-end border-t border-[#e6ecf5] bg-white px-5 py-[14px]"><button type="button" wire:click="closeRequest" class="min-w-[76px] rounded-[9px] border border-[#e0e8f4] bg-[#eff4ff] px-[17px] py-[10px] text-xs text-[#172033] hover:bg-[#dbeafe]">Tutup</button></footer>
             </section>
         </div>
+
+        @if ($showDecisionModal && $this->decisionSubmission)
+            <div class="owner-submission-decision-modal">
+                <x-pengajuan.decision-modal
+                    :submission="$this->decisionSubmission"
+                    :mode="$decisionMode"
+                    :transfer-proof="$transferProof"
+                />
+            </div>
+        @endif
     @endif
 </div>

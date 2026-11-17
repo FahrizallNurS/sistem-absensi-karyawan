@@ -61,11 +61,17 @@ class Index extends Component
             ? $this->selectedDate()
             : $this->selectedMonth();
         $action = app($report->action());
+        $exportUrl = route('owner.rekap.export', array_filter([
+            'report' => $report->value,
+            $report->periodParam() => $period->format($report->periodFormat()),
+            'q' => trim($this->search),
+        ], static fn (string $value): bool => $value !== ''));
 
         abort_unless($action instanceof RecapAction, 500);
 
         return view('livewire.owner.recap.index', [
             'report' => $report,
+            'exportUrl' => $exportUrl,
             'records' => $action->paginate($period, trim($this->search), self::PER_PAGE),
         ]);
     }

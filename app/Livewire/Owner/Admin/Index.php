@@ -18,7 +18,7 @@ class Index extends Component
 {
     use WithPagination;
 
-    private const PER_PAGE = 5;
+    private const PER_PAGE = 10;
 
     #[Locked]
     public ?int $deleteAdminId = null;

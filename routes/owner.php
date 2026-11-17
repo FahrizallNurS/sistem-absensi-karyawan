@@ -5,6 +5,7 @@ use App\Http\Controllers\Owner\AdminDocumentController;
 use App\Http\Controllers\Owner\EmployeeDocumentController;
 use App\Http\Controllers\Owner\OwnerPasswordResetController;
 use App\Http\Controllers\Owner\ProfileController;
+use App\Http\Controllers\Owner\RecapExportController;
 use App\Http\Controllers\Owner\SubmissionDocumentController;
 use App\Http\Middleware\EnsureOwnerAuthenticated;
 use App\Livewire\Owner\Dashboard\Index as OwnerDashboardIndex;
@@ -114,6 +115,10 @@ Route::livewire('/owner/dashboard', OwnerDashboardIndex::class)
 Route::livewire('/owner/rekap/{report}', OwnerRecapIndex::class)
     ->whereIn('report', ['daily', 'monthly', 'overtime'])
     ->name('owner.rekap');
+
+Route::get('/owner/rekap/{report}/export', RecapExportController::class)
+    ->whereIn('report', ['daily', 'monthly', 'overtime'])
+    ->name('owner.rekap.export');
 
 // Satu komponen untuk empat jenis pengajuan
 Route::livewire('/owner/pengajuan/{type}', OwnerSubmissionIndex::class)

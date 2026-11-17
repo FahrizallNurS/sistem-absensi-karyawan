@@ -6,6 +6,12 @@ use App\Models\PengajuanCuti;
 use App\Models\PengajuanIzin;
 use App\Models\PengajuanLembur;
 use App\Models\PengajuanReimbursement;
+use App\Actions\Submissions\Admin\ApproveSubmissionAction;
+use App\Actions\Submissions\Admin\RejectSubmissionAction;
+use App\Actions\Submissions\FindSubmissionAction;
+use App\Enums\JenisPengajuan;
+use App\Enums\StatusPengajuan;
+use App\Exceptions\SubmissionAlreadyProcessedException;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -13,20 +19,24 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 #[Layout('owner.layouts.app', ['title' => 'Pengajuan', 'livewirePage' => true])]
 class Index extends Component
 {
     use WithPagination;
+    use WithFileUploads;
 
     private const TYPES = ['izin', 'cuti', 'lembur', 'reimbursement'];
 
-    private const PER_PAGE = 5;
+    private const PER_PAGE = 10;
 
     private const TYPE_CONFIG = [
         'izin' => [
@@ -109,7 +119,23 @@ class Index extends Component
     public ?string $selectedAttachment = null;
 
     #[Locked]
-    public int $zoom = 100;
+    public bool $showDecisionModal = false;
+
+    #[Locked]
+    public string $decisionMode = 'approve';
+
+    #[Locked]
+    public ?string $notice = null;
+
+    #[Locked]
+    public string $noticeTone = 'success';
+
+    public string $rejectionReason = '';
+
+    public string $approvalNote = '';
+
+    /** @var TemporaryUploadedFile|null */
+    public $transferProof = null;
 
     public string $search = '';
 
@@ -160,14 +186,15 @@ class Index extends Component
 
         $this->selectedRequestCode = $requestCode;
         $this->selectedAttachment = null;
-        $this->zoom = 100;
+        $this->notice = null;
+        $this->showDecisionModal = false;
     }
 
     public function closeRequest(): void
     {
+        $this->closeDecisionModal();
         $this->selectedRequestCode = null;
         $this->selectedAttachment = null;
-        $this->zoom = 100;
     }
 
     public function openAttachment(string $attachmentType): void
@@ -184,23 +211,85 @@ class Index extends Component
         abort_unless(is_string($path) && $path !== '' && Storage::disk('public')->exists($path), 404);
 
         $this->selectedAttachment = $attachmentType;
-        $this->zoom = 100;
     }
 
     public function closeAttachment(): void
     {
         $this->selectedAttachment = null;
-        $this->zoom = 100;
     }
 
-    public function adjustZoom(int $amount): void
+    public function openApproveModal(): void
     {
-        $this->zoom = max(25, min(300, $this->zoom + $amount));
+        $this->openDecisionModal('approve');
     }
 
-    public function fitImage(): void
+    public function openRejectModal(): void
     {
-        $this->zoom = 100;
+        $this->openDecisionModal('reject');
+    }
+
+    public function cancelDecisionDialog(): void
+    {
+        $this->closeDecisionModal();
+    }
+
+    public function updatedTransferProof(): void
+    {
+        try {
+            $this->validateOnly('transferProof', $this->decisionRules());
+        } catch (ValidationException $exception) {
+            $this->discardTransferProof();
+
+            throw $exception;
+        }
+    }
+
+    public function clearTransferProof(): void
+    {
+        $this->discardTransferProof();
+        $this->resetValidation('transferProof');
+    }
+
+    public function submitDecision(
+        ApproveSubmissionAction $approve,
+        RejectSubmissionAction $reject,
+    ): void {
+        $submission = $this->ownerProcessableSubmission();
+
+        if ($submission === null) {
+            return;
+        }
+
+        $rules = $this->decisionRules();
+
+        if ($rules !== []) {
+            $this->validate($rules, $this->decisionMessages(), $this->decisionAttributes());
+        }
+
+        try {
+            if ($this->decisionMode === 'reject') {
+                $reject->execute($this->submissionType(), (int) $submission->getKey(), $this->rejectionReason);
+            } else {
+                $approve->execute(
+                    $this->submissionType(),
+                    (int) $submission->getKey(),
+                    $this->transferProof,
+                    $this->approvalNote,
+                );
+            }
+        } catch (SubmissionAlreadyProcessedException $exception) {
+            $this->closeDecisionModal();
+            $this->notice($exception->getMessage(), 'error');
+
+            return;
+        }
+
+        $message = $this->decisionMode === 'reject'
+            ? 'Pengajuan berhasil ditolak.'
+            : 'Pengajuan berhasil disetujui.';
+
+        $this->closeDecisionModal();
+        $this->notice($message);
     }
 
     #[Computed]
@@ -280,6 +369,25 @@ class Index extends Component
     }
 
     #[Computed]
+    public function decisionSubmission(): ?array
+    {
+        if (! $this->showDecisionModal || $this->selectedRequestCode === null) {
+            return null;
+        }
+
+        $submission = $this->ownerProcessableSubmission();
+
+        if ($submission === null) {
+            return null;
+        }
+
+        return app(FindSubmissionAction::class)->execute(
+            $this->submissionType(),
+            (int) $submission->getKey(),
+        );
+    }
+
+    #[Computed]
     public function attachmentPreview(): ?array
     {
         $request = $this->selectedRequest;
@@ -348,6 +456,104 @@ class Index extends Component
         return $this->submissionQuery()->find((int) $matches[1]);
     }
 
+    private function openDecisionModal(string $mode): void
+    {
+        if ($this->ownerProcessableSubmission() === null) {
+            return;
+        }
+
+        $this->resetDecisionForm();
+        $this->decisionMode = $mode;
+        $this->showDecisionModal = true;
+        $this->notice = null;
+    }
+
+    private function ownerProcessableSubmission(): ?Model
+    {
+        abort_unless(Auth::user()?->canAccessOwnerPanel(), 403);
+        abort_unless($this->selectedRequestCode !== null, 404);
+
+        $submission = $this->findRequest($this->selectedRequestCode);
+
+        abort_unless($submission !== null, 404);
+        abort_unless($submission->karyawan?->user?->role === 'admin', 403);
+
+        if ($submission->status !== StatusPengajuan::Pending->value) {
+            $this->closeDecisionModal();
+            $this->notice('Pengajuan ini sudah diproses.', 'error');
+
+            return null;
+        }
+
+        return $submission;
+    }
+
+    private function submissionType(): JenisPengajuan
+    {
+        return JenisPengajuan::from($this->type);
+    }
+
+    private function decisionRules(): array
+    {
+        if ($this->decisionMode === 'reject') {
+            return ['rejectionReason' => ['required', 'string', 'max:500']];
+        }
+
+        if ($this->type !== 'reimbursement') {
+            return [];
+        }
+
+        return [
+            'transferProof' => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:2048'],
+            'approvalNote' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    private function decisionMessages(): array
+    {
+        return [
+            'required' => ':attribute wajib diisi.',
+            'mimes' => ':attribute harus berformat JPG atau PNG.',
+            'max.file' => ':attribute maksimal :max KB.',
+            'max.string' => ':attribute maksimal :max karakter.',
+            'uploaded' => ':attribute gagal diunggah.',
+        ];
+    }
+
+    private function decisionAttributes(): array
+    {
+        return [
+            'rejectionReason' => 'Alasan penolakan',
+            'transferProof' => 'Bukti transfer',
+            'approvalNote' => 'Keterangan tambahan',
+        ];
+    }
+
+    private function closeDecisionModal(): void
+    {
+        $this->resetDecisionForm();
+        $this->showDecisionModal = false;
+    }
+
+    private function resetDecisionForm(): void
+    {
+        $this->discardTransferProof();
+        $this->reset('rejectionReason', 'approvalNote');
+        $this->resetValidation();
+    }
+
+    private function discardTransferProof(): void
+    {
+        $this->transferProof?->delete();
+        $this->reset('transferProof');
+    }
+
+    private function notice(string $message, string $tone = 'success'): void
+    {
+        $this->notice = $message;
+        $this->noticeTone = $tone;
+    }
+
     private function presentSubmission(Model $submission): array
     {
         $employee = $submission->karyawan;
@@ -400,6 +606,7 @@ class Index extends Component
             'request_code' => $requestCode,
             'employee_name' => $name,
             'employee_id' => $employee->employee_code,
+            'employee_role' => $user->role,
             'initials' => $this->initials($name),
             'position' => $employee->jabatan ?: '—',
             'date_label' => $this->shortDate($date),

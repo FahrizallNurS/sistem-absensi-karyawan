@@ -31,6 +31,67 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
+.owner-submission-attachment-action {
+    appearance: none;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 7px 9px;
+    border: 1px solid #d5e2fb;
+    border-radius: 7px;
+    background: #fff;
+    color: #0754ee;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.owner-submission-attachment-action:hover {
+    background: #eff4ff;
+}
+
+.owner-submission-open-file {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 9px;
+    border: 1px solid #d5e2fb;
+    border-radius: 6px;
+    background: #fff;
+    color: #0754ee;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.owner-submission-open-file:hover {
+    background: #eff4ff;
+}
+
+.owner-submission-decision-modal button[type="submit"] {
+    border: 0 !important;
+}
+
+.owner-submission-decision-modal button[type="submit"]:focus-visible {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 2px;
+}
+
+.owner-submission-decision-modal dialog,
+.owner-submission-decision-modal dialog * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.owner-submission-decision-modal dialog::-webkit-scrollbar,
+.owner-submission-decision-modal dialog *::-webkit-scrollbar {
+    display: none;
+}
+
 @layer base {
     button,
     a,
@@ -102,6 +163,12 @@ body {
     flex: 1;
     overflow-y: auto;
     padding: 12px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.owner-sidebar-nav::-webkit-scrollbar {
+    display: none;
 }
 
 .owner-nav-link {
@@ -595,15 +662,12 @@ body {
     outline-offset: 3px;
 }
 
-/* Scrollbar tersembunyi tanpa mematikan scrolling (perilaku lama). */
-/* Sembunyikan scrollbar, tetapi scrolling tetap aktif */
-html,
-body {
-    scrollbar-width: none;      /* Firefox */
-    -ms-overflow-style: none;   /* Edge versi lama */
+/* Sembunyikan semua scrollbar Owner tanpa mematikan kemampuan scrolling. */
+* {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
 
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
-    display: none;              /* Chrome, Edge, Safari */
+*::-webkit-scrollbar {
+    display: none;
 }

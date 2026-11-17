@@ -1,12 +1,7 @@
 <aside id="owner-sidebar" class="owner-sidebar" aria-label="Navigasi Owner">
     <a href="{{ route('owner.dashboard') }}" class="owner-brand" title="Panel Owner">
         <span class="owner-brand-logo" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
-                 width="22" height="22">
-                <rect x="3" y="4" width="18" height="16" rx="2"></rect>
-                <path d="M8 4V2.5M16 4V2.5M7 10h10M8 14h3M8 17h6"></path>
-            </svg>
+            <img src="{{ asset('owner/images/logo-presensi.svg') }}" alt="" class="h-full w-full rounded-[10px] object-cover">
         </span>
 
         <span>

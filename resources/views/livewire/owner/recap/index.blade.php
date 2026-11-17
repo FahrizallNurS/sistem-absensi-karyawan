@@ -6,6 +6,10 @@
                 Lihat rekapitulasi presensi harian, bulanan, dan lembur karyawan.
             </p>
         </div>
+        <x-ui.button variant="outline" :href="$exportUrl">
+            <x-ui.icon name="download" class="h-4 w-4" />
+            Export PDF
+        </x-ui.button>
     </header>
 
     <nav aria-label="Navigasi modul Rekap" class="mt-6 border-b border-slate-200">
