@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<link rel="icon" href="{{ asset('favicon.ico') }}?v=1">
 
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
         <title>{{ $title ?? config('app.name') }}</title>
+        <link rel="icon" href="{{ asset('favicon.ico') }}?v=3" sizes="any">
+        <link rel="icon" type="image/png" href="{{ asset('images/brand/favicon-192.png') }}?v=3">
+        <link rel="apple-touch-icon" href="{{ asset('images/brand/apple-touch-icon.png') }}?v=2">
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
 

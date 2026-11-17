@@ -46,20 +46,33 @@
     x-bind:class="sidebarExpanded ? 'w-56' : 'w-20'"
 >
     {{-- Identitas Aplikasi --}}
-    <div class="flex h-[70px] shrink-0 items-center gap-3 border-b border-slate-100 px-4">
-        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-[10px] font-semibold text-white">
-            LOGO
-        </div>
+    <div class="flex h-[70px] shrink-0 items-center gap-3 border-b border-slate-100 px-5">
+        <a
+            href="{{ route('admin.dashboard') }}"
+            wire:navigate
+            aria-label="Presensi Pintar, kembali ke Beranda"
+            class="flex min-w-0 items-center gap-3 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        >
+            <img
+                src="{{ asset('images/brand/logo-app.webp') }}?v=1"
+                alt=""
+                width="40"
+                height="40"
+                decoding="async"
+                draggable="false"
+                class="h-10 w-10 shrink-0 rounded-full object-contain"
+            >
 
-        <div x-show="sidebarExpanded" x-cloak class="min-w-0">
-            <p class="truncate text-sm font-bold text-slate-900">
-                Presensi Pintar
-            </p>
+            <div x-show="sidebarExpanded" x-cloak class="min-w-0">
+                <p class="truncate text-sm font-bold text-slate-900">
+                    Presensi Pintar
+                </p>
 
-            <p class="text-xs text-slate-400">
-                Panel Admin
-            </p>
-        </div>
+                <p class="text-xs text-slate-400">
+                    Panel Admin
+                </p>
+            </div>
+        </a>
     </div>
 
     {{-- Navigasi --}}
