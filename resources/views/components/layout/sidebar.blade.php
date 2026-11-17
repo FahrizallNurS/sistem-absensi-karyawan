@@ -123,6 +123,8 @@
             @endif
         @endforeach
     </nav>
+
+     <livewire:admin.perangkat.wifi-status />
     
     {{-- Logout --}}
     <div class="border-t border-slate-100 p-3">
