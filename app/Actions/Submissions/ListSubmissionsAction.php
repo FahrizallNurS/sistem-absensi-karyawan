@@ -4,7 +4,6 @@ namespace App\Actions\Submissions;
 
 use App\Enums\JenisPengajuan;
 use App\Enums\StatusPengajuan;
-use App\Support\Profile\ProfilePhoto;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
@@ -36,6 +35,11 @@ final class ListSubmissionsAction
             'submissions.jenis',
             'submissions.status',
             'submissions.created_at',
+            'submissions.rejection_reason',
+            'submissions.purpose',
+            'submissions.keterangan', 
+            'submissions.start_date',
+            'submissions.end_date',
             'users.nama',
             'users.profil_foto_path',
             'karyawan.jabatan',
@@ -136,17 +140,51 @@ final class ListSubmissionsAction
         return $union;
     }
 
+    /**
+     * Kolom ringkasan dipetakan per jenis agar keempat tabel punya bentuk
+     * yang sama di dalam UNION: judul (purpose), keterangan, dan rentang tanggal.
+     * Semua nilai di bawah adalah konstanta, bukan input pengguna.
+     */
     private function typeQuery(JenisPengajuan $type): Builder
     {
-        $table = match ($type) {
-            JenisPengajuan::Cuti => 'pengajuan_cuti',
-            JenisPengajuan::Izin => 'pengajuan_izin',
-            JenisPengajuan::Lembur => 'pengajuan_lembur',
-            JenisPengajuan::Reimbursement => 'pengajuan_reimbursement',
+        // DIUBAH: ditambah kolom keterangan; judul lembur dan reimbursement
+        // kini label tetap karena alasan/keperluan pindah ke keterangan.
+        [$table, $purpose, $keterangan, $start, $end] = match ($type) {
+            JenisPengajuan::Cuti => [
+                'pengajuan_cuti',
+                "COALESCE(jenis_cuti, 'Cuti')",
+                'keterangan',
+                'tanggal_mulai',
+                'tanggal_selesai',
+            ],
+            JenisPengajuan::Izin => [
+                'pengajuan_izin',
+                "COALESCE(jenis_izin, 'Izin')",
+                'keterangan',
+                'tanggal_mulai',
+                'tanggal_selesai',
+            ],
+            JenisPengajuan::Lembur => [
+                'pengajuan_lembur',
+                "'Lembur'",
+                'alasan_lembur',
+                'tanggal_lembur',
+                'tanggal_lembur',
+            ],
+            JenisPengajuan::Reimbursement => [
+                'pengajuan_reimbursement',
+                "'Reimbursement'",
+                'keperluan_pengeluaran',
+                'tanggal_transaksi',
+                'tanggal_transaksi',
+            ],
         };
 
         return DB::table($table)->selectRaw(
-            "'{$type->value}' as jenis, id, karyawan_id, status, created_at"
+            "'{$type->value}' as jenis, id, karyawan_id, status, created_at, "
+            .'LEFT(alasan_penolakan, 500) as rejection_reason, '
+            ."{$purpose} as purpose, {$keterangan} as keterangan, " // DIUBAH
+            ."{$start} as start_date, {$end} as end_date"
         );
     }
 
@@ -166,16 +204,35 @@ final class ListSubmissionsAction
                 STR_PAD_LEFT,
             ),
             'name' => $name !== '' ? $name : '-',
-            'photo_url' => ProfilePhoto::url($row->profil_foto_path),
+            'initials' => $this->initials($name),
             'position' => (string) $row->jabatan,
+             'photo_url' => filled($row->profil_foto_path) // BARU
+                ? asset('storage/'.$row->profil_foto_path)
+                : null,
             'type' => $type->value,
             'type_label' => $type->label(),
             'submitted_at' => CarbonImmutable::parse($row->created_at)
                 ->toIso8601String(),
             'status' => $status?->key() ?? 'menunggu',
-            'rejection_reason' => null,
+            'rejection_reason' => $row->rejection_reason !== null
+                ? (string) $row->rejection_reason
+                : null,
+            'purpose' => $row->purpose !== null ? (string) $row->purpose : null,
+            'keterangan' => $row->keterangan !== null ? (string) $row->keterangan : null, // BARU
+            'start_date' => $row->start_date !== null ? (string) $row->start_date : null,
+            'end_date' => $row->end_date !== null ? (string) $row->end_date : null,
             'detail' => null,
         ];
+    }
+
+    private function initials(string $name): string
+    {
+        $parts = preg_split('/\s+/u', $name) ?: [];
+
+        return mb_strtoupper(implode('', array_map(
+            static fn (string $part): string => mb_substr($part, 0, 1),
+            array_slice($parts, 0, 2),
+        )));
     }
 
     private function employeeIdFromKeyword(string $keyword): ?int

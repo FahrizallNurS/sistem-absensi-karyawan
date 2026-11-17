@@ -8,6 +8,8 @@ use App\Models\RekapPresensi;
 use App\Support\ArrayPagination;
 use App\Support\Attendance\AttendanceRecordStatus;
 use App\Support\Attendance\LatenessFormatter;
+use App\Exceptions\Device\DeviceException;
+use App\Support\Attendance\ScheduleResolver;
 use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -55,9 +57,9 @@ class Index extends Component
             ->keyBy('karyawan_id');
 
         $rows = $employees
-            ->map(function (Karyawan $employee) use ($recaps): array {
+            ->map(function (Karyawan $employee) use ($recaps, $date): array {
                 $recap = $recaps->get($employee->id);
-                $status = AttendanceRecordStatus::fromRecap($recap);
+                $status = $this->statusFor($employee, $recap, $date);
 
                 $late = $recap?->menit_terlambat ?? 0;
                 $lateLabel = LatenessFormatter::format($late);
@@ -101,6 +103,30 @@ class Index extends Component
                 ? []
                 : ['name' => $office->nama_kantor, 'is_active' => true],
         ]);
+    }
+
+    private function statusFor(Karyawan $employee, ?RekapPresensi $recap, CarbonImmutable $date): string
+    {
+        if ($recap !== null) {
+            return AttendanceRecordStatus::fromRecap($recap);
+        }
+
+        // Hari libur tanpa tap memang tidak punya baris rekap.
+        return $this->isDayOff($employee->id, $date)
+            ? AttendanceRecordStatus::HOLIDAY
+            : AttendanceRecordStatus::UNRECORDED;
+    }
+
+    private function isDayOff(int $karyawanId, CarbonImmutable $date): bool
+    {
+        try {
+            return ! app(ScheduleResolver::class)
+                ->forDate($karyawanId, $date)
+                ->isWorkday($date);
+        } catch (DeviceException) {
+            // Karyawan tanpa jadwal: jangan tebak, biarkan "Belum Tercatat".
+            return false;
+        }
     }
 
     private function selectedDate(): CarbonImmutable

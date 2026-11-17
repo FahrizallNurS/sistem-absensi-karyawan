@@ -22,7 +22,9 @@ final class SubmissionListItemResource extends JsonResource
             'status' => $status->key(),
             'status_label' => $status->label(),
             'submitted_at' => (string) $this->resource['submitted_at'],
+            'rejection_reason' => $this->resource['rejection_reason'] ?? null,
             'purpose' => $this->resource['purpose'] ?? null,
+            'keterangan' => $this->resource['keterangan'] ?? null, // BARU
             'start_date' => $this->resource['start_date'] ?? null,
             'end_date' => $this->resource['end_date'] ?? null,
         ];
