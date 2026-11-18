@@ -21,4 +21,12 @@ final class WorkdayGate
             ->disetujuiPada($date)
             ->exists();
     }
+
+    public function latestApprovedOvertimeEnd(int $karyawanId, CarbonInterface $date): ?string
+    {
+        return PengajuanLembur::query()
+            ->where('karyawan_id', $karyawanId)
+            ->disetujuiPada($date)
+            ->max('jam_selesai');
+    }
 }

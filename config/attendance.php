@@ -11,6 +11,10 @@ return [
     'overtime' => [
         'rounding_step_minutes' => 30,
     ],
+    
+    'auto_checkout' => [
+        'grace_minutes' => (int) env('ATTENDANCE_AUTO_CHECKOUT_GRACE_MINUTES', 120),
+    ],
 
     'mobile' => [
         'timezone' => env('APP_TIMEZONE', 'Asia/Jakarta'),

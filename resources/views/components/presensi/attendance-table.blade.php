@@ -150,7 +150,6 @@
                     @endif
                 </td>
 
-                {{-- Jam Masuk & Jam Keluar --}}
                 @foreach ($timeFields as $field)
                     <td class="px-5 py-5">
                         <span
@@ -164,6 +163,12 @@
                         >
                             {{ $row[$field] ?? '—' }}
                         </span>
+
+                        @if ($field === 'check_out' && filled($row[$field]) && ($row['auto_checkout'] ?? false))
+                            <span class="ml-1.5 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
+                                otomatis
+                            </span>
+                        @endif
                     </td>
                 @endforeach
 

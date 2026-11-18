@@ -73,6 +73,7 @@ class Index extends Component
                     'account_status' => $employee->user->is_active ? 'active' : 'inactive',
                     'check_in' => $recap?->waktu_masuk?->format('H:i'),
                     'check_out' => $recap?->waktu_keluar?->format('H:i'),
+                    'auto_checkout' => (bool) $recap?->keluar_otomatis,
                     'late' => $lateLabel,
                     'status' => $status,
                     'status_rank' => AttendanceRecordStatus::rank($status),

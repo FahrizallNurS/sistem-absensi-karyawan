@@ -17,3 +17,8 @@ Schedule::command('attendance:finalize')
     ->dailyAt('00:05')
     ->timezone(config('attendance.mobile.timezone'))
     ->withoutOverlapping();
+
+Schedule::command('attendance:auto-checkout')
+    ->everyTenMinutes()
+    ->timezone(config('attendance.mobile.timezone'))
+    ->withoutOverlapping();
