@@ -4,6 +4,7 @@ namespace App\Livewire\Admin\Dashboard;
 
 use App\Actions\Submissions\ListSubmissionsAction;
 use App\Models\User;
+use App\Support\Pagination\TablePagination;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -19,8 +20,6 @@ use Livewire\WithPagination;
 class Index extends Component
 {
     use WithPagination;
-
-    private const PER_PAGE = 5;
 
     // Nama depan admin yang login untuk sapaan. "Admin" jika nama kosong.
     #[Computed]
@@ -63,7 +62,7 @@ class Index extends Component
     {
         return app(ListSubmissionsAction::class)->execute(
             status: 'menunggu',
-            perPage: self::PER_PAGE,
+            perPage: TablePagination::PER_PAGE,
         );
     }
 

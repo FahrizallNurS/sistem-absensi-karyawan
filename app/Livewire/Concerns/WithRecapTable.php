@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Concerns;
 
+use App\Support\Pagination\TablePagination;
 use Livewire\Attributes\Url;
 
 /**
@@ -10,7 +11,7 @@ use Livewire\Attributes\Url;
  */
 trait WithRecapTable
 {
-    protected const PER_PAGE = 10;
+    protected const PER_PAGE = TablePagination::PER_PAGE;
 
     #[Url(as: 'q', except: '')]
     public string $search = '';

@@ -2,7 +2,8 @@
 
 namespace App\Livewire\Admin\Karyawan;
 
-use App\Support\ArrayPagination;
+use App\Support\Pagination\ArrayPagination;
+use App\Support\Pagination\TablePagination;
 use App\Support\Schedules\ScheduleOverview;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
@@ -40,7 +41,7 @@ class WorkSchedules extends Component
             'employees' => ArrayPagination::make(
                 $rows,
                 $this->getPage(),
-                5,
+                TablePagination::PER_PAGE,
                 route('admin.karyawan.work-schedules.index'),
             ),
             'effectiveDateLabel' => CarbonImmutable::today('Asia/Jakarta')

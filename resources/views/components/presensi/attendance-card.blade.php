@@ -5,6 +5,8 @@
     'month' => '',
     'dateLabel' => '',
     'periodLabel' => '',
+    'statusOptions' => [],
+    'hasActiveFilters' => false,
 ])
 
 @php
@@ -33,19 +35,21 @@
         </x-slot:badge>
     @endunless
 
-    {{-- Filter --}}
     <x-presensi.attendance-filters
         :mode="$mode"
         :date="$date"
         :month="$month"
         :date-label="$dateLabel"
         :period-label="$periodLabel"
+        :status-options="$statusOptions"
+        :has-active-filters="$hasActiveFilters"
     />
 
-    {{-- Tabel Reusable --}}
     <x-presensi.attendance-table
         :records="$records"
         :mode="$mode"
         :date="$date"
+        :has-active-filters="$hasActiveFilters"
     />
+        
 </x-ui.table-card>

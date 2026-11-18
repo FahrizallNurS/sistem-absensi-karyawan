@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Karyawan;
 
 use App\Models\User;
+use App\Support\Pagination\TablePagination;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -15,9 +16,6 @@ use Livewire\WithPagination;
 class Index extends Component
 {
     use WithPagination;
-
-    private const PER_PAGE = 5;
-
     private const STATUSES = ['semua', 'aktif', 'nonaktif'];
 
     #[Url(except: '')]
@@ -66,7 +64,7 @@ class Index extends Component
         $employees = $query
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->paginate(self::PER_PAGE)
+             ->paginate(TablePagination::PER_PAGE)
             ->through(static fn (User $user): array => [
                 'id' => $user->id,
                 'name' => $user->nama,

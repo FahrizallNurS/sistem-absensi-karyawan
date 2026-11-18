@@ -2,6 +2,7 @@
     'records',
     'mode' => 'monitoring',
     'date' => '',
+    'hasActiveFilters' => false,
 ])
 
 @php
@@ -11,6 +12,12 @@
         'check_in',
         'check_out',
     ];
+
+    $emptyMessage = match (true) {
+        $hasActiveFilters => 'Tidak ada data presensi yang sesuai dengan filter.',
+        $isHistory => 'Belum ada riwayat presensi untuk ditampilkan.',
+        default => 'Belum ada catatan presensi untuk ditampilkan.',
+    };
 @endphp
 
 <x-ui.table class="mt-5 rounded-xl border border-slate-200">
@@ -223,9 +230,7 @@
                     class="px-5 py-12 text-center
                            text-sm text-slate-500"
                 >
-                    {{ $isHistory
-                        ? 'Belum ada riwayat presensi untuk ditampilkan.'
-                        : 'Belum ada catatan presensi untuk ditampilkan.' }}
+                    {{ $emptyMessage }}
                 </td>
             </tr>
 
