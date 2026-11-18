@@ -20,7 +20,7 @@ final class SubmissionResource extends JsonResource
         $status = StatusPengajuan::fromDatabase($this->status)
             ?? StatusPengajuan::Pending;
 
-        $jenis = $this->jenis(); // DIUBAH: dihitung sekali, dipakai dua tempat.
+        $jenis = $this->jenis();
 
         return [
             'jenis' => $jenis->value,
@@ -30,7 +30,12 @@ final class SubmissionResource extends JsonResource
             'submitted_at' => CarbonImmutable::parse($this->created_at)
                 ->toIso8601String(),
             'uuid_pengajuan' => $this->uuid_pengajuan,
-            'keterangan' => $this->keteranganFor($jenis), // BARU
+            'keterangan' => $this->keteranganFor($jenis),
+            // Field jam dan durasi hanya ada untuk lembur; jenis lain tidak berubah.
+            $this->mergeWhen(
+                $jenis === JenisPengajuan::Lembur,
+                fn (): array => $this->resource->overtimeWindow()->toArray(),
+            ),
         ];
     }
 

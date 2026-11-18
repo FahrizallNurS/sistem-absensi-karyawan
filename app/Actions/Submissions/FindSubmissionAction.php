@@ -95,42 +95,9 @@ final class FindSubmissionAction
             return null;
         }
 
-        $date = $this->date($submission->tanggal_lembur);
-        $timezone = config('attendance.mobile.timezone');
-        $start = CarbonImmutable::parse(
-            $date.' '.substr((string) $submission->jam_mulai, 0, 5),
-            $timezone,
-        );
-        $end = CarbonImmutable::parse(
-            $date.' '.substr((string) $submission->jam_selesai, 0, 5),
-            $timezone,
-        );
-
-        if ($end->lessThan($start)) {
-            $end = $end->addDay();
-        }
-
-        $minutes = (int) $start->diffInMinutes($end);
-        $hours = intdiv($minutes, 60);
-        $remainder = $minutes % 60;
-        $crossesMidnight = $end->toDateString() !== $start->toDateString();
-
-        $duration = implode(' ', array_filter([
-            $hours > 0 ? "{$hours} jam" : null,
-            $remainder > 0 ? "{$remainder} menit" : null,
-        ]));
-
         return $this->base($submission, JenisPengajuan::Lembur, [
-            'date' => $date,
-            'start_time' => $start->format('H:i'),
-            'end_time' => $end->format('H:i'),
-            'end_date' => $end->toDateString(),
-            'ends_next_day' => $crossesMidnight,
-            'start_time_label' => $start->format('H.i').' WIB',
-            'end_time_label' => $end->format('H.i').' WIB'
-                .($crossesMidnight ? ' (keesokan hari)' : ''),
-            'duration_minutes' => $minutes,
-            'duration_label' => $duration !== '' ? $duration : '0 menit',
+            'date' => $this->date($submission->tanggal_lembur),
+            ...$submission->overtimeWindow()->toArray(),
             'reason' => $submission->alasan_lembur,
         ]);
     }

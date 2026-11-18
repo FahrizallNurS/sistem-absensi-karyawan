@@ -4,6 +4,7 @@ namespace App\Actions\Submissions;
 
 use App\Enums\JenisPengajuan;
 use App\Enums\StatusPengajuan;
+use App\Support\Attendance\OvertimeWindow;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
@@ -40,6 +41,8 @@ final class ListSubmissionsAction
             'submissions.keterangan', 
             'submissions.start_date',
             'submissions.end_date',
+            'submissions.start_time',
+            'submissions.end_time',
             'users.nama',
             'users.profil_foto_path',
             'karyawan.jabatan',
@@ -140,15 +143,8 @@ final class ListSubmissionsAction
         return $union;
     }
 
-    /**
-     * Kolom ringkasan dipetakan per jenis agar keempat tabel punya bentuk
-     * yang sama di dalam UNION: judul (purpose), keterangan, dan rentang tanggal.
-     * Semua nilai di bawah adalah konstanta, bukan input pengguna.
-     */
     private function typeQuery(JenisPengajuan $type): Builder
     {
-        // DIUBAH: ditambah kolom keterangan; judul lembur dan reimbursement
-        // kini label tetap karena alasan/keperluan pindah ke keterangan.
         [$table, $purpose, $keterangan, $start, $end] = match ($type) {
             JenisPengajuan::Cuti => [
                 'pengajuan_cuti',
@@ -180,11 +176,16 @@ final class ListSubmissionsAction
             ],
         };
 
+        [$startTime, $endTime] = $type === JenisPengajuan::Lembur
+            ? ['jam_mulai', 'jam_selesai']
+            : ['NULL', 'NULL'];
+
         return DB::table($table)->selectRaw(
             "'{$type->value}' as jenis, id, karyawan_id, status, created_at, "
             .'LEFT(alasan_penolakan, 500) as rejection_reason, '
-            ."{$purpose} as purpose, {$keterangan} as keterangan, " // DIUBAH
-            ."{$start} as start_date, {$end} as end_date"
+            ."{$purpose} as purpose, {$keterangan} as keterangan, "
+            ."{$start} as start_date, {$end} as end_date, "
+            ."{$startTime} as start_time, {$endTime} as end_time"
         );
     }
 
@@ -193,6 +194,7 @@ final class ListSubmissionsAction
         $name = trim((string) $row->nama);
         $type = JenisPengajuan::from($row->jenis);
         $status = StatusPengajuan::fromDatabase($row->status);
+        $overtime = $this->overtimeWindow($type, $row);
 
         return [
             'id' => (int) $row->id,
@@ -206,7 +208,7 @@ final class ListSubmissionsAction
             'name' => $name !== '' ? $name : '-',
             'initials' => $this->initials($name),
             'position' => (string) $row->jabatan,
-             'photo_url' => filled($row->profil_foto_path) // BARU
+            'photo_url' => filled($row->profil_foto_path)
                 ? asset('storage/'.$row->profil_foto_path)
                 : null,
             'type' => $type->value,
@@ -218,11 +220,27 @@ final class ListSubmissionsAction
                 ? (string) $row->rejection_reason
                 : null,
             'purpose' => $row->purpose !== null ? (string) $row->purpose : null,
-            'keterangan' => $row->keterangan !== null ? (string) $row->keterangan : null, // BARU
+            'keterangan' => $row->keterangan !== null ? (string) $row->keterangan : null,
             'start_date' => $row->start_date !== null ? (string) $row->start_date : null,
-            'end_date' => $row->end_date !== null ? (string) $row->end_date : null,
+            // Lembur yang melewati tengah malam berakhir di hari berikutnya.
+            'end_date' => $overtime?->endDate()
+                ?? ($row->end_date !== null ? (string) $row->end_date : null),
+            'overtime' => $overtime?->toArray(),
             'detail' => null,
         ];
+    }
+
+    private function overtimeWindow(JenisPengajuan $type, object $row): ?OvertimeWindow
+    {
+        if ($type !== JenisPengajuan::Lembur) {
+            return null;
+        }
+
+        return OvertimeWindow::make(
+            (string) $row->start_date,
+            (string) $row->start_time,
+            (string) $row->end_time,
+        );
     }
 
     private function initials(string $name): string
