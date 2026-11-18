@@ -43,11 +43,15 @@
                     {{ $focusDateLabel }}
                 </span>
 
-                @unless ($focusDateFound)
+                @if (! $focusDateFound)
                     <span class="text-xs font-medium text-amber-700">
                         Tidak ada catatan pada tanggal tersebut.
                     </span>
-                @endunless
+                @elseif ($focusDateHidden)
+                    <span class="text-xs font-medium text-amber-700">
+                        Tidak ditampilkan karena filter status aktif.
+                    </span>
+                @endif
             </div>
         @endif
 
@@ -56,6 +60,8 @@
             :records="$records"
             :month="$month"
             :period-label="$periodLabel"
+            :status-options="$statusOptions"
+            :has-active-filters="$hasActiveFilters"
         />
 
     </div>

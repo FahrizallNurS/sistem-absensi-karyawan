@@ -6,9 +6,11 @@ use App\Actions\Schedules\SaveWorkSchedule;
 use App\Livewire\Forms\WorkScheduleForm;
 use App\Models\JadwalKerja;
 use App\Models\Karyawan;
-use App\Support\ArrayPagination;
+use App\Support\Pagination\ArrayPagination;
+use App\Support\Pagination\TablePagination;
 use App\Support\Schedules\ScheduleOverview;
 use Carbon\CarbonImmutable;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -80,6 +82,16 @@ class WorkScheduleEditor extends Component
             : route('admin.karyawan.work-schedules.edit', $this->scheduleId);
     }
 
+     private function employeePage(): LengthAwarePaginator
+    {
+        return ArrayPagination::make(
+            $this->filteredEmployees(),
+            $this->getPage(),
+            TablePagination::PER_PAGE,
+            $this->indexPath(),
+        );
+    }
+
     private function filteredEmployees(): array
     {
         $keyword = trim($this->search);
@@ -109,13 +121,7 @@ class WorkScheduleEditor extends Component
 
     public function togglePageSelection(): void
     {
-        $page = ArrayPagination::make(
-            $this->filteredEmployees(),
-            $this->getPage(),
-            5,
-            $this->indexPath(),
-        );
-        $pageIds = array_column($page->items(), 'id');
+        $pageIds = array_column($this->employeePage()->items(), 'id');
         $selected = $this->normalizedSelection();
         $allSelected = count(array_diff($pageIds, $selected)) === 0;
 
@@ -179,13 +185,7 @@ class WorkScheduleEditor extends Component
 
     public function render(): View
     {
-        $rows = $this->filteredEmployees();
-        $employees = ArrayPagination::make(
-            $rows,
-            $this->getPage(),
-            5,
-            $this->indexPath(),
-        );
+        $employees = $this->employeePage();
         $pageIds = array_column($employees->items(), 'id');
         $selected = $this->normalizedSelection();
         $alreadyAssigned = $this->scheduleId === null

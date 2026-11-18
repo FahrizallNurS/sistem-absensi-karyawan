@@ -18,7 +18,31 @@ final class AttendanceRecordStatus
 
     public const ABSENT = 'absent';
 
-    public const HOLIDAY = 'holiday';         
+    public const HOLIDAY = 'holiday'; 
+    
+        private const LABELS = [
+        self::COMPLETE => 'Lengkap',
+        self::MISSING_CHECKOUT => 'Belum Keluar',
+        self::IZIN => 'Izin',
+        self::CUTI => 'Cuti',
+        self::ABSENT => 'Tanpa Absensi',
+        self::HOLIDAY => 'Libur',
+        self::UNRECORDED => 'Belum Tercatat',
+    ];
+
+    private const LEAVE = [self::IZIN, self::CUTI];
+
+    public static function label(string $status): string
+    {
+        return self::LABELS[$status] ?? self::LABELS[self::UNRECORDED];
+    }
+
+    public static function filterOptions(bool $withLeave = true): array
+    {
+        return $withLeave
+            ? self::LABELS
+            : array_diff_key(self::LABELS, array_flip(self::LEAVE));
+    }
 
     public static function fromRecap(?RekapPresensi $recap): string
     {

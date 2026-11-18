@@ -11,6 +11,8 @@
         :records="$records"
         :date="$date"
         :date-label="$dateLabel"
+        :status-options="$statusOptions"
+        :has-active-filters="$hasActiveFilters"
     />
 
 </div>

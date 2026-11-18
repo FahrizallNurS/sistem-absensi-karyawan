@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="id">
-<link rel="icon" href="{{ asset('favicon.ico') }}?v=1">
 
 <head>
     <meta charset="UTF-8">
@@ -11,6 +10,9 @@
     >
 
     <title>{{ $title ?? 'Presensi Pintar | Admin' }}</title>
+    <link rel="icon" href="{{ asset('favicon.ico') }}?v=3" sizes="any">
+    <link rel="icon" type="image/png" href="{{ asset('images/brand/favicon-192.png') }}?v=3">
+    <link rel="apple-touch-icon" href="{{ asset('images/brand/apple-touch-icon.png') }}?v=2">
 
     @vite([
         'resources/css/app.css',

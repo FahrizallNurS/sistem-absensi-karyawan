@@ -4,6 +4,7 @@ namespace App\Livewire\Admin\Pengajuan;
 
 use App\Actions\Submissions\ListSubmissionsAction;
 use App\Enums\JenisPengajuan;
+use App\Support\Pagination\TablePagination;
 use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -18,9 +19,6 @@ use Throwable;
 class Index extends Component
 {
     use WithPagination;
-
-    private const PER_PAGE = 10;
-
     private const STATUSES = [
         'menunggu',
         'semua',
@@ -154,7 +152,7 @@ class Index extends Component
                 startDate: $this->startDate,
                 endDate: $this->endDate,
                 sort: $this->sort,
-                perPage: self::PER_PAGE,
+                perPage: TablePagination::PER_PAGE,
             ),
             'pendingCount' => $action->pendingCount(),
             'hasActiveFilters' => $this->hasActiveFilters(),

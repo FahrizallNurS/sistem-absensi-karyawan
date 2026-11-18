@@ -2,6 +2,7 @@
     'records',
     'mode' => 'monitoring',
     'date' => '',
+    'hasActiveFilters' => false,
 ])
 
 @php
@@ -11,6 +12,12 @@
         'check_in',
         'check_out',
     ];
+
+    $emptyMessage = match (true) {
+        $hasActiveFilters => 'Tidak ada data presensi yang sesuai dengan filter.',
+        $isHistory => 'Belum ada riwayat presensi untuk ditampilkan.',
+        default => 'Belum ada catatan presensi untuk ditampilkan.',
+    };
 @endphp
 
 <x-ui.table class="mt-5 rounded-xl border border-slate-200">
@@ -150,7 +157,6 @@
                     @endif
                 </td>
 
-                {{-- Jam Masuk & Jam Keluar --}}
                 @foreach ($timeFields as $field)
                     <td class="px-5 py-5">
                         <span
@@ -164,6 +170,12 @@
                         >
                             {{ $row[$field] ?? '—' }}
                         </span>
+
+                        @if ($field === 'check_out' && filled($row[$field]) && ($row['auto_checkout'] ?? false))
+                            <span class="ml-1.5 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
+                                otomatis
+                            </span>
+                        @endif
                     </td>
                 @endforeach
 
@@ -218,9 +230,7 @@
                     class="px-5 py-12 text-center
                            text-sm text-slate-500"
                 >
-                    {{ $isHistory
-                        ? 'Belum ada riwayat presensi untuk ditampilkan.'
-                        : 'Belum ada catatan presensi untuk ditampilkan.' }}
+                    {{ $emptyMessage }}
                 </td>
             </tr>
 

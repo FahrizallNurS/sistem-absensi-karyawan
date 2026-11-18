@@ -20,14 +20,22 @@ final class SubmissionResource extends JsonResource
         $status = StatusPengajuan::fromDatabase($this->status)
             ?? StatusPengajuan::Pending;
 
+        $jenis = $this->jenis();
+
         return [
-            'jenis' => $this->jenis()->value,
+            'jenis' => $jenis->value,
             'id' => (int) $this->id,
             'status' => $status->key(),
             'status_label' => $status->label(),
             'submitted_at' => CarbonImmutable::parse($this->created_at)
                 ->toIso8601String(),
             'uuid_pengajuan' => $this->uuid_pengajuan,
+            'keterangan' => $this->keteranganFor($jenis),
+            // Field jam dan durasi hanya ada untuk lembur; jenis lain tidak berubah.
+            $this->mergeWhen(
+                $jenis === JenisPengajuan::Lembur,
+                fn (): array => $this->resource->overtimeWindow()->toArray(),
+            ),
         ];
     }
 
@@ -39,6 +47,16 @@ final class SubmissionResource extends JsonResource
             $this->resource instanceof PengajuanLembur => JenisPengajuan::Lembur,
             $this->resource instanceof PengajuanReimbursement => JenisPengajuan::Reimbursement,
             default => throw new LogicException('Jenis pengajuan tidak dikenali.'),
+        };
+    }
+
+    // BARU: tiap jenis menyimpan keterangannya di kolom yang berbeda.
+    private function keteranganFor(JenisPengajuan $jenis): ?string
+    {
+        return match ($jenis) {
+            JenisPengajuan::Cuti, JenisPengajuan::Izin => $this->keterangan,
+            JenisPengajuan::Lembur => $this->alasan_lembur,
+            JenisPengajuan::Reimbursement => $this->keperluan_pengeluaran,
         };
     }
 }

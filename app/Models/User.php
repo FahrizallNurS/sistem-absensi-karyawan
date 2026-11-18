@@ -75,5 +75,6 @@ class User extends Authenticatable
     public const ROLE_OWNER = 'owner';
     public const ROLE_ADMIN = 'admin';
     public const ROLE_KARYAWAN = 'karyawan';
+    public const MAX_OWNERS = 2;
     
 }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use \App\Enums\StatusPengajuan;
+use App\Support\Attendance\OvertimeWindow;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -38,6 +39,15 @@ class PengajuanLembur extends Model
     public function karyawan(): BelongsTo
     {
         return $this->belongsTo(Karyawan::class, 'karyawan_id');
+    }
+
+    public function overtimeWindow(): OvertimeWindow
+    {
+        return OvertimeWindow::make(
+            $this->tanggal_lembur,
+            (string) $this->jam_mulai,
+            (string) $this->jam_selesai,
+        );
     }
 
     public function scopeDisetujuiPada(Builder $query, CarbonInterface|string $date): void

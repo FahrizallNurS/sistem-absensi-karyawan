@@ -3,10 +3,12 @@
 namespace App\Livewire\Admin\Presensi;
 
 use App\Actions\Attendance\GetAttendanceHistoryAction;
+use App\Livewire\Concerns\WithStatusFilter;
 use App\Models\Karyawan;
-use App\Support\ArrayPagination;
 use App\Support\Attendance\AttendanceRecordStatus;
 use App\Support\Attendance\LatenessFormatter;
+use App\Support\Pagination\ArrayPagination;
+use App\Support\Pagination\TablePagination;
 use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -22,9 +24,7 @@ use Throwable;
 class History extends Component
 {
     use WithPagination;
-
-    private const PER_PAGE = 5;
-
+    use WithStatusFilter;
     private const MONTHS = [
         1 => 'Jan',
         2 => 'Feb',
@@ -88,6 +88,14 @@ class History extends Component
         $this->resetPage();
     }
 
+    /**
+     * Riwayat menampilkan semua status, termasuk Izin & Cuti dari pengajuan yang disetujui.
+     */
+    protected function statusOptions(): array
+    {
+        return AttendanceRecordStatus::filterOptions();
+    }
+
     public function render(): View
     {
         $employee = Karyawan::query()
@@ -124,8 +132,12 @@ class History extends Component
                     'is_highlighted' => $focusDateIso !== null
                         && $item['tanggal'] === $focusDateIso,
                 ];
-            })
-            ->all();
+            });
+
+        // Dicek sebelum disaring, supaya filter status tidak terbaca sebagai "tanggal tidak ada".
+        $focusDateExists = $rows->contains('is_highlighted', true);
+
+        $rows = $this->filterByStatus($rows)->values()->all();
 
         $focusIndex = $focusDateIso === null
             ? false
@@ -134,13 +146,13 @@ class History extends Component
             );
 
         if ($focusIndex !== false && ! array_key_exists('page', $this->paginators)) {
-            $this->setPage(intdiv($focusIndex, self::PER_PAGE) + 1);
+                $this->setPage(intdiv($focusIndex, TablePagination::PER_PAGE) + 1);
         }
 
         $records = ArrayPagination::make(
             $rows,
             $this->getPage(),
-            self::PER_PAGE,
+            TablePagination::PER_PAGE,
             request()->url()
         );
 
@@ -160,7 +172,10 @@ class History extends Component
             'focusDateLabel' => $focusDateIso === null
                 ? ''
                 : $this->formatDate($focusDateIso),
-            'focusDateFound' => $focusIndex !== false,
+            'focusDateFound' => $focusDateExists,
+            'focusDateHidden' => $focusDateExists && $focusIndex === false,
+            'statusOptions' => $this->statusOptions(),
+            'hasActiveFilters' => $this->hasActiveFilters(),
         ]);
     }
 

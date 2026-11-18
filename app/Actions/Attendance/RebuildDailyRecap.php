@@ -54,7 +54,7 @@ final class RebuildDailyRecap
             return null;
         }
 
-        $missedCheckout = $firstIn !== null && $firstOut === null && $status === 'Hadir'
+        $missedCheckout = $firstIn !== null && $firstOut === null && in_array($status, ['Hadir', 'Libur'], true)
             ? $this->missedCheckout($karyawanId, $date, $schedule, $firstIn)
             : null;
 
@@ -77,9 +77,6 @@ final class RebuildDailyRecap
         );
     }
 
-    /**
-     * Status kehadiran hari itu. Null berarti belum ada yang perlu dicatat.
-     */
     private function resolveStatus(
         bool $isWorkday,
         bool $isClosed,
@@ -95,24 +92,32 @@ final class RebuildDailyRecap
         };
     }
 
-    /**
-     * Jam pulang jadwal untuk mengisi tap pulang yang terlewat. Hanya berlaku
-     * setelah hari berakhir, tanpa lembur disetujui, dan bila tap masuk terjadi
-     * sebelum jam pulang (supaya keluar tidak lebih awal dari masuk).
-     */
-    private function missedCheckout(
+     private function missedCheckout(
         int $karyawanId,
         CarbonInterface $date,
         JadwalKerja $schedule,
         LogPresensi $firstIn,
     ): ?CarbonInterface {
-        if (! $this->isClosed($date) || $this->workdays->hasApprovedOvertime($karyawanId, $date)) {
+        $referenceTime = $this->workdays->latestApprovedOvertimeEnd($karyawanId, $date)
+            ?? ($schedule->isWorkday($date) ? $schedule->jam_pulang : null);
+
+        if ($referenceTime === null) {
             return null;
         }
 
-        $scheduledEnd = $firstIn->waktu_presensi->copy()->setTimeFromTimeString($schedule->jam_pulang);
+        $reference = $firstIn->waktu_presensi->copy()->setTimeFromTimeString($referenceTime);
 
-        return $firstIn->waktu_presensi->lt($scheduledEnd) ? $scheduledEnd : null;
+        if (! $firstIn->waktu_presensi->lt($reference)) {
+            return null;
+        }
+
+        $deadline = $reference->copy()->addMinutes(
+            (int) config('attendance.auto_checkout.grace_minutes', 120)
+        );
+
+        $now = CarbonImmutable::now(config('attendance.mobile.timezone'));
+
+        return $now->gte($deadline) ? $reference : null;
     }
 
     // Hari dianggap berakhir setelah tengah malam di zona waktu presensi.
