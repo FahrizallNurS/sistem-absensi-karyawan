@@ -9,7 +9,7 @@ use App\Models\PengajuanCuti;
 use App\Models\PengajuanIzin;
 use App\Models\PengajuanLembur;
 use App\Models\RekapPresensi;
-use App\Support\ArrayPagination;
+use App\Support\Pagination\ArrayPagination;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Pagination\LengthAwarePaginator;

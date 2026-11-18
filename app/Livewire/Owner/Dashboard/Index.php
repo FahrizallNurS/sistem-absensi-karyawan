@@ -10,7 +10,7 @@ use App\Models\PengajuanLembur;
 use App\Models\PengajuanReimbursement;
 use App\Models\RekapPresensi;
 use App\Models\User;
-use App\Support\ArrayPagination;
+use App\Support\Pagination\ArrayPagination;
 use App\Support\Dashboard\AttendanceChartBuilder;
 use Carbon\CarbonImmutable;
 use Closure;
