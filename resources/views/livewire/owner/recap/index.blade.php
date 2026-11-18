@@ -6,10 +6,10 @@
                 Lihat rekapitulasi presensi harian, bulanan, dan lembur karyawan.
             </p>
         </div>
-        <x-ui.button variant="outline" :href="$exportUrl">
-            <x-ui.icon name="download" class="h-4 w-4" />
+        <a href="{{ $exportUrl }}" class="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-[9px] border-0 bg-[#2864ed] px-[17px] text-xs font-semibold text-white no-underline shadow-[0_2px_4px_rgb(37_99_235_/_12%)] transition-colors hover:bg-[#1d4ed8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+            <x-ui.icon name="download" class="h-4 w-4 text-white" />
             Export PDF
-        </x-ui.button>
+        </a>
     </header>
 
     <nav aria-label="Navigasi modul Rekap" class="mt-6 border-b border-slate-200">

@@ -81,7 +81,7 @@
                 @if ($editing)<div><textarea id="owner-profile-address" wire:model="address" rows="1" maxlength="255" autocomplete="street-address" class="[field-sizing:content] min-h-10 w-full resize-none overflow-hidden rounded-[9px] border border-[#dce5f2] bg-[#f6f8fc] px-3 py-2 text-sm outline-none [overflow-wrap:anywhere] focus:border-[#8eafea] focus:bg-white"></textarea>@error('address')<small class="text-xs text-red-600">{{ $message }}</small>@enderror</div>@else<strong class="break-words text-sm font-medium">{{ $address ?: '—' }}</strong>@endif
             </div>
             <div class="grid grid-cols-[minmax(0,35%)_minmax(0,60%)] justify-between gap-4 py-3 max-[600px]:grid-cols-1 max-[600px]:gap-1"><span class="text-sm text-[#71819b]">Email Login</span><div><strong class="break-words text-sm font-medium">{{ $profile['email'] }}</strong><small class="block text-xs text-[#8ca0bd]">Email akun yang digunakan untuk masuk.</small></div></div>
-            <div class="grid grid-cols-[minmax(0,35%)_minmax(0,60%)] justify-between gap-4 pt-3 max-[600px]:grid-cols-1 max-[600px]:gap-1"><span class="text-sm text-[#71819b]">Jabatan</span><div><strong class="text-sm font-medium">Owner</strong><small class="block text-xs text-[#8ca0bd]">Jabatan akun tidak dapat diubah.</small></div></div>
+            <div class="grid grid-cols-[minmax(0,35%)_minmax(0,60%)] justify-between gap-4 pt-3 max-[600px]:grid-cols-1 max-[600px]:gap-1"><span class="text-sm text-[#71819b]">Jabatan</span><div><strong class="text-sm font-medium">Owner</strong><small class="block text-xs text-[#8ca0bd]">Jabatan akun.</small></div></div>
         </form>
     </section>
 

@@ -126,95 +126,11 @@
 
     </section>
 
-        {{-- Statistik presensi --}}
-    <section class="owner-chart-card min-w-0 overflow-hidden rounded-[15px] border border-[#e4eaf3] bg-white px-[22px] pt-[21px] pb-[17px] max-[760px]:px-[15px] max-[760px]:pt-[17px] max-[760px]:pb-[14px]">
-        <div class="owner-chart-header mb-[13px] flex items-center justify-between gap-4 max-[760px]:items-start max-[760px]:flex-col">
-            <div>
-                <h2 class="mt-0 mb-1 text-[17px] font-[720] leading-[1.35] text-[#17243b]">Statistik Presensi</h2>
-                <p class="m-0 text-[12px] leading-[1.5] text-[#71809a]" aria-live="polite">
-                    {{ $this->chartViewData['description'] }}
-                </p>
-            </div>
-
-            <div class="owner-chart-filters inline-flex max-w-full flex-none items-center gap-[3px] rounded-[9px] border border-[#e9eef6] bg-[#f7f9fc] p-1"
-                 role="group"
-                 aria-label="Periode statistik">
-                <button type="button" wire:click="setChartPeriod('today')" wire:loading.attr="disabled" @class([
-                    'min-h-[30px] rounded-md border-0 px-[10px] py-1.5 text-[11px] font-semibold transition-colors duration-[160ms] hover:text-[#285eea] focus-visible:outline-2 focus-visible:outline-[#285eea] focus-visible:outline-offset-2 max-[760px]:px-2 max-[760px]:text-[10px]',
-                    'bg-white text-[#1749cb] shadow-[0_1px_4px_rgb(20_43_87_/_10%)]' => $chartPeriod === 'today',
-                    'bg-transparent text-[#687790]' => $chartPeriod !== 'today',
-                ]) aria-pressed="{{ $chartPeriod === 'today' ? 'true' : 'false' }}">
-                    Hari Ini
-                </button>
-
-                <button type="button" wire:click="setChartPeriod('week')" wire:loading.attr="disabled" @class([
-                    'min-h-[30px] rounded-md border-0 px-[10px] py-1.5 text-[11px] font-semibold transition-colors duration-[160ms] hover:text-[#285eea] focus-visible:outline-2 focus-visible:outline-[#285eea] focus-visible:outline-offset-2 max-[760px]:px-2 max-[760px]:text-[10px]',
-                    'bg-white text-[#1749cb] shadow-[0_1px_4px_rgb(20_43_87_/_10%)]' => $chartPeriod === 'week',
-                    'bg-transparent text-[#687790]' => $chartPeriod !== 'week',
-                ]) aria-pressed="{{ $chartPeriod === 'week' ? 'true' : 'false' }}">
-                    7 Hari Terakhir
-                </button>
-
-                <button type="button" wire:click="setChartPeriod('month')" wire:loading.attr="disabled" @class([
-                    'min-h-[30px] rounded-md border-0 px-[10px] py-1.5 text-[11px] font-semibold transition-colors duration-[160ms] hover:text-[#285eea] focus-visible:outline-2 focus-visible:outline-[#285eea] focus-visible:outline-offset-2 max-[760px]:px-2 max-[760px]:text-[10px]',
-                    'bg-white text-[#1749cb] shadow-[0_1px_4px_rgb(20_43_87_/_10%)]' => $chartPeriod === 'month',
-                    'bg-transparent text-[#687790]' => $chartPeriod !== 'month',
-                ]) aria-pressed="{{ $chartPeriod === 'month' ? 'true' : 'false' }}">
-                    30 Hari
-                </button>
-            </div>
-        </div>
-
-        @if (! $this->chartViewData['available'])
-            <div class="owner-chart-empty flex min-h-[190px] items-center justify-center rounded-[10px] border border-dashed border-[#dce4f0] bg-[#fafbfd] p-6 text-center text-[12px] leading-[1.6] text-[#77859a]" role="status">
-                {{ $this->chartViewData['empty_message'] }}
-            </div>
-        @else
-        <div class="owner-chart-scroll w-full min-w-0 overflow-x-auto [scrollbar-width:thin]">
-            <svg class="owner-chart-svg block h-auto w-full min-w-[520px] overflow-visible"
-                 viewBox="0 0 720 250"
-                 role="img"
-                 aria-label="Grafik garis jumlah karyawan hadir dan tidak hadir">
-
-                <g class="owner-chart-grid">
-                    @foreach ($this->chartViewData['grid'] as $tick)
-                        <line x1="64" y1="{{ $tick['y'] }}" x2="690" y2="{{ $tick['y'] }}" class="stroke-[#edf1f7] [stroke-width:1]" />
-                        <text x="56" y="{{ $tick['y'] + 4 }}" text-anchor="end" class="fill-[#8a99af] text-[12px]">{{ $tick['value'] }}</text>
-                    @endforeach
-                </g>
-
-                <polygon class="owner-chart-area fill-[rgb(40_100_237_/_7%)]" points="{{ $this->chartViewData['area'] }}" />
-
-                <polyline class="owner-chart-line owner-chart-line-hadir fill-none stroke-[#2864ed] stroke-[2.6] [stroke-linecap:round] [stroke-linejoin:round]" points="{{ $this->chartViewData['present_line'] }}" />
-
-                <polyline class="owner-chart-line owner-chart-line-tidak fill-none stroke-[#e8a13b] stroke-[2.2] [stroke-linecap:round] [stroke-linejoin:round]" points="{{ $this->chartViewData['absent_line'] }}" />
-
-                @foreach ($this->chartViewData['present_points'] as $index => $point)
-                    <circle cx="{{ $point['x'] }}" cy="{{ $point['y'] }}" r="4" class="stroke-white stroke-2 fill-[#2864ed]"><title>{{ $this->chartViewData['labels'][$index] }}: {{ $this->dashboardChartData[$chartPeriod]['hadir'][$index] }}</title></circle>
-                @endforeach
-                @foreach ($this->chartViewData['absent_points'] as $index => $point)
-                    <circle cx="{{ $point['x'] }}" cy="{{ $point['y'] }}" r="4" class="stroke-white stroke-2 fill-[#e8a13b]"><title>{{ $this->chartViewData['labels'][$index] }}: {{ $this->dashboardChartData[$chartPeriod]['tidak'][$index] }}</title></circle>
-                @endforeach
-                <g class="fill-[#6f7d94] text-[12px] [text-anchor:middle]">
-                    @foreach ($this->chartViewData['labels'] as $index => $label)
-                        <text x="{{ $this->chartViewData['present_points'][$index]['x'] }}" y="218">{{ $label }}</text>
-                    @endforeach
-                </g>
-            </svg>
-        </div>
-
-        <div class="owner-chart-legend mt-px flex items-center gap-[17px]">
-            <span class="inline-flex items-center gap-[7px] text-[11px] text-[#596981]">
-                <i class="legend-dot legend-hadir inline-block h-2 w-2 rounded-full bg-[#2864ed]"></i>
-                Hadir
-            </span>
-            <span class="inline-flex items-center gap-[7px] text-[11px] text-[#596981]">
-                <i class="legend-dot legend-tidak inline-block h-2 w-2 rounded-full bg-[#e8a13b]"></i>
-                Tidak Hadir
-            </span>
-        </div>
-        @endif
-    </section>
+    {{-- Statistik presensi --}}
+    @include('livewire.owner.dashboard.partials.attendance-chart', [
+        'chart' => $this->chartViewData,
+        'active' => $chartPeriod,
+    ])
 
     {{-- Aktivitas presensi terbaru --}}
     <section class="owner-activity-card min-w-0 overflow-hidden rounded-[15px] border border-[#e4eaf3] bg-white">

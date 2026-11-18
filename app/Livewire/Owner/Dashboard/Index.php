@@ -2,14 +2,19 @@
 
 namespace App\Livewire\Owner\Dashboard;
 
+use App\Enums\ChartPeriod;
 use App\Models\Karyawan;
 use App\Models\PengajuanCuti;
 use App\Models\PengajuanIzin;
 use App\Models\PengajuanLembur;
 use App\Models\PengajuanReimbursement;
 use App\Models\RekapPresensi;
+use App\Models\User;
 use App\Support\ArrayPagination;
+use App\Support\Dashboard\AttendanceChartBuilder;
 use Carbon\CarbonImmutable;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -26,11 +31,23 @@ class Index extends Component
 
     private const PER_PAGE = 5;
 
-    public string $chartPeriod = 'today';
+    /** Role yang tercatat sebagai karyawan dan ikut dihitung pada presensi. */
+    private const ATTENDEE_ROLES = ['admin', 'karyawan'];
+
+    private const STATUS_PRESENT = 'Hadir';
+
+    /** Status yang tidak dihitung sebagai "tidak hadir". */
+    private const EXCUSED_STATUSES = ['Izin', 'Cuti'];
+
+    private const CHART_DESCRIPTION = 'Grafik berdasarkan catatan presensi pada periode terpilih.';
+
+    public string $chartPeriod = ChartPeriod::Today->value;
 
     public function boot(): void
     {
-        abort_unless(Auth::user()?->canAccessOwnerPanel(), 403);
+        $user = Auth::user();
+
+        abort_unless($user instanceof User && $user->canAccessOwnerPanel(), 403);
     }
 
     public function mount(): void
@@ -40,9 +57,7 @@ class Index extends Component
 
     public function setChartPeriod(string $period): void
     {
-        if (in_array($period, ['today', 'week', 'month'], true)) {
-            $this->chartPeriod = $period;
-        }
+        $this->chartPeriod = ChartPeriod::tryFrom($period)?->value ?? $this->chartPeriod;
     }
 
     #[Computed]
@@ -57,7 +72,7 @@ class Index extends Component
         $pendingStatus = 'Pending';
 
         return [
-            'employees' => $this->activeEmployees()->count(),
+            'employees' => $this->activeEmployeeCount,
             'izin' => PengajuanIzin::query()->where('status', $pendingStatus)->count(),
             'cuti' => PengajuanCuti::query()->where('status', $pendingStatus)->count(),
             'lembur' => PengajuanLembur::query()->where('status', $pendingStatus)->count(),
@@ -127,117 +142,44 @@ class Index extends Component
     }
 
     #[Computed]
-    public function dashboardChartData(): array
+    public function activePeriod(): ChartPeriod
     {
-        $today = CarbonImmutable::today($this->timezone());
-        $employeeCount = $this->activeEmployees()->count();
-
-        $todayRows = RekapPresensi::query()
-            ->whereDate('tanggal_presensi', $today)
-            ->whereHas('karyawan.user', fn ($query) => $query->where('is_active', true)->whereIn('role', ['admin', 'karyawan']))
-            ->get(['waktu_masuk', 'status_kehadiran']);
-
-        $leaveCountToday = $todayRows->whereIn('status_kehadiran', ['Izin', 'Cuti'])->count();
-        $eligibleEmployeeCountToday = max(0, $employeeCount - $leaveCountToday);
-        $eligibleTodayRows = $todayRows->reject(fn (RekapPresensi $row) => in_array($row->status_kehadiran, ['Izin', 'Cuti'], true));
-        $todayCheckIns = $eligibleTodayRows
-            ->filter(fn (RekapPresensi $row) => $row->waktu_masuk !== null)
-            ->groupBy(fn (RekapPresensi $row) => $row->waktu_masuk->timezone($this->timezone())->format('H:i'))
-            ->sortKeys();
-        $todayChart = null;
-
-        if ($todayCheckIns->isNotEmpty()) {
-            $labels = ['Awal'];
-            $present = [0];
-            $absent = [$eligibleEmployeeCountToday];
-            $presentCount = 0;
-
-            foreach ($todayCheckIns as $time => $rows) {
-                $presentCount += $rows->count();
-                $labels[] = str_replace(':', '.', $time);
-                $present[] = min($presentCount, $employeeCount);
-                $absent[] = max(0, $eligibleEmployeeCountToday - $presentCount);
-            }
-
-            $todayChart = [
-                'labels' => $labels,
-                'hadir' => $present,
-                'tidak' => $absent,
-                'description' => 'Akumulasi karyawan yang sudah melakukan presensi berdasarkan waktu masuk hari ini.',
-            ];
-        }
-
-        return [
-            'today' => $todayChart,
-            'week' => $this->dailyChart($today->subDays(6), $today, '7 hari terakhir'),
-            'month' => $this->dailyChart($today->subDays(29), $today, '30 hari terakhir'),
-        ];
+        return ChartPeriod::fromValue($this->chartPeriod);
     }
 
     #[Computed]
+    public function activeEmployeeCount(): int
+    {
+        return $this->activeEmployees()->count();
+    }
+
+    /**
+     * Data grafik untuk periode terpilih saja (periode lain tidak di-query).
+     *
+     * @return array<string, mixed>
+     */
+    #[Computed]
     public function chartViewData(): array
     {
-        $selected = $this->dashboardChartData[$this->chartPeriod] ?? null;
+        $period = $this->activePeriod;
 
-        if (! is_array($selected)
-            || empty($selected['labels'])
-            || count($selected['labels']) !== count($selected['hadir'] ?? [])
-            || count($selected['labels']) !== count($selected['tidak'] ?? [])) {
+        $series = $period->isCumulative()
+            ? $this->todaySeries()
+            : $this->dailySeries($period);
+
+        $chart = $series === null
+            ? null
+            : app(AttendanceChartBuilder::class)->build($series, $period->isCumulative());
+
+        if ($chart === null) {
             return [
                 'available' => false,
-                'description' => 'Grafik berdasarkan catatan presensi pada periode terpilih.',
-                'empty_message' => match ($this->chartPeriod) {
-                    'week' => 'Belum ada data presensi dalam 7 hari terakhir.',
-                    'month' => 'Belum ada data presensi dalam 30 hari terakhir.',
-                    default => 'Belum ada data presensi untuk hari ini.',
-                },
+                'description' => self::CHART_DESCRIPTION,
+                'empty_message' => $period->emptyMessage(),
             ];
         }
 
-        $bounds = ['left' => 76, 'right' => 690, 'top' => 32, 'bottom' => 184];
-        $labels = array_values($selected['labels']);
-        $present = array_map(static fn ($value): int => max(0, (int) $value), $selected['hadir']);
-        $absent = array_map(static fn ($value): int => max(0, (int) $value), $selected['tidak']);
-        $maxValue = max(1, ...$present, ...$absent);
-        $tickStep = max(1, (int) ceil($maxValue / 5));
-        $yMax = $tickStep * 5;
-        $xStep = count($labels) > 1 ? ($bounds['right'] - $bounds['left']) / (count($labels) - 1) : 0;
-        $pointFor = static fn (int $value, int $index): array => [
-            'x' => count($labels) > 1 ? $bounds['left'] + ($index * $xStep) : ($bounds['left'] + $bounds['right']) / 2,
-            'y' => $bounds['bottom'] - (($value / $yMax) * ($bounds['bottom'] - $bounds['top'])),
-        ];
-        $makePoints = static fn (array $values): array => array_map($pointFor, $values, array_keys($values));
-        $presentPoints = $makePoints($present);
-        $absentPoints = $makePoints($absent);
-        $pointString = static fn (array $points): string => implode(' ', array_map(
-            static fn (array $point): string => $point['x'].','.$point['y'],
-            $points
-        ));
-        $grid = [];
-
-        for ($tick = 0; $tick <= 5; $tick++) {
-            $grid[] = [
-                'value' => $yMax - ($tick * $tickStep),
-                'y' => $bounds['top'] + (($bounds['bottom'] - $bounds['top']) / 5) * $tick,
-            ];
-        }
-
-        $areaPoints = array_merge($presentPoints, [
-            ['x' => $bounds['right'], 'y' => $bounds['bottom']],
-            ['x' => $bounds['left'], 'y' => $bounds['bottom']],
-        ]);
-
-        return [
-            'available' => true,
-            'description' => $selected['description'] ?? '',
-            'labels' => $labels,
-            'grid' => $grid,
-            'present_points' => $presentPoints,
-            'absent_points' => $absentPoints,
-            'present_line' => $pointString($presentPoints),
-            'absent_line' => $pointString($absentPoints),
-            'area' => $pointString($areaPoints),
-        ];
+        return ['available' => true, ...$chart];
     }
 
     #[Computed]
@@ -256,18 +198,88 @@ class Index extends Component
         return view('livewire.owner.dashboard.index');
     }
 
-    private function activeEmployees(): \Illuminate\Database\Eloquent\Builder
+    private function activeEmployees(): Builder
     {
-        return Karyawan::query()
-            ->whereHas('user', fn ($query) => $query->where('is_active', true)->whereIn('role', ['admin', 'karyawan']));
+        return Karyawan::query()->whereHas('user', $this->activeUserConstraint());
     }
 
-    private function dailyChart(CarbonImmutable $start, CarbonImmutable $end, string $periodLabel): ?array
+    private function attendanceRows(): Builder
     {
-        $employeeCount = $this->activeEmployees()->count();
-        $rowsByDate = RekapPresensi::query()
+        return RekapPresensi::query()->whereHas('karyawan.user', $this->activeUserConstraint());
+    }
+
+    private function activeUserConstraint(): Closure
+    {
+        return fn ($query) => $query
+            ->where('is_active', true)
+            ->whereIn('role', self::ATTENDEE_ROLES);
+    }
+
+    private function isExcused(RekapPresensi $row): bool
+    {
+        return in_array($row->status_kehadiran, self::EXCUSED_STATUSES, true);
+    }
+
+    /** Jumlah karyawan yang wajib hadir, di luar yang sedang izin atau cuti. */
+    private function eligibleCount(Collection $rows): int
+    {
+        return max(0, $this->activeEmployeeCount - $rows->filter($this->isExcused(...))->count());
+    }
+
+    /**
+     * Akumulasi karyawan yang sudah presensi menurut jam masuk hari ini.
+     *
+     * @return array{labels: list<string>, hadir: list<int>, tidak: list<int>, description: string}|null
+     */
+    private function todaySeries(): ?array
+    {
+        $rows = $this->attendanceRows()
+            ->whereDate('tanggal_presensi', CarbonImmutable::today($this->timezone()))
+            ->get(['waktu_masuk', 'status_kehadiran']);
+
+        $checkIns = $rows
+            ->reject($this->isExcused(...))
+            ->filter(fn (RekapPresensi $row) => $row->waktu_masuk !== null)
+            ->groupBy(fn (RekapPresensi $row) => $row->waktu_masuk->timezone($this->timezone())->format('H:i'))
+            ->sortKeys();
+
+        if ($checkIns->isEmpty()) {
+            return null;
+        }
+
+        $eligible = $this->eligibleCount($rows);
+        $labels = ['Awal'];
+        $present = [0];
+        $absent = [$eligible];
+        $accumulated = 0;
+
+        foreach ($checkIns as $time => $group) {
+            $accumulated += $group->count();
+            $labels[] = str_replace(':', '.', (string) $time);
+            $present[] = min($accumulated, $this->activeEmployeeCount);
+            $absent[] = max(0, $eligible - $accumulated);
+        }
+
+        return [
+            'labels' => $labels,
+            'hadir' => $present,
+            'tidak' => $absent,
+            'description' => 'Akumulasi karyawan yang sudah melakukan presensi berdasarkan waktu masuk hari ini.',
+        ];
+    }
+
+    /**
+     * Rekap harian karyawan hadir dan tidak hadir untuk periode 7 atau 30 hari.
+     *
+     * @return array{labels: list<string>, hadir: list<int>, tidak: list<int>, description: string}|null
+     */
+    private function dailySeries(ChartPeriod $period): ?array
+    {
+        $end = CarbonImmutable::today($this->timezone());
+        $start = $end->subDays($period->days() - 1);
+
+        $rowsByDate = $this->attendanceRows()
             ->whereBetween('tanggal_presensi', [$start->toDateString(), $end->toDateString()])
-            ->whereHas('karyawan.user', fn ($query) => $query->where('is_active', true)->whereIn('role', ['admin', 'karyawan']))
             ->get(['tanggal_presensi', 'status_kehadiran'])
             ->groupBy(fn (RekapPresensi $row) => $row->tanggal_presensi->toDateString());
 
@@ -280,22 +292,19 @@ class Index extends Component
         $absent = [];
 
         for ($date = $start; $date <= $end; $date = $date->addDay()) {
-            $key = $date->toDateString();
-            $rows = $rowsByDate->get($key, new Collection());
-            $excluded = $rows->whereIn('status_kehadiran', ['Izin', 'Cuti'])->count();
-            $eligibleCount = max(0, $employeeCount - $excluded);
-            $presentCount = $rows->where('status_kehadiran', 'Hadir')->count();
+            $rows = $rowsByDate->get($date->toDateString(), new Collection());
+            $presentCount = $rows->where('status_kehadiran', self::STATUS_PRESENT)->count();
 
             $labels[] = $date->format('d/m');
             $present[] = $presentCount;
-            $absent[] = max(0, $eligibleCount - $presentCount);
+            $absent[] = max(0, $this->eligibleCount($rows) - $presentCount);
         }
 
         return [
             'labels' => $labels,
             'hadir' => $present,
             'tidak' => $absent,
-            'description' => 'Rekap jumlah karyawan hadir dan tidak hadir selama '.$periodLabel.'.',
+            'description' => 'Rekap jumlah karyawan hadir dan tidak hadir selama '.$period->phrase().'.',
         ];
     }
 
