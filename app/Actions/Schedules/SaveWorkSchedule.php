@@ -2,6 +2,7 @@
 
 namespace App\Actions\Schedules;
 
+use App\Enums\Peruntukan;
 use App\Models\JadwalKaryawan;
 use App\Models\JadwalKerja;
 use App\Support\Schedules\ScheduleOverview;
@@ -15,6 +16,10 @@ final class SaveWorkSchedule
         private readonly ScheduleOverview $overview,
     ) {}
 
+    /**
+     * @param  array<string, mixed>  $attributes  Kolom jadwal. "peruntukan" hanya dibaca saat jadwal baru dibuat.
+     * @param  list<int|string>  $employeeIds
+     */
     public function handle(
         ?JadwalKerja $schedule,
         array $attributes,
@@ -23,7 +28,7 @@ final class SaveWorkSchedule
         return DB::transaction(function () use ($schedule, $attributes, $employeeIds): JadwalKerja {
             $root = $schedule === null
                 ? $this->createRoot($attributes)
-                : $this->rootFor($schedule);
+                : $schedule->root();
 
             if ($root->is_default) {
                 throw new InvalidArgumentException('Jadwal default tidak dapat diubah.');
@@ -42,23 +47,35 @@ final class SaveWorkSchedule
     private function createRoot(array $attributes): JadwalKerja
     {
         return JadwalKerja::create([
+            ...$this->scheduleColumns($attributes),
             'induk_jadwal_id' => null,
+            'peruntukan' => $attributes['peruntukan'] ?? Peruntukan::Karyawan,
+            'berlaku_mulai' => null,
+        ]);
+    }
+
+    private function createVersion(JadwalKerja $root, array $attributes, CarbonImmutable $startsOn): JadwalKerja
+    {
+        return JadwalKerja::create([
+            ...$this->scheduleColumns($attributes),
+            'induk_jadwal_id' => $root->id,
+            'peruntukan' => $root->peruntukan,
+            'berlaku_mulai' => $startsOn->toDateString(),
+        ]);
+    }
+
+    /** Kolom yang sama untuk jadwal induk maupun setiap versinya. */
+    private function scheduleColumns(array $attributes): array
+    {
+        return [
             'nama_jadwal' => $attributes['nama_jadwal'],
             'jam_masuk' => $attributes['jam_masuk'],
             'jam_pulang' => $attributes['jam_pulang'],
             'toleransi_terlambat' => $attributes['toleransi_terlambat'],
             'is_default' => false,
             'is_active' => true,
-            'berlaku_mulai' => null,
-            'hari_kerja' => $attributes['hari_kerja'] ?? ['senin', 'selasa', 'rabu', 'kamis', 'jumat'],
-        ]);
-    }
-
-    private function rootFor(JadwalKerja $schedule): JadwalKerja
-    {
-        return $schedule->induk_jadwal_id === null
-            ? $schedule
-            : JadwalKerja::query()->findOrFail($schedule->induk_jadwal_id);
+            'hari_kerja' => $attributes['hari_kerja'] ?? JadwalKerja::HARI_KERJA_DEFAULT,
+        ];
     }
 
     private function saveVersion(JadwalKerja $root, array $attributes): void
@@ -74,30 +91,16 @@ final class SaveWorkSchedule
         if ($pending !== null) {
             if ($this->matches($current, $attributes)) {
                 $pending->delete();
-
-                return;
+            } else {
+                $pending->update($this->scheduleColumns($attributes));
             }
 
-            $pending->update($attributes);
-
             return;
         }
 
-        if ($this->matches($current, $attributes)) {
-            return;
+        if (! $this->matches($current, $attributes)) {
+            $this->createVersion($root, $attributes, $tomorrow);
         }
-
-        JadwalKerja::create([
-            'induk_jadwal_id' => $root->id,
-            'nama_jadwal' => $attributes['nama_jadwal'],
-            'jam_masuk' => $attributes['jam_masuk'],
-            'jam_pulang' => $attributes['jam_pulang'],
-            'toleransi_terlambat' => $attributes['toleransi_terlambat'],
-            'is_default' => false,
-            'is_active' => true,
-            'berlaku_mulai' => $tomorrow->toDateString(),
-            'hari_kerja' => $attributes['hari_kerja'] ?? ['senin', 'selasa', 'rabu', 'kamis', 'jumat'],
-        ]);
     }
 
     private function matches(JadwalKerja $schedule, array $attributes): bool
@@ -112,8 +115,11 @@ final class SaveWorkSchedule
     private function syncAssignments(JadwalKerja $root, array $employeeIds): void
     {
         $tomorrow = CarbonImmutable::today('Asia/Jakarta')->addDay();
-        $currentMembers = $this->overview->memberIdsForTomorrow($root->id);
         $selected = array_values(array_unique(array_map('intval', $employeeIds)));
+
+        $this->assertSelectionMatchesAudience($root->peruntukan, $selected);
+
+        $currentMembers = $this->overview->memberIdsForTomorrow($root->id, $root->peruntukan);
 
         foreach (array_diff($selected, $currentMembers) as $employeeId) {
             $this->assignToGroup($employeeId, $root->id, $tomorrow);
@@ -124,7 +130,19 @@ final class SaveWorkSchedule
         }
     }
 
-    private function assignToGroup(int $employeeId, int $groupId, CarbonImmutable $effectiveOn): void
+    /** Pagar terakhir agar satu jam kerja tidak pernah berisi admin dan karyawan sekaligus. */
+    private function assertSelectionMatchesAudience(Peruntukan $audience, array $selected): void
+    {
+        $allowed = $this->overview->activeEmployees($audience)->pluck('id')->all();
+
+        if (array_diff($selected, $allowed) !== []) {
+            throw new InvalidArgumentException(
+                "Jam kerja ini hanya dapat diterapkan pada {$audience->label()}."
+            );
+        }
+    }
+
+        private function assignToGroup(int $employeeId, int $groupId, CarbonImmutable $effectiveOn): void
     {
         $day = $effectiveOn->toDateString();
 
@@ -185,4 +203,5 @@ final class SaveWorkSchedule
             $assignment->update(['berlaku_sampai' => $previousDay]);
         }
     }
+    // assignToGroup(), removeFromGroup(), dropAssignments(): tidak berubah.
 }

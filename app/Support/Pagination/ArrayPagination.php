@@ -10,7 +10,8 @@ final class ArrayPagination
         array $items,
         int $page,
         int $perPage,
-        string $path
+        string $path,
+        string $pageName = 'page',
     ): LengthAwarePaginator {
         $total = count($items);
         $lastPage = max(1, (int) ceil($total / $perPage));
@@ -23,7 +24,7 @@ final class ArrayPagination
             $currentPage,
             [
                 'path' => $path,
-                'pageName' => 'page',
+                'pageName' => $pageName,
             ]
         );
     }

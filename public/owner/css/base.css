@@ -365,6 +365,25 @@ body {
     gap: 16px;
 }
 
+.owner-topbar-date {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #475569;
+}
+
+.owner-topbar-date svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+}
+
+.owner-topbar-date time {
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
 .owner-icon-button {
     position: relative;
     display: grid;
@@ -641,6 +660,12 @@ body {
 
     .owner-topbar-right {
         gap: 8px;
+    }
+}
+
+@media (max-width: 767px) {
+    .owner-topbar-date {
+        display: none;
     }
 }
 

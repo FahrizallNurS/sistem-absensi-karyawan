@@ -2,6 +2,7 @@
 
 namespace App\Support\Schedules;
 
+use App\Enums\Peruntukan;
 use App\Models\JadwalKaryawan;
 use App\Models\JadwalKerja;
 use App\Models\Karyawan;
@@ -12,13 +13,13 @@ use RuntimeException;
 
 final class ScheduleOverview
 {
-    public function activeEmployees(): Collection
+    public function activeEmployees(Peruntukan $audience = Peruntukan::Karyawan): Collection
     {
         return Karyawan::query()
             ->with('user')
-            ->whereHas('user', function (Builder $query): void {
+            ->whereHas('user', function (Builder $query) use ($audience): void {
                 $query->where('is_active', true)
-                    ->where('role', 'karyawan');
+                    ->where('role', $audience->value);
             })
             ->orderBy('id')
             ->get();
@@ -107,11 +108,11 @@ final class ScheduleOverview
         return $this->defaultVersion($versions);
     }
 
-    public function scheduleRows(): array
+    public function scheduleRows(Peruntukan $audience = Peruntukan::Karyawan): array
     {
         $today = CarbonImmutable::today('Asia/Jakarta');
         $tomorrow = $today->addDay();
-        $employees = $this->activeEmployees();
+        $employees = $this->activeEmployees($audience);
         $versions = $this->allVersions();
         $tomorrowAssignments = $this->assignmentMapForDate($employees, $tomorrow);
         $counts = [];
@@ -128,7 +129,8 @@ final class ScheduleOverview
         }
 
         return $versions
-            ->filter(fn (JadwalKerja $schedule): bool => $schedule->induk_jadwal_id === null)
+            ->filter(fn (JadwalKerja $schedule): bool => $schedule->induk_jadwal_id === null
+                && $schedule->isAvailableFor($audience))
             ->sortBy(fn (JadwalKerja $schedule): string => sprintf(
                 '%d-%010d',
                 $schedule->is_default ? 0 : 1,
@@ -167,11 +169,11 @@ final class ScheduleOverview
             ->all();
     }
 
-    public function employeeRows(): array
+    public function employeeRows(Peruntukan $audience = Peruntukan::Karyawan): array
     {
         $today = CarbonImmutable::today('Asia/Jakarta');
         $tomorrow = $today->addDay();
-        $employees = $this->activeEmployees();
+        $employees = $this->activeEmployees($audience);
         $versions = $this->allVersions();
         $todayAssignments = $this->assignmentMapForDate($employees, $today);
         $tomorrowAssignments = $this->assignmentMapForDate($employees, $tomorrow);
@@ -210,10 +212,10 @@ final class ScheduleOverview
             ->all();
     }
 
-    public function memberIdsForTomorrow(int $groupId): array
+    public function memberIdsForTomorrow(int $groupId, Peruntukan $audience = Peruntukan::Karyawan): array
     {
         $tomorrow = CarbonImmutable::today('Asia/Jakarta')->addDay();
-        $employees = $this->activeEmployees();
+        $employees = $this->activeEmployees($audience);
         $versions = $this->allVersions();
         $assignments = $this->assignmentMapForDate($employees, $tomorrow);
 

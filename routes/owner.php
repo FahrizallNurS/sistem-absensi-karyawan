@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Peruntukan;
 use App\Http\Controllers\Owner\AdminAccountController;
 use App\Http\Controllers\Owner\AdminDocumentController;
 use App\Http\Controllers\Owner\EmployeeDocumentController;
@@ -13,6 +14,8 @@ use App\Livewire\Owner\Attendance\Index as OwnerAttendanceIndex;
 use App\Livewire\Owner\Attendance\History as OwnerAttendanceHistory;
 use App\Livewire\Owner\Employee\Index as OwnerEmployeeIndex;
 use App\Livewire\Owner\Employee\Detail as OwnerEmployeeDetail;
+use App\Livewire\Owner\Employee\WorkSchedules as OwnerWorkSchedules;
+use App\Livewire\Owner\Employee\WorkScheduleEditor as OwnerWorkScheduleEditor;
 use App\Livewire\Owner\Submission\Index as OwnerSubmissionIndex;
 use App\Livewire\Owner\Recap\Index as OwnerRecapIndex;
 use App\Livewire\Owner\Admin\Index as OwnerAdminIndex;
@@ -92,6 +95,16 @@ Route::livewire('/owner/presensi/{employeeId}/riwayat', OwnerAttendanceHistory::
 // Halaman daftar karyawan
 Route::livewire('/owner/karyawan', OwnerEmployeeIndex::class)
     ->name('owner.karyawan');
+
+// Pengaturan jam kerja Owner memakai data jadwal yang sama dengan panel Admin.
+Route::livewire('/owner/karyawan/jam-kerja', OwnerWorkSchedules::class)
+    ->name('owner.karyawan.work-schedules.index');
+Route::livewire('/owner/karyawan/jam-kerja/tambah/{audience?}', OwnerWorkScheduleEditor::class)
+    ->whereIn('audience', array_column(Peruntukan::cases(), 'value'))
+    ->name('owner.karyawan.work-schedules.create');
+Route::livewire('/owner/karyawan/jam-kerja/{schedule}/edit', OwnerWorkScheduleEditor::class)
+    ->whereNumber('schedule')
+    ->name('owner.karyawan.work-schedules.edit');
 
 // Halaman detail seorang karyawan
 Route::livewire('/owner/karyawan/{employeeId}', OwnerEmployeeDetail::class)

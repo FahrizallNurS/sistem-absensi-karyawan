@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\Peruntukan;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Carbon\CarbonInterface;
 
 #[Fillable([
     'induk_jadwal_id',
@@ -16,6 +17,7 @@ use Carbon\CarbonInterface;
     'jam_pulang',
     'toleransi_terlambat',
     'is_default',
+    'peruntukan',
     'is_active',
     'berlaku_mulai',
     'hari_kerja',
@@ -27,7 +29,8 @@ class JadwalKerja extends Model
     public $timestamps = false;
 
     public const HARI_KERJA_DEFAULT = ['senin', 'selasa', 'rabu', 'kamis', 'jumat'];
-        private const NAMA_HARI = [
+
+    private const NAMA_HARI = [
         1 => 'senin',
         2 => 'selasa',
         3 => 'rabu',
@@ -42,6 +45,7 @@ class JadwalKerja extends Model
         return [
             'toleransi_terlambat' => 'integer',
             'is_default' => 'boolean',
+            'peruntukan' => Peruntukan::class,
             'is_active' => 'boolean',
             'berlaku_mulai' => 'date',
             'hari_kerja' => 'array',
@@ -61,6 +65,18 @@ class JadwalKerja extends Model
     public function scopeAktif(Builder $query): void
     {
         $query->where('is_active', true);
+    }
+
+    /** Jadwal induk dari versi ini. Jadwal induk mengembalikan dirinya sendiri. */
+    public function root(): self
+    {
+        return $this->induk_jadwal_id === null ? $this : $this->induk()->firstOrFail();
+    }
+
+    /** Jadwal default berlaku untuk semua peruntukan, jadwal kustom hanya untuk peruntukannya. */
+    public function isAvailableFor(Peruntukan $peruntukan): bool
+    {
+        return $this->is_default || $this->peruntukan === $peruntukan;
     }
 
     public function grupId(): int

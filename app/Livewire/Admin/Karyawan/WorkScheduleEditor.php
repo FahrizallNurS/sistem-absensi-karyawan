@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Karyawan;
 
 use App\Actions\Schedules\SaveWorkSchedule;
+use App\Enums\Peruntukan;
 use App\Livewire\Forms\WorkScheduleForm;
 use App\Models\JadwalKerja;
 use App\Models\Karyawan;
@@ -49,12 +50,10 @@ class WorkScheduleEditor extends Component
             return;
         }
 
-        $record = JadwalKerja::query()->findOrFail($schedule);
-        $root = $record->induk_jadwal_id === null
-            ? $record
-            : JadwalKerja::query()->findOrFail($record->induk_jadwal_id);
+        $root = JadwalKerja::query()->findOrFail($schedule)->root();
 
-        abort_if($root->is_default, 404);
+        // Jadwal default dan jadwal khusus admin tidak boleh dibuka dari panel Admin.
+        abort_if($root->is_default || ! $root->isAvailableFor(Peruntukan::Karyawan), 404);
 
         $today = CarbonImmutable::today('Asia/Jakarta');
         $current = $this->overview->effectiveVersion($root->id, $today) ?? $root;
@@ -82,7 +81,7 @@ class WorkScheduleEditor extends Component
             : route('admin.karyawan.work-schedules.edit', $this->scheduleId);
     }
 
-     private function employeePage(): LengthAwarePaginator
+    private function employeePage(): LengthAwarePaginator
     {
         return ArrayPagination::make(
             $this->filteredEmployees(),

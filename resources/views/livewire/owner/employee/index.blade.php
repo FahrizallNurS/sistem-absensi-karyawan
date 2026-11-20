@@ -4,6 +4,8 @@
         <p class="m-0 text-[13px] text-[#71819b]">Informasi dan status karyawan yang terdaftar.</p>
     </header>
 
+    @include('livewire.owner.employee.partials.tabs', ['active' => 'employees'])
+
     <div class="flex items-center justify-between gap-4 max-[700px]:flex-col max-[700px]:items-stretch">
         <label class="flex h-[37px] w-[min(280px,100%)] items-center gap-[9px] rounded-[11px] border border-[#dce4f0] bg-white px-3 focus-within:border-[#2864ed] focus-within:shadow-[0_0_0_3px_rgb(40_100_237_/_8%)] max-[700px]:w-full">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-[17px] w-[17px] shrink-0 text-[#8ca0bd]"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>

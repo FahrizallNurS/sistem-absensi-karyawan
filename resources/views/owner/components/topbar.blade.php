@@ -1,6 +1,7 @@
 @php
     $currentOwner = auth()->user();
     $currentOwnerName = $currentOwner?->nama ?: 'Owner';
+    $nowWib = \Carbon\CarbonImmutable::now('Asia/Jakarta')->locale('id');
     $currentOwnerPhotoUrl = $currentOwner?->profil_foto_path
         ? route('owner.profil.photo', ['v' => $currentOwner->updated_at?->timestamp])
         : null;
@@ -29,6 +30,13 @@
     </div>
 
     <div class="owner-topbar-right">
+        <div class="owner-topbar-date">
+            <x-ui.icon name="calendar" class="h-4 w-4" />
+            <time datetime="{{ $nowWib->toDateString() }}">
+                {{ $nowWib->translatedFormat('l, j F Y') }}
+            </time>
+        </div>
+
         <a
             href="{{ route('owner.profil') }}"
             class="owner-topbar-profile owner-topbar-profile-link"
