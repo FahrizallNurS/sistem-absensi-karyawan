@@ -47,7 +47,6 @@
                     </div>
                 </td>
 
-                {{-- Kolom Data --}}
                 @foreach ($columns as $column)
                     @php($value = $row[$column['key']] ?? null)
 
@@ -61,6 +60,10 @@
                         >
                             {{ $value ?? '—' }}
                         </span>
+
+                        @if ($value !== null && isset($column['caption']))
+                            <x-presensi.source-label :source="$row[$column['caption']] ?? null" />
+                        @endif
                     </td>
                 @endforeach
             </tr>

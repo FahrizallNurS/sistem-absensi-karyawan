@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Carbon\CarbonInterface;
 
 #[Fillable([
     'users_id',
@@ -81,6 +82,14 @@ class Karyawan extends Model
                     $search !== '',
                     fn (Builder $user) => $user->where('nama', 'like', "%{$search}%"),
                 );
+        });
+    }
+
+    public function scopeRegisteredOnOrBefore(Builder $query, CarbonInterface $date): void
+    {
+        $query->where(function (Builder $query) use ($date): void {
+            $query->whereNull('karyawan.created_at')
+                ->orWhereDate('karyawan.created_at', '<=', $date->toDateString());
         });
     }
 

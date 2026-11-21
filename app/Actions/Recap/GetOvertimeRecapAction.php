@@ -14,6 +14,12 @@ final class GetOvertimeRecapAction extends RecapAction
         private readonly SumApprovedOvertime $overtime,
     ) {}
 
+    // Rekap lembur: karyawan yang terdaftar sampai akhir bulan yang dipilih.
+    protected function registrationCutoff(CarbonImmutable $period): CarbonImmutable
+    {
+        return $period->endOfMonth();
+    }
+
     // Rekap lembur bulanan (hanya lembur yang disetujui).
     protected function rowResolver(array $employeeIds, CarbonImmutable $period): Closure
     {

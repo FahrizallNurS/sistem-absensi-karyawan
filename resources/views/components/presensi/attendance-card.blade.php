@@ -18,7 +18,7 @@
         ? 'Catatan Presensi'
         : 'Daftar Presensi Karyawan'"
     :description="$isHistory
-        ? 'Riwayat status, waktu masuk, dan keluar melalui Fingerprint dan Mobile.'
+        ? 'Riwayat status, waktu masuk dan keluar, beserta metode presensi yang digunakan.'
         : 'Status kehadiran, jam masuk, dan jam keluar karyawan pada tanggal yang dipilih.'"
     :records="$records"
     :class="$isHistory ? '' : 'mt-5'"

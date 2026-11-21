@@ -9,10 +9,6 @@ use App\Actions\Recap\RecapAction;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
-/**
- * Satu-satunya sumber definisi tab modul Rekap.
- * Dipakai oleh tampilan web (tab, tabel) maupun export PDF.
- */
 enum RecapReport: string
 {
     case Daily = 'daily';
@@ -39,17 +35,12 @@ enum RecapReport: string
         return 'admin.rekap.'.$this->value;
     }
 
-    /**
-     * Kolom data setelah kolom Nama.
-     *
-     * @return list<array{key: string, label: string}>
-     */
     public function columns(): array
     {
         return match ($this) {
             self::Daily => [
-                ['key' => 'check_in', 'label' => 'Jam Masuk'],
-                ['key' => 'check_out', 'label' => 'Jam Keluar'],
+                ['key' => 'check_in', 'label' => 'Jam Masuk', 'caption' => 'check_in_source'],
+                ['key' => 'check_out', 'label' => 'Jam Keluar', 'caption' => 'check_out_source'],
                 ['key' => 'late_minutes', 'label' => 'Keterlambatan (menit)'],
                 ['key' => 'overtime_hours', 'label' => 'Total Jam Lembur (jam)'],
             ],
