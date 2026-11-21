@@ -33,7 +33,7 @@
             :records="$records"
             :empty-message="$search !== ''
                 ? 'Tidak ada karyawan yang cocok dengan pencarian.'
-                : 'Belum ada karyawan aktif.'"
+                : 'Belum ada karyawan terdaftar pada tanggal ini.'"
         />
     </x-ui.table-card>
 

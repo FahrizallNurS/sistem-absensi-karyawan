@@ -40,16 +40,17 @@ enum RecapReport: string
     }
 
     /**
-     * Kolom data setelah kolom Nama.
+     * Kolom data setelah kolom Nama. `caption` (opsional) adalah kunci nilai
+     * yang tampil sebagai keterangan kecil di bawah nilai kolom.
      *
-     * @return list<array{key: string, label: string}>
+     * @return list<array{key: string, label: string, caption?: string}>
      */
     public function columns(): array
     {
         return match ($this) {
             self::Daily => [
-                ['key' => 'check_in', 'label' => 'Jam Masuk'],
-                ['key' => 'check_out', 'label' => 'Jam Keluar'],
+                ['key' => 'check_in', 'label' => 'Jam Masuk', 'caption' => 'check_in_source'],
+                ['key' => 'check_out', 'label' => 'Jam Keluar', 'caption' => 'check_out_source'],
                 ['key' => 'late_minutes', 'label' => 'Keterlambatan (menit)'],
                 ['key' => 'overtime_hours', 'label' => 'Total Jam Lembur (jam)'],
             ],

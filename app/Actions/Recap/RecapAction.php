@@ -5,6 +5,7 @@ namespace App\Actions\Recap;
 use App\Models\Karyawan;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -18,7 +19,7 @@ abstract class RecapAction
         string $search,
         int $perPage,
     ): LengthAwarePaginator {
-        $employees = Karyawan::query()->forRecap($search)->paginate($perPage);
+        $employees = $this->employees($search, $period)->paginate($perPage);
 
         return $employees->through(
             $this->rowResolver($employees->modelKeys(), $period),
@@ -32,12 +33,18 @@ abstract class RecapAction
      */
     final public function all(CarbonImmutable $period, string $search): Collection
     {
-        $employees = Karyawan::query()->forRecap($search)->get();
+        $employees = $this->employees($search, $period)->get();
 
         return $employees->map(
             $this->rowResolver($employees->modelKeys(), $period),
         );
     }
+
+    /**
+     * Tanggal pendaftaran paling akhir yang masih ikut dihitung untuk $period.
+     * Karyawan baru tampil sejak tanggal pendaftarannya, bukan sebelumnya.
+     */
+    abstract protected function registrationCutoff(CarbonImmutable $period): CarbonImmutable;
 
     /**
      * Muat data pendukung seluruh karyawan sekaligus (tanpa N+1), lalu
@@ -50,4 +57,14 @@ abstract class RecapAction
         array $employeeIds,
         CarbonImmutable $period,
     ): Closure;
+
+    /**
+     * @return Builder<Karyawan>
+     */
+    private function employees(string $search, CarbonImmutable $period): Builder
+    {
+        return Karyawan::query()
+            ->forRecap($search)
+            ->registeredOnOrBefore($this->registrationCutoff($period));
+    }
 }

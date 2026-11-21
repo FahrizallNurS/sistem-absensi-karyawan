@@ -220,5 +220,17 @@
             <path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
             <path d="m2 2 20 20" />
             @break
+
+        {{-- Ikon metode presensi --}}
+        @case('smartphone')
+            <rect x="7" y="2" width="10" height="20" rx="2" />
+            <path d="M11 18h2" />
+            @break
+
+        @case('globe')
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18" />
+            <path d="M12 3a14 14 0 0 0 0 18 14 14 0 0 0 0-18" />
+            @break
     @endswitch
 </svg>

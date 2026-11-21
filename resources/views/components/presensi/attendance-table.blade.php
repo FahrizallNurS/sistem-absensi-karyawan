@@ -16,7 +16,7 @@
     $emptyMessage = match (true) {
         $hasActiveFilters => 'Tidak ada data presensi yang sesuai dengan filter.',
         $isHistory => 'Belum ada riwayat presensi untuk ditampilkan.',
-        default => 'Belum ada catatan presensi untuk ditampilkan.',
+        default => 'Belum ada karyawan terdaftar pada tanggal ini.',
     };
 @endphp
 
@@ -171,11 +171,9 @@
                             {{ $row[$field] ?? '—' }}
                         </span>
 
-                        @if ($field === 'check_out' && filled($row[$field]) && ($row['auto_checkout'] ?? false))
-                            <span class="ml-1.5 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
-                                otomatis
-                            </span>
-                        @endif
+                        <x-presensi.source-label
+                            :source="filled($row[$field]) ? ($row[$field.'_source'] ?? null) : null"
+                        />
                     </td>
                 @endforeach
 

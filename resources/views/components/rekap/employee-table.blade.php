@@ -61,6 +61,10 @@
                         >
                             {{ $value ?? '—' }}
                         </span>
+
+                        @if ($value !== null && isset($column['caption']))
+                            <x-presensi.source-label :source="$row[$column['caption']] ?? null" />
+                        @endif
                     </td>
                 @endforeach
             </tr>
