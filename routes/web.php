@@ -189,3 +189,5 @@ Route::middleware([
         ProfilIndex::class
     )->name('admin.profil.index');
 });
+
+require __DIR__ . '/karyawan.php';
