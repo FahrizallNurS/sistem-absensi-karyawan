@@ -13,14 +13,13 @@ class EnsureActiveKaryawan
     {
         $user = $request->user();
 
+        // Pengguna belum login.
         if ($user === null) {
             return redirect()->route('login', ['mode' => 'karyawan']);
         }
 
-        $role = strtolower((string) ($user->role ?? ''));
-        $isActive = (bool) ($user->is_active ?? (($user->status ?? 'aktif') === 'aktif'));
-
-        if ($role !== 'karyawan' || ! $isActive || $user->karyawan === null) {
+        // Akun nonaktif tidak boleh mempertahankan session.
+        if (! $user->is_active) {
             Auth::logout();
 
             $request->session()->invalidate();
@@ -30,6 +29,9 @@ class EnsureActiveKaryawan
                 ->route('login', ['mode' => 'karyawan'])
                 ->withErrors(['email' => 'Akun karyawan tidak aktif atau tidak memiliki akses.']);
         }
+
+        // Hanya Karyawan (aktif + punya data karyawan) yang boleh masuk panel ini.
+        abort_unless($user->canAccessKaryawanPanel(), 403);
 
         return $next($request);
     }

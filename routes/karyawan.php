@@ -2,12 +2,8 @@
 
 use App\Http\Middleware\EnsureActiveKaryawan;
 use App\Livewire\Karyawan\Beranda\Index as BerandaIndex;
-use App\Livewire\Karyawan\Pengajuan\Cuti;
-use App\Livewire\Karyawan\Pengajuan\Izin;
-use App\Livewire\Karyawan\Pengajuan\Lembur;
-use App\Livewire\Karyawan\Pengajuan\Reimbursement;
-use App\Livewire\Karyawan\Profil\Index as ProfilIndex;
-use App\Livewire\Karyawan\Rekap\Index as RekapIndex;
+use App\Livewire\Karyawan\Pengajuan\Create as PengajuanCreate;
+use App\Livewire\Karyawan\Pengajuan\Index as PengajuanIndex;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware([
@@ -15,28 +11,21 @@ Route::middleware([
     EnsureActiveKaryawan::class,
 ])->prefix('karyawan')->name('karyawan.')->group(function (): void {
 
+    Route::redirect('/', '/karyawan/beranda');
+
     // Beranda (sekaligus Presensi Hari Ini)
     Route::livewire('/beranda', BerandaIndex::class)
         ->name('beranda.index');
 
-    // Rekap Presensi
-    Route::livewire('/rekap', RekapIndex::class)
-        ->name('rekap.index');
+    // Pengajuan (4 jenis lewat modal: cuti, izin, lembur, reimbursement)
+    Route::livewire('/pengajuan', PengajuanIndex::class)
+        ->name('pengajuan.index');
 
-    // Pengajuan
-    Route::livewire('/pengajuan/izin', Izin::class)
-        ->name('pengajuan.izin');
+    Route::livewire('/pengajuan/buat', PengajuanCreate::class)
+        ->name('pengajuan.create');
 
-    Route::livewire('/pengajuan/cuti', Cuti::class)
-        ->name('pengajuan.cuti');
-
-    Route::livewire('/pengajuan/lembur', Lembur::class)
-        ->name('pengajuan.lembur');
-
-    Route::livewire('/pengajuan/reimbursement', Reimbursement::class)
-        ->name('pengajuan.reimbursement');
-
-    // Profil
-    Route::livewire('/profil', ProfilIndex::class)
-        ->name('profil.index');
+    // TODO: daftarkan saat komponennya sudah dibuat:
+    //  - karyawan.pengajuan.show  (Show, whereIn type + whereNumber submission)
+    //  - karyawan.rekap.index     (Rekap\Index)
+    //  - karyawan.profil.index    (Profil\Index)
 });

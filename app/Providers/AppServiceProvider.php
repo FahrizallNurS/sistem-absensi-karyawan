@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Http\Middleware\EnsureActiveAdmin;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -18,6 +19,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if (str_contains(request()->getHost(), 'trycloudflare.com')) {
+            URL::forceScheme('https');
+        }
+
         // Middleware custom tetap berjalan pada update Livewire.
         Livewire::addPersistentMiddleware([
             EnsureActiveAdmin::class,
@@ -27,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer([
             'components.layout.topbar',
             'components.layout.sidebar',
+            
         ], function ($view): void {
             $user = Auth::user();
 

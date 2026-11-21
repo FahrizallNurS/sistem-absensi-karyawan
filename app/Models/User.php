@@ -66,6 +66,13 @@ class User extends Authenticatable
         return $this->role === 'owner' && $this->is_active === true;
     }
 
+    public function canAccessKaryawanPanel(): bool
+    {
+        return $this->role === self::ROLE_KARYAWAN
+            && $this->is_active === true
+            && $this->karyawan !== null;
+    }
+
     public function canAccessMobileApp(): bool
     {
         return $this->is_active === true
