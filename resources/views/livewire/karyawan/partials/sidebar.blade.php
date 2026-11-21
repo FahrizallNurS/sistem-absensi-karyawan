@@ -12,7 +12,7 @@
         ->implode('');
 
     // Status aktif tiap menu
-    $isBeranda    = request()->routeIs('karyawan.dashboard');
+    $isBeranda    = request()->routeIs('karyawan.beranda.index');
     $isRiwayat    = request()->routeIs('karyawan.riwayat.*');
     $isPengajuan  = request()->routeIs('karyawan.pengajuan.*');
     $isNotifikasi = request()->routeIs('karyawan.notifikasi.*');
@@ -31,7 +31,7 @@
 
         {{-- Brand Header: hadir. RUANG KARYAWAN --}}
         <a
-            href="{{ Route::has('karyawan.dashboard') ? route('karyawan.dashboard') : route('karyawan.pengajuan.index') }}"
+            href="{{ Route::has('karyawan.beranda.index') ? route('karyawan.beranda.index') : route('karyawan.pengajuan.index') }}"
             class="flex items-center gap-3.5 px-1 mb-9 group"
         >
             <div class="w-11 h-11 rounded-[14px] bg-[#638CE8] text-white flex items-center justify-center shrink-0 shadow-xs transition-transform duration-150 group-hover:scale-[1.02]">
@@ -59,7 +59,7 @@
         <nav class="space-y-1.5" aria-label="Navigasi Desktop Karyawan">
             {{-- 1. Beranda --}}
             <a
-                href="{{ Route::has('karyawan.dashboard') ? route('karyawan.dashboard') : '#' }}"
+                href="{{ Route::has('karyawan.beranda.index') ? route('karyawan.beranda.index') : '#' }}"
                 class="min-h-[46px] flex items-center gap-3.5 px-3.5 py-3 rounded-2xl text-[14.5px] transition-colors {{ $isBeranda ? 'bg-[#EBF2FE] text-[#5584E5] font-semibold' : 'text-slate-500 font-medium hover:bg-slate-50 hover:text-slate-800' }}"
             >
                 <svg class="w-[21px] h-[21px] shrink-0 {{ $isBeranda ? 'text-[#5584E5]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -200,7 +200,7 @@
 
         {{-- 1. Beranda --}}
         <a
-            href="{{ Route::has('karyawan.dashboard') ? route('karyawan.dashboard') : '#' }}"
+            href="{{ Route::has('karyawan.beranda.index') ? route('karyawan.beranda.index') : '#' }}"
             class="min-h-[62px] flex flex-col items-center justify-center rounded-2xl px-1 py-1.5 transition-colors {{ $isBeranda ? 'bg-[#EBF2FE] text-[#5584E5] font-semibold' : 'text-slate-400 hover:text-slate-600 font-medium' }}"
         >
             <svg class="w-[22px] h-[22px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.85" viewBox="0 0 24 24">

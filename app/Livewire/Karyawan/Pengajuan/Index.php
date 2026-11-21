@@ -6,7 +6,7 @@ use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
-#[Layout('layouts::karyawan', [
+#[Layout('layouts.karyawan', [
     'title' => 'Pengajuan Saya',
 ])]
 class Index extends Component

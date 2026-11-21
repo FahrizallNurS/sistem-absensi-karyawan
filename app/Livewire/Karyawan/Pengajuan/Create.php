@@ -7,7 +7,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
-#[Layout('layouts::karyawan', [
+#[Layout('layouts.karyawan', [
     'title' => 'Buat Pengajuan',
 ])]
 class Create extends Component

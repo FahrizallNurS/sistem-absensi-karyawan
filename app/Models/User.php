@@ -68,7 +68,9 @@ class User extends Authenticatable
 
     public function canAccessKaryawanPanel(): bool
     {
-        return $this->role === self::ROLE_KARYAWAN && $this->is_active === true;
+        return $this->role === self::ROLE_KARYAWAN
+            && $this->is_active === true
+            && $this->karyawan !== null;
     }
 
     public function canAccessMobileApp(): bool

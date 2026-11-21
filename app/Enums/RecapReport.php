@@ -35,6 +35,12 @@ enum RecapReport: string
         return 'admin.rekap.'.$this->value;
     }
 
+    /**
+     * Kolom data setelah kolom Nama. `caption` (opsional) adalah kunci nilai
+     * yang tampil sebagai keterangan kecil di bawah nilai kolom.
+     *
+     * @return list<array{key: string, label: string, caption?: string}>
+     */
     public function columns(): array
     {
         return match ($this) {

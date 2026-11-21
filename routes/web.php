@@ -192,3 +192,7 @@ Route::middleware([
 });
 
 require __DIR__ . '/karyawan.php';
+
+if (app()->environment('local')) {
+    require __DIR__ . '/dev.php';
+}
