@@ -63,6 +63,10 @@ class GetAttendanceHistoryAction
 
         $itemsMap = collect();
 
+        // Keterangan pengajuan per tanggal (dipakai bila status harinya Izin / Cuti).
+        $keteranganIzin = [];
+        $keteranganCuti = [];
+
         // Olah data dari Rekap Presensi
         foreach ($rekapList as $dateStr => $rekap) {
             $carbonDate = Carbon::parse($dateStr)->startOfDay();
@@ -77,6 +81,7 @@ class GetAttendanceHistoryAction
                 'waktu_masuk' => $rekap->waktu_masuk ? Carbon::parse($rekap->waktu_masuk)->format('H:i') : null,
                 'waktu_keluar' => $rekap->waktu_keluar ? Carbon::parse($rekap->waktu_keluar)->format('H:i') : null,
                 'menit_terlambat' => $rekap->menit_terlambat ?? 0,
+                'keterangan' => $rekap->catatan,
             ]);
         }
 
@@ -88,6 +93,8 @@ class GetAttendanceHistoryAction
                     continue;
                 }
                 $dateStr = $date->format('Y-m-d');
+                $keteranganIzin[$dateStr] = $izin->keterangan;
+
                 if (!$itemsMap->has($dateStr)) {
                     $itemsMap->put($dateStr, [
                         'tanggal' => $dateStr,
@@ -109,6 +116,8 @@ class GetAttendanceHistoryAction
                     continue;
                 }
                 $dateStr = $date->format('Y-m-d');
+                $keteranganCuti[$dateStr] = $cuti->keterangan;
+
                 if (!$itemsMap->has($dateStr)) {
                     $itemsMap->put($dateStr, [
                         'tanggal' => $dateStr,
@@ -121,6 +130,22 @@ class GetAttendanceHistoryAction
                 }
             }
         }
+
+        // Tambahkan keterangan: Izin / Cuti memakai keterangan pengajuan,
+        // status lain memakai catatan rekap presensi (bila ada).
+        $itemsMap = $itemsMap->map(function (array $item) use ($keteranganIzin, $keteranganCuti): array {
+            $dariPengajuan = match ($item['status']) {
+                'Izin' => $keteranganIzin[$item['tanggal']] ?? null,
+                'Cuti' => $keteranganCuti[$item['tanggal']] ?? null,
+                default => null,
+            };
+
+            $item['keterangan'] = filled($dariPengajuan)
+                ? $dariPengajuan
+                : ($item['keterangan'] ?? null);
+
+            return $item;
+        });
 
         // Urutkan tanggal terbaru di atas (Descending)
         $sortedItems = $itemsMap->sortByDesc('tanggal')->values();
