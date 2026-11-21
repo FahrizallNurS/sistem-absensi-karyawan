@@ -24,7 +24,11 @@
                 </div>
 
                 <span class="shrink-0 rounded-full bg-blue-50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-blue-700">
-                    {{ $loginAs === 'owner' ? 'Owner Panel' : 'Admin Panel' }}
+                    {{ match ($loginAs) {
+                        'owner' => 'Owner Panel',
+                        'admin' => 'Admin Panel',
+                        default => 'Karyawan Panel',
+                    } }}
                 </span>
             </header>
 
@@ -38,14 +42,19 @@
                     Silakan masuk untuk melanjutkan ke sistem Presensi Pintar.
                 </p>
 
-                <div class="mt-6 grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="group" aria-label="Pilih jenis akun">
+                <div class="mt-6 grid grid-cols-3 rounded-xl bg-slate-100 p-1" role="group" aria-label="Pilih jenis akun">
+                    <button type="button" wire:click="$set('loginAs', 'karyawan')"
+                        @class(['rounded-lg px-3 py-2.5 text-sm font-semibold transition', 'bg-white text-blue-700 shadow-sm' => $loginAs === 'karyawan', 'text-slate-500 hover:text-slate-800' => $loginAs !== 'karyawan'])
+                        aria-pressed="{{ $loginAs === 'karyawan' ? 'true' : 'false' }}">
+                        Karyawan
+                    </button>
                     <button type="button" wire:click="$set('loginAs', 'admin')"
-                        @class(['rounded-lg px-4 py-2.5 text-sm font-semibold transition', 'bg-white text-blue-700 shadow-sm' => $loginAs === 'admin', 'text-slate-500 hover:text-slate-800' => $loginAs !== 'admin'])
+                        @class(['rounded-lg px-3 py-2.5 text-sm font-semibold transition', 'bg-white text-blue-700 shadow-sm' => $loginAs === 'admin', 'text-slate-500 hover:text-slate-800' => $loginAs !== 'admin'])
                         aria-pressed="{{ $loginAs === 'admin' ? 'true' : 'false' }}">
                         Admin
                     </button>
                     <button type="button" wire:click="$set('loginAs', 'owner')"
-                        @class(['rounded-lg px-4 py-2.5 text-sm font-semibold transition', 'bg-white text-blue-700 shadow-sm' => $loginAs === 'owner', 'text-slate-500 hover:text-slate-800' => $loginAs !== 'owner'])
+                        @class(['rounded-lg px-3 py-2.5 text-sm font-semibold transition', 'bg-white text-blue-700 shadow-sm' => $loginAs === 'owner', 'text-slate-500 hover:text-slate-800' => $loginAs !== 'owner'])
                         aria-pressed="{{ $loginAs === 'owner' ? 'true' : 'false' }}">
                         Owner
                     </button>
@@ -183,7 +192,7 @@
                         </x-ui.button>
 
                         <p class="mt-4 text-center text-xs text-slate-400">
-                            &copy; {{ $copyrightYear }} Presensi Pintar.
+                            © {{ $copyrightYear }} Presensi Pintar.
                         </p>
                     </div>
                 </form>
@@ -195,13 +204,11 @@
             class="relative hidden min-h-dvh select-none overflow-hidden bg-[#0b1329] px-12 py-12 text-white lg:col-span-7 lg:flex lg:flex-col lg:justify-between xl:px-16"
             aria-label="Identitas visual Presensi Pintar"
         >
-            {{-- Background Gradient --}}
             <div
                 aria-hidden="true"
                 class="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#0a1128] via-[#102044] to-[#1e3a8a]"
             ></div>
 
-            {{-- Ambient Orbs --}}
             <div
                 aria-hidden="true"
                 class="pointer-events-none absolute -right-28 -top-24 size-[430px] rounded-full bg-blue-500/20 blur-[100px] motion-safe:animate-login-orb"
@@ -217,7 +224,6 @@
                 class="pointer-events-none absolute -bottom-24 right-1/4 size-[330px] rounded-full bg-blue-400/15 blur-[100px] motion-safe:animate-login-orb"
             ></div>
 
-            {{-- Decorative SVG Waves --}}
             <svg
                 aria-hidden="true"
                 class="pointer-events-none absolute inset-y-0 -left-1/4 h-full w-[155%] opacity-35 motion-safe:animate-login-wave"
@@ -246,7 +252,6 @@
                 />
             </svg>
 
-            {{-- Decorative Biometric Rings --}}
             <svg
                 aria-hidden="true"
                 class="pointer-events-none absolute -right-36 top-[12%] h-[690px] w-[690px] opacity-50 motion-safe:animate-login-breathe"
@@ -262,14 +267,12 @@
                 <circle cx="340" cy="340" r="28" fill="#60a5fa" fill-opacity=".12" />
             </svg>
 
-            {{-- Top Label --}}
             <div class="relative z-10">
                 <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-blue-100 backdrop-blur-sm">
-                    Portal Administrasi Terpadu
+                    Portal Presensi & Administrasi Terpadu
                 </span>
             </div>
 
-            {{-- Central Branding --}}
             <div class="relative z-10 my-auto max-w-lg py-14">
                 <div class="mb-8 inline-flex rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm">
                     <span class="flex size-14 items-center justify-center rounded-xl bg-blue-600/90">
@@ -296,11 +299,10 @@
                 </div>
             </div>
 
-            {{-- Feature Badges --}}
             <div class="relative z-10 flex flex-wrap gap-2 text-xs text-blue-50/90">
                 <span class="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/10 px-3 py-2 backdrop-blur-sm">
                     <x-ui.icon name="fingerprint" class="size-4 text-blue-200" />
-                    Fingerprint &amp; Mobile
+                    Fingerprint & Mobile
                 </span>
 
                 <span class="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/10 px-3 py-2 backdrop-blur-sm">
