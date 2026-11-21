@@ -17,7 +17,7 @@ use Livewire\Component;
 ])]
 class Login extends Component
 {
-    public string $loginAs = 'admin';
+    public string $loginAs = 'karyawan';
 
     public string $email = '';
 
@@ -28,27 +28,29 @@ class Login extends Component
     public function mount(): void
     {
         $requestedMode = request()->query('mode');
-        if (in_array($requestedMode, ['admin', 'owner'], true)) {
+        if (in_array($requestedMode, ['karyawan', 'admin', 'owner'], true)) {
             $this->loginAs = $requestedMode;
         }
 
         $user = Auth::user();
 
-        if ($user?->canAccessAdminPanel()) {
-            $this->redirectRoute('admin.dashboard');
-            return;
-        }
-
-        if ($user?->canAccessOwnerPanel()) {
-            $this->redirectRoute('owner.dashboard');
-            return;
-        }
-
-        // Karyawan atau akun yang tidak berhak tidak boleh
-        // mempertahankan sesi panel melalui halaman login.
         if ($user !== null) {
-            Auth::logout();
+            if ($this->canAccessKaryawanPanel($user)) {
+                $this->redirectRoute('karyawan.beranda.index');
+                return;
+            }
 
+            if ($user->canAccessAdminPanel()) {
+                $this->redirectRoute('admin.dashboard');
+                return;
+            }
+
+            if ($user->canAccessOwnerPanel()) {
+                $this->redirectRoute('owner.dashboard');
+                return;
+            }
+
+            Auth::logout();
             request()->session()->invalidate();
             request()->session()->regenerateToken();
         }
@@ -66,7 +68,7 @@ class Login extends Component
             'email' => ['required', 'string', 'email', 'max:100'],
             'password' => ['required', 'string'],
             'remember' => ['boolean'],
-            'loginAs' => ['required', Rule::in(['admin', 'owner'])],
+            'loginAs' => ['required', Rule::in(['karyawan', 'admin', 'owner'])],
         ], [
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
@@ -75,7 +77,6 @@ class Login extends Component
 
         $email = Str::lower(trim($data['email']));
 
-        // Batas percobaan dipisahkan berdasarkan mode login.
         $key = 'panel-login:' . hash(
             'sha256',
             $this->loginAs . '|' . $email . '|' . request()->ip()
@@ -90,12 +91,13 @@ class Login extends Component
             ]);
         }
 
-        // Akun hanya dapat masuk melalui mode yang sesuai dengan rolenya.
         if (! Auth::attemptWhen(
             ['email' => $email, 'password' => $data['password']],
-            fn (User $user): bool => $this->loginAs === 'owner'
-                ? $user->canAccessOwnerPanel()
-                : $user->canAccessAdminPanel(),
+            fn (User $user): bool => match ($this->loginAs) {
+                'karyawan' => $this->canAccessKaryawanPanel($user),
+                'owner' => $user->canAccessOwnerPanel(),
+                default => $user->canAccessAdminPanel(),
+            },
             $this->remember,
         )) {
             RateLimiter::hit($key, 60);
@@ -109,12 +111,16 @@ class Login extends Component
 
         RateLimiter::clear($key);
 
-        // Mencegah session fixation.
         request()->session()->regenerate();
 
         $this->password = '';
 
         $user = Auth::user();
+
+        if ($this->loginAs === 'karyawan' && $user !== null && $this->canAccessKaryawanPanel($user)) {
+            $this->redirectRoute('karyawan.beranda.index');
+            return;
+        }
 
         if ($this->loginAs === 'admin' && $user?->canAccessAdminPanel()) {
             $this->redirectRoute('admin.dashboard');
@@ -126,7 +132,6 @@ class Login extends Component
             return;
         }
 
-        // Pengamanan tambahan jika hak akses berubah ketika login.
         Auth::logout();
 
         request()->session()->invalidate();
@@ -135,6 +140,18 @@ class Login extends Component
         throw ValidationException::withMessages([
             'email' => 'Akun tidak memiliki akses ke panel.',
         ]);
+    }
+
+    private function canAccessKaryawanPanel(User $user): bool
+    {
+        if (method_exists($user, 'canAccessKaryawanPanel')) {
+            return (bool) $user->canAccessKaryawanPanel();
+        }
+
+        $role = strtolower((string) ($user->role ?? ''));
+        $isActive = (bool) ($user->is_active ?? (($user->status ?? 'aktif') === 'aktif'));
+
+        return $role === 'karyawan' && $isActive && $user->karyawan !== null;
     }
 
     public function render(): View
