@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'diproses_pada',
     'alasan_penolakan',
 ])]
+
 class PengajuanCuti extends Model
 {
     protected $table = 'pengajuan_cuti';
