@@ -30,7 +30,7 @@ class EnsureActiveKaryawan
                 ->withErrors(['email' => 'Akun karyawan tidak aktif atau tidak memiliki akses.']);
         }
 
-        // Hanya Karyawan (aktif + punya data karyawan) yang boleh masuk panel ini.
+        // Karyawan dan Admin aktif dengan profil karyawan boleh masuk panel ini.
         abort_unless($user->canAccessKaryawanPanel(), 403);
 
         return $next($request);

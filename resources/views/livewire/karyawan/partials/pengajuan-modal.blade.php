@@ -67,7 +67,7 @@
             {{-- 1. Pengajuan Izin --}}
             <a
                 href="{{ route('karyawan.pengajuan.create', ['jenis' => 'izin']) }}"
-                @click="pengajuanModalOpen = false"
+                @click="pengajuanModalOpen = false; $event.preventDefault(); Livewire.dispatch('open-izin-modal')"
                 class="flex items-center justify-between gap-3.5 py-3.5 sm:py-4 px-2 -mx-2 rounded-2xl hover:bg-slate-50/90 active:bg-slate-100/80 transition-colors group"
             >
                 <div class="flex items-center gap-3.5 min-w-0">
@@ -119,7 +119,7 @@
             {{-- 3. Pengajuan Lembur --}}
             <a
                 href="{{ route('karyawan.pengajuan.create', ['jenis' => 'lembur']) }}"
-                @click="pengajuanModalOpen = false"
+                @click="pengajuanModalOpen = false; $event.preventDefault(); Livewire.dispatch('open-lembur-modal')"
                 class="flex items-center justify-between gap-3.5 py-3.5 sm:py-4 px-2 -mx-2 rounded-2xl hover:bg-slate-50/90 active:bg-slate-100/80 transition-colors group"
             >
                 <div class="flex items-center gap-3.5 min-w-0">
@@ -143,7 +143,7 @@
             {{-- 4. Reimbursement --}}
             <a
                 href="{{ route('karyawan.pengajuan.create', ['jenis' => 'reimbursement']) }}"
-                @click="pengajuanModalOpen = false"
+                @click="pengajuanModalOpen = false; $event.preventDefault(); Livewire.dispatch('open-reimbursement-modal')"
                 class="flex items-center justify-between gap-3.5 py-3.5 sm:py-4 px-2 -mx-2 rounded-2xl hover:bg-slate-50/90 active:bg-slate-100/80 transition-colors group"
             >
                 <div class="flex items-center gap-3.5 min-w-0">

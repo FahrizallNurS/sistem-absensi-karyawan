@@ -9,7 +9,7 @@
         Pengajuan Cuti Terkirim!
     </h2>
     <p class="mt-1.5 text-[13.5px] text-slate-400 max-w-xs mx-auto leading-relaxed">
-        Pengajuan cuti <span class="font-semibold text-slate-600">{{ $kategori_cuti }}</span> ({{ $this->totalHari }} Hari Kerja) telah tercatat dan menunggu persetujuan Admin.
+        {{ $successMessage }}
     </p>
 
     <div class="mt-6">

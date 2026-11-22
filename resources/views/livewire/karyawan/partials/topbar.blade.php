@@ -19,16 +19,21 @@
 
         {{-- Kiri: Logo Ringkas Mobile + Breadcrumb --}}
         <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            {{-- Ikon Brand hadir. khusus layar HP (< lg) --}}
+            {{-- Logo aplikasi khusus layar HP (< lg) --}}
             <a
                 href="{{ Route::has('karyawan.dashboard') ? route('karyawan.dashboard') : route('karyawan.pengajuan.index') }}"
-                class="w-9 h-9 rounded-xl bg-[#638CE8] text-white flex items-center justify-center shrink-0 shadow-xs lg:hidden"
-                aria-label="hadir. Ruang Karyawan"
+                class="w-9 h-9 shrink-0 lg:hidden"
+                aria-label="Presensi Pintar, Panel Karyawan"
             >
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 3H5a2 2 0 00-2 2v2m14-4h2a2 2 0 012 2v2M7 21H5a2 2 0 01-2-2v-2m14 4h2a2 2 0 002-2v-2" />
-                    <rect x="8.5" y="8.5" width="7" height="7" rx="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+                <img
+                    src="{{ asset('images/brand/logo-app.webp') }}?v=1"
+                    alt=""
+                    width="36"
+                    height="36"
+                    decoding="async"
+                    draggable="false"
+                    class="h-9 w-9 rounded-full object-contain"
+                >
             </a>
 
             {{-- Breadcrumb: Ruang karyawan > Judul Halaman Aktif --}}

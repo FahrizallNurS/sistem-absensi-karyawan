@@ -4,17 +4,16 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Support\Profile\ProfilePhoto;
-use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
-use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['nama', 'email', 'password', 'no_hp', 'alamat'])]
 #[Hidden(['password', 'remember_token'])]
@@ -68,9 +67,9 @@ class User extends Authenticatable
 
     public function canAccessKaryawanPanel(): bool
     {
-        return $this->role === self::ROLE_KARYAWAN
-            && $this->is_active === true
-            && $this->karyawan !== null;
+        return $this->is_active === true
+            && $this->karyawan !== null
+            && in_array($this->role, [self::ROLE_KARYAWAN, self::ROLE_ADMIN], true);
     }
 
     public function canAccessMobileApp(): bool
@@ -80,8 +79,10 @@ class User extends Authenticatable
     }
 
     public const ROLE_OWNER = 'owner';
+
     public const ROLE_ADMIN = 'admin';
+
     public const ROLE_KARYAWAN = 'karyawan';
+
     public const MAX_OWNERS = 2;
-    
 }

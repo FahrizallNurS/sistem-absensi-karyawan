@@ -1,4 +1,4 @@
-<div class="px-6 sm:px-7 pt-3 sm:pt-7 pb-4 flex items-start justify-between gap-4 shrink-0">
+﻿<div class="px-6 sm:px-7 pt-3 sm:pt-7 pb-4 flex items-start justify-between gap-4 shrink-0">
     <div>
         <h2 id="cuti-modal-title" class="text-[19px] sm:text-[20px] font-bold text-[#1E293B] tracking-tight">
             Pengajuan Cuti
@@ -110,6 +110,7 @@
                             id="modal_tanggal_mulai"
                             type="date"
                             wire:model.live="tanggal_mulai"
+                            min="{{ $minimumDate }}"
                             aria-label="Tanggal Mulai Cuti"
                             class="absolute inset-0 w-full h-full opacity-0 cursor-pointer text-base"
                         >
@@ -194,123 +195,6 @@
                 <p class="mt-1 text-xs font-medium text-rose-500">{{ $message }}</p>
             @enderror
         </div>
-
-        {{-- 5. Lampiran Bukti (Opsional) --}}
-        <div>
-            <label class="block text-[13.5px] font-semibold text-[#1E293B] mb-2">
-                Lampiran Bukti <span class="text-xs font-normal text-slate-400">(Opsional)</span>
-            </label>
-
-            @if ($lampiran)
-                <div class="rounded-2xl bg-[#F4F6FA] border border-slate-200 px-3.5 py-3 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-9 h-9 rounded-full bg-[#EBF2FE] text-[#5584E5] flex items-center justify-center shrink-0">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                        </div>
-                        <div class="min-w-0">
-                            <p class="text-xs font-semibold text-[#1E293B] truncate">
-                                {{ $lampiran->getClientOriginalName() }}
-                            </p>
-                            <p class="text-[11px] text-slate-400">
-                                {{ number_format($lampiran->getSize() / 1024, 0) }} KB
-                            </p>
-                        </div>
-                    </div>
-
-                    <button
-                        type="button"
-                        wire:click="hapusLampiran"
-                        class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold shrink-0 transition-colors cursor-pointer"
-                    >
-                        Hapus
-                    </button>
-                </div>
-            @else
-                {{-- Tampilan HP: 2 Kartu Kamera & Dokumen --}}
-                <div class="grid grid-cols-2 gap-3 sm:hidden">
-                    <label class="cursor-pointer rounded-2xl bg-[#F4F6FA] active:scale-[0.99] transition-all py-4 px-3 flex flex-col items-center justify-center text-center">
-                        <div class="w-11 h-11 rounded-full bg-[#EBF2FE] text-[#5584E5] flex items-center justify-center mb-2">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                                <circle cx="12" cy="13" r="3.2" />
-                            </svg>
-                        </div>
-                        <span class="text-[13.5px] font-bold text-[#1E293B]">Kamera</span>
-                        <span class="mt-0.5 text-[11.5px] text-slate-400">Ambil foto</span>
-
-                        <input
-                            type="file"
-                            accept="image/*"
-                            capture="environment"
-                            wire:model="lampiran"
-                            class="sr-only"
-                        >
-                    </label>
-
-                    <label class="cursor-pointer rounded-2xl bg-[#F4F6FA] active:scale-[0.99] transition-all py-4 px-3 flex flex-col items-center justify-center text-center">
-                        <div class="w-11 h-11 rounded-full bg-[#EBF2FE] text-[#5584E5] flex items-center justify-center mb-2">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
-                            </svg>
-                        </div>
-                        <span class="text-[13.5px] font-bold text-[#1E293B]">Dokumen</span>
-                        <span class="mt-0.5 text-[11.5px] text-slate-400">Pilih file</span>
-
-                        <input
-                            type="file"
-                            accept=".jpg,.jpeg,.png,.pdf"
-                            wire:model="lampiran"
-                            class="sr-only"
-                        >
-                    </label>
-                </div>
-
-                {{-- Tampilan Desktop/Tablet: Dropzone Ringkas --}}
-                <label class="hidden sm:flex cursor-pointer rounded-2xl border border-dashed border-slate-200 hover:border-[#5887D9] bg-[#F8FAFC]/70 hover:bg-[#EBF2FE]/30 px-4 py-3 items-center justify-between gap-3 transition-colors">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-9 h-9 rounded-xl bg-[#EBF2FE] text-[#5584E5] flex items-center justify-center shrink-0">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                            </svg>
-                        </div>
-                        <div class="min-w-0">
-                            <p class="text-[13px] font-medium text-[#1E293B] truncate">
-                                Pilih foto atau dokumen bukti
-                            </p>
-                            <p class="text-[11px] text-slate-400 truncate">
-                                Format didukung: JPG, PNG, PDF (Max 2 MB)
-                            </p>
-                        </div>
-                    </div>
-
-                    <span class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-600 shrink-0">
-                        Pilih File
-                    </span>
-
-                    <input
-                        type="file"
-                        accept=".jpg,.jpeg,.png,.pdf,image/*"
-                        wire:model="lampiran"
-                        class="sr-only"
-                    >
-                </label>
-
-                <div class="mt-2.5 sm:hidden rounded-xl border border-slate-200/80 py-2 px-3 text-center text-[11.5px] text-slate-400">
-                    Format didukung: JPG, PNG, PDF (Max 2 Mb)
-                </div>
-            @endif
-
-            <div wire:loading wire:target="lampiran" class="mt-1.5 text-xs font-medium text-[#5887D9]">
-                Mengunggah lampiran...
-            </div>
-
-            @error('lampiran')
-                <p class="mt-1 text-xs font-medium text-rose-500">{{ $message }}</p>
-            @enderror
-        </div>
-
     </div>
 
     {{-- 6. Sticky Footer Tombol Lanjut ke Konfirmasi --}}

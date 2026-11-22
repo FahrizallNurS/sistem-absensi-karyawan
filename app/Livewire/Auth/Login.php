@@ -35,18 +35,21 @@ class Login extends Component
         $user = Auth::user();
 
         if ($user !== null) {
-            if ($this->canAccessKaryawanPanel($user)) {
-                $this->redirectRoute('karyawan.beranda.index');
+            if ($user->canAccessAdminPanel()) {
+                $this->redirectRoute('admin.dashboard');
+
                 return;
             }
 
-            if ($user->canAccessAdminPanel()) {
-                $this->redirectRoute('admin.dashboard');
+            if ($this->canAccessKaryawanPanel($user)) {
+                $this->redirectRoute('karyawan.beranda.index');
+
                 return;
             }
 
             if ($user->canAccessOwnerPanel()) {
                 $this->redirectRoute('owner.dashboard');
+
                 return;
             }
 
@@ -77,9 +80,9 @@ class Login extends Component
 
         $email = Str::lower(trim($data['email']));
 
-        $key = 'panel-login:' . hash(
+        $key = 'panel-login:'.hash(
             'sha256',
-            $this->loginAs . '|' . $email . '|' . request()->ip()
+            $this->loginAs.'|'.$email.'|'.request()->ip()
         );
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
@@ -87,7 +90,7 @@ class Login extends Component
 
             throw ValidationException::withMessages([
                 'email' => 'Terlalu banyak percobaan. Coba lagi dalam '
-                    . RateLimiter::availableIn($key) . ' detik.',
+                    .RateLimiter::availableIn($key).' detik.',
             ]);
         }
 
@@ -119,16 +122,19 @@ class Login extends Component
 
         if ($this->loginAs === 'karyawan' && $user !== null && $this->canAccessKaryawanPanel($user)) {
             $this->redirectRoute('karyawan.beranda.index');
+
             return;
         }
 
         if ($this->loginAs === 'admin' && $user?->canAccessAdminPanel()) {
             $this->redirectRoute('admin.dashboard');
+
             return;
         }
 
         if ($this->loginAs === 'owner' && $user?->canAccessOwnerPanel()) {
             $this->redirectRoute('owner.dashboard');
+
             return;
         }
 

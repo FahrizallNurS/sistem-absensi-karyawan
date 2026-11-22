@@ -47,7 +47,7 @@
         @include('livewire.karyawan.partials.pengajuan-modal')
 
         {{-- Popup Modal / Bottom Sheet Form Pengajuan Cuti --}}
-        @include('livewire.karyawan.pengajuan.cuti.modal')
+        @include('livewire.karyawan.pengajuan.modal')
     </div>
 
     @livewireScripts

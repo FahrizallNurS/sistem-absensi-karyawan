@@ -230,35 +230,35 @@
                         [
                             'title' => 'Riwayat Presensi',
                             'subtitle' => 'Lihat catatan kehadiranmu',
-                            'route' => 'karyawan.rekap.index',
+                            'route' => 'karyawan.riwayat.index',
                             'icon' => 'clock',
                             'tone' => 'bg-blue-50 text-blue-600',
                         ],
                         [
                             'title' => 'Pengajuan Izin',
                             'subtitle' => 'Ajukan izin tidak masuk kerja',
-                            'route' => 'karyawan.pengajuan.izin',
+                            'event' => 'open-izin-modal',
                             'icon' => 'file-text',
                             'tone' => 'bg-purple-50 text-purple-600',
                         ],
                         [
                             'title' => 'Pengajuan Cuti',
                             'subtitle' => 'Rencanakan waktu cutimu',
-                            'route' => 'karyawan.pengajuan.cuti',
+                            'event' => 'open-cuti-modal',
                             'icon' => 'calendar-check',
                             'tone' => 'bg-emerald-50 text-emerald-600',
                         ],
                         [
                             'title' => 'Pengajuan Lembur',
                             'subtitle' => 'Ajukan waktu kerja tambahan',
-                            'route' => 'karyawan.pengajuan.lembur',
+                            'event' => 'open-lembur-modal',
                             'icon' => 'clock',
                             'tone' => 'bg-amber-50 text-amber-600',
                         ],
                         [
                             'title' => 'Reimbursement',
                             'subtitle' => 'Ajukan penggantian biaya',
-                            'route' => 'karyawan.pengajuan.reimbursement',
+                            'event' => 'open-reimbursement-modal',
                             'icon' => 'receipt',
                             'tone' => 'bg-rose-50 text-rose-600',
                         ],
@@ -268,8 +268,12 @@
                 <div class="mt-4 divide-y divide-slate-100 sm:mt-5">
                     @foreach ($quickMenus as $menu)
                         <a
-                            href="{{ \Illuminate\Support\Facades\Route::has($menu['route']) ? route($menu['route']) : '#' }}"
-                            wire:navigate
+                            href="{{ isset($menu['event']) ? '#' : (\Illuminate\Support\Facades\Route::has($menu['route']) ? route($menu['route']) : url('/karyawan/riwayat')) }}"
+                            @if (isset($menu['event']))
+                                @click.prevent="Livewire.dispatch('{{ $menu['event'] }}')"
+                            @else
+                                wire:navigate
+                            @endif
                             class="group flex items-center justify-between gap-3 rounded-xl px-1.5 py-3.5 transition-colors hover:bg-slate-50 sm:gap-4 sm:px-2"
                         >
                             <div class="flex min-w-0 items-center gap-3 sm:gap-3.5">

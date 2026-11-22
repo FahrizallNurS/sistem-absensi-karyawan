@@ -43,6 +43,15 @@
 
         {{-- Popup Modal Form Pengajuan Cuti (Desktop & Tablet) --}}
         <livewire:karyawan.pengajuan.cuti.form-modal />
+
+        {{-- Popup Modal Form Pengajuan Izin --}}
+        <livewire:karyawan.pengajuan.izin.form-modal />
+
+        {{-- Popup Modal Form Pengajuan Lembur --}}
+        <livewire:karyawan.pengajuan.lembur.form-modal />
+
+        {{-- Popup Modal Form Pengajuan Reimbursement --}}
+        <livewire:karyawan.pengajuan.reimbursement.form-modal />
     </div>
 
     @livewireScripts

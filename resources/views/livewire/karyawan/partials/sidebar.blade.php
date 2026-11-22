@@ -29,25 +29,27 @@
     {{-- Bagian Atas: Brand + Menu Utama --}}
     <div class="flex-1 flex flex-col min-h-0 overflow-y-auto px-5 pt-7 pb-4">
 
-        {{-- Brand Header: hadir. RUANG KARYAWAN --}}
+        {{-- Identitas aplikasi mengikuti panel admin --}}
         <a
             href="{{ Route::has('karyawan.beranda.index') ? route('karyawan.beranda.index') : route('karyawan.pengajuan.index') }}"
             class="flex items-center gap-3.5 px-1 mb-9 group"
         >
-            <div class="w-11 h-11 rounded-[14px] bg-[#638CE8] text-white flex items-center justify-center shrink-0 shadow-xs transition-transform duration-150 group-hover:scale-[1.02]">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 3H5a2 2 0 00-2 2v2m14-4h2a2 2 0 012 2v2M7 21H5a2 2 0 01-2-2v-2m14 4h2a2 2 0 002-2v-2" />
-                    <rect x="8.5" y="8.5" width="7" height="7" rx="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-            </div>
+            <img
+                src="{{ asset('images/brand/logo-app.webp') }}?v=1"
+                alt=""
+                width="44"
+                height="44"
+                decoding="async"
+                draggable="false"
+                class="h-11 w-11 shrink-0 rounded-full object-contain transition-transform duration-150 group-hover:scale-[1.02]"
+            >
 
-            <div>
-                <div class="flex items-baseline leading-none">
-                    <span class="text-[26px] font-extrabold tracking-tight text-[#1E293B]">hadir</span>
-                    <span class="text-[26px] font-extrabold leading-none text-[#638CE8]">.</span>
-                </div>
-                <p class="mt-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-400">
-                    RUANG KARYAWAN
+            <div class="min-w-0">
+                <p class="truncate text-sm font-bold text-slate-900">
+                    Presensi Pintar
+                </p>
+                <p class="text-xs text-slate-400">
+                    Panel Karyawan
                 </p>
             </div>
         </a>

@@ -2,22 +2,27 @@
 
 namespace App\Livewire\Karyawan\Pengajuan\Cuti;
 
-use Carbon\Carbon;
+use App\Actions\Submissions\Mobile\StoreCutiSubmission;
+use App\Exceptions\Mobile\MobileSubmissionException;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
-use Livewire\WithFileUploads;
 
 class FormModal extends Component
 {
-    use WithFileUploads;
-
+    #[Locked]
     public bool $open = false;
 
-    /**
-     * Tahapan tampilan modal: 'form' | 'confirm' | 'success'
-     */
+    #[Locked]
     public string $step = 'form';
+
+    #[Locked]
+    public string $uuidPengajuan = '';
 
     public string $kategori_cuti = '';
 
@@ -27,17 +32,24 @@ class FormModal extends Component
 
     public string $alasan = '';
 
-    public $lampiran = null;
+    public ?string $successMessage = null;
+
+    public function mount(): void
+    {
+        $this->uuidPengajuan = (string) Str::uuid();
+    }
 
     #[On('open-cuti-modal')]
     public function openModal(): void
     {
         $this->resetValidation();
 
-        if ($this->step === 'success') {$this->reset(['kategori_cuti', 'tanggal_mulai', 'tanggal_selesai', 'alasan', 'lampiran']);
+        if ($this->step === 'success') {
+            $this->resetForm();
         }
 
-        $this->step = 'form';$this->open = true;
+        $this->step = 'form';
+        $this->open = true;
     }
 
     public function closeModal(): void
@@ -45,36 +57,90 @@ class FormModal extends Component
         $this->open = false;
 
         if ($this->step === 'success') {
-            $this->reset(['kategori_cuti', 'tanggal_mulai', 'tanggal_selesai', 'alasan', 'lampiran']);$this->step = 'form';
+            $this->resetForm();
         }
+    }
+
+    public function updatedKategoriCuti(): void
+    {
+        $this->resetValidation('kategori_cuti');
     }
 
     public function updatedTanggalMulai(string $value): void
     {
-        if ($value === '') {$this->tanggal_selesai = '';
+        $this->resetValidation('tanggal_mulai');
+
+        if ($value === '') {
+            $this->tanggal_selesai = '';
+            $this->resetValidation('tanggal_selesai');
 
             return;
         }
 
-        if ($this->tanggal_selesai !== '' && $this->tanggal_selesai <$value) {
-            $this->tanggal_selesai =$value;
+        if ($this->tanggal_selesai !== '' && $this->tanggal_selesai < $value) {
+            $this->tanggal_selesai = $value;
+            $this->resetValidation('tanggal_selesai');
         }
     }
 
-    public function hapusLampiran(): void
+    public function updatedTanggalSelesai(): void
     {
-        $this->lampiran = null;
-        $this->resetValidation('lampiran');
+        $this->resetValidation('tanggal_selesai');
+    }
+
+    public function updatedAlasan(): void
+    {
+        $this->resetValidation('alasan');
+    }
+
+    public function submit(): void
+    {
+        $this->validate();
+        $this->step = 'confirm';
+    }
+
+    public function kembaliKeForm(): void
+    {
+        $this->step = 'form';
+    }
+
+    public function konfirmasiDanKirim(StoreCutiSubmission $store): void
+    {
+        $this->validate();
+
+        $user = Auth::user();
+
+        abort_unless($user instanceof User, 403);
+
+        try {
+            $result = $store->handle($user, [
+                'uuid_pengajuan' => $this->uuidPengajuan,
+                'jenis_cuti' => $this->kategori_cuti,
+                'tanggal_mulai' => $this->tanggal_mulai,
+                'tanggal_selesai' => $this->tanggal_selesai,
+                'keterangan' => $this->alasan,
+            ]);
+        } catch (MobileSubmissionException $exception) {
+            $this->addError('tanggal_mulai', $exception->getMessage());
+            $this->step = 'form';
+
+            return;
+        }
+
+        $this->successMessage = $result->duplikat
+            ? 'Pengajuan cuti ini sudah tercatat sebelumnya.'
+            : 'Pengajuan cuti berhasil dikirim dan menunggu persetujuan Admin.';
+        $this->step = 'success';
     }
 
     public function getTotalHariProperty(): int
     {
-        if (in_array('', [$this->tanggal_mulai,$this->tanggal_selesai], true)) {
+        if ($this->tanggal_mulai === '' || $this->tanggal_selesai === '') {
             return 0;
         }
 
-        $mulai = Carbon::parse($this->tanggal_mulai)->startOfDay();
-        $selesai = Carbon::parse($this->tanggal_selesai)->startOfDay();
+        $mulai = CarbonImmutable::parse($this->tanggal_mulai)->startOfDay();
+        $selesai = CarbonImmutable::parse($this->tanggal_selesai)->startOfDay();
 
         if ($selesai->lt($mulai)) {
             return 0;
@@ -89,15 +155,9 @@ class FormModal extends Component
             return '-';
         }
 
-        $bulan = [
-            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
-            5 => 'Mei', 6 => 'Jun', 7 => 'Jul', 8 => 'Agu',
-            9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
-        ];
-
-        $carbon = Carbon::parse($date);
-
-        return $carbon->day . ' ' .$bulan[$carbon->month] . ' ' .$carbon->year;
+        return CarbonImmutable::parse($date)
+            ->locale('id')
+            ->translatedFormat('d M Y');
     }
 
     public function formatHariIndo(?string $date): string
@@ -106,73 +166,71 @@ class FormModal extends Component
             return '';
         }
 
-        $hari = [
-            0 => 'Minggu',
-            1 => 'Senin',
-            2 => 'Selasa',
-            3 => 'Rabu',
-            4 => 'Kamis',
-            5 => 'Jumat',
-            6 => 'Sabtu',
-        ];
-
-        return $hari[Carbon::parse($date)->dayOfWeek];
+        return CarbonImmutable::parse($date)
+            ->locale('id')
+            ->translatedFormat('l');
     }
 
-    /**
-     * Validasi form lalu lanjut ke halaman Konfirmasi Pengajuan Cuti
-     */
-    public function submit(): void
-    {
-        $this->validate([
-            'kategori_cuti'   => ['required', 'string', 'max:30'],
-            'tanggal_mulai'   => ['required', 'date'],
-            'tanggal_selesai' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
-            'alasan'          => ['required', 'string', 'max:200'],
-            'lampiran'        => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
-        ], [
-            'kategori_cuti.required'         => 'Jenis cuti wajib diisi.',
-            'kategori_cuti.max'              => 'Maksimal 30 karakter.',
-            'tanggal_mulai.required'         => 'Tanggal mulai cuti wajib dipilih terlebih dahulu.',
-            'tanggal_selesai.required'       => 'Tanggal selesai cuti wajib dipilih.',
-            'tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.',
-            'alasan.required'                => 'Alasan cuti wajib diisi.',
-            'alasan.max'                     => 'Alasan maksimal 200 karakter.',
-            'lampiran.mimes'                 => 'Format lampiran harus JPG, PNG, atau PDF.',
-            'lampiran.max'                   => 'Ukuran file maksimal 2 MB.',
-        ]);
-
-        $this->step = 'confirm';
-    }
-
-    /**
-     * Kembali ke formulir untuk mengedit isian
-     */
-    public function kembaliKeForm(): void
-    {
-        $this->step = 'form';
-    }
-
-    /**
-     * Simulasi kirim data dummy ke Admin
-     */
-    public function konfirmasiDanKirim(): void
-    {
-        $this->dispatch('cuti-dummy-submitted', [
-            'jenis'           => 'Cuti',
-            'kategori'        => $this->kategori_cuti,
-            'tanggal_mulai'   => $this->formatTanggalIndo($this->tanggal_mulai),
-            'tanggal_selesai' => $this->formatTanggalIndo($this->tanggal_selesai),
-            'total_hari'      => $this->totalHari,
-            'alasan'          => $this->alasan,
-            'lampiran'        => $this->lampiran?->getClientOriginalName(),
-            'status'          => 'Menunggu',
-        ]);
-
-        $this->step = 'success';
-    }
     public function render(): View
     {
-        return view('livewire.karyawan.pengajuan.cuti.form-modal');
+        return view('livewire.karyawan.pengajuan.form-modal', [
+            'jenisPengajuan' => 'cuti',
+            'minimumDate' => $this->minimumDate(),
+        ]);
+    }
+
+    protected function rules(): array
+    {
+        return [
+            'kategori_cuti' => [
+                'required',
+                'string',
+                'max:30',
+            ],
+            'tanggal_mulai' => [
+                'required',
+                'date_format:Y-m-d',
+                'after_or_equal:'.$this->minimumDate(),
+            ],
+            'tanggal_selesai' => [
+                'required',
+                'date_format:Y-m-d',
+                'after_or_equal:tanggal_mulai',
+            ],
+            'alasan' => [
+                'required',
+                'string',
+                'max:200',
+            ],
+        ];
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'kategori_cuti.required' => 'Jenis cuti wajib diisi.',
+            'kategori_cuti.max' => 'Maksimal 30 karakter.',
+            'tanggal_mulai.required' => 'Tanggal mulai cuti wajib dipilih terlebih dahulu.',
+            'tanggal_mulai.after_or_equal' => 'Tanggal mulai cuti tidak boleh lebih awal dari hari ini.',
+            'tanggal_selesai.required' => 'Tanggal selesai cuti wajib dipilih.',
+            'tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.',
+            'alasan.required' => 'Alasan cuti wajib diisi.',
+            'alasan.max' => 'Alasan maksimal 200 karakter.',
+        ];
+    }
+
+    private function minimumDate(): string
+    {
+        return CarbonImmutable::now(config('attendance.mobile.timezone'))
+            ->toDateString();
+    }
+
+    private function resetForm(): void
+    {
+        $this->reset('kategori_cuti', 'tanggal_mulai', 'tanggal_selesai', 'alasan');
+        $this->uuidPengajuan = (string) Str::uuid();
+        $this->step = 'form';
+        $this->successMessage = null;
+        $this->resetValidation();
     }
 }

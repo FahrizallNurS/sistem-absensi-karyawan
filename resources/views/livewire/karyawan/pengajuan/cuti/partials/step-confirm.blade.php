@@ -108,15 +108,6 @@
             </div>
         </div>
 
-        @if ($lampiran)
-            <div class="flex items-center justify-between gap-2 pt-1 text-xs">
-                <span class="text-slate-400">Lampiran Bukti</span>
-                <span class="font-semibold text-[#1559B7] truncate max-w-[200px]">
-                    {{ $lampiran->getClientOriginalName() }}
-                </span>
-            </div>
-        @endif
-
     </div>
 
     <div class="mt-5 space-y-2.5">

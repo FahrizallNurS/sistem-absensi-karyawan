@@ -2,24 +2,24 @@
 
 namespace App\Livewire\Owner\Submission;
 
-use App\Models\PengajuanCuti;
-use App\Models\PengajuanIzin;
-use App\Models\PengajuanLembur;
-use App\Models\PengajuanReimbursement;
 use App\Actions\Submissions\Admin\ApproveSubmissionAction;
 use App\Actions\Submissions\Admin\RejectSubmissionAction;
 use App\Actions\Submissions\FindSubmissionAction;
 use App\Enums\JenisPengajuan;
 use App\Enums\StatusPengajuan;
 use App\Exceptions\SubmissionAlreadyProcessedException;
+use App\Models\PengajuanCuti;
+use App\Models\PengajuanIzin;
+use App\Models\PengajuanLembur;
+use App\Models\PengajuanReimbursement;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\View\View;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -31,8 +31,8 @@ use Livewire\WithPagination;
 #[Layout('owner.layouts.app', ['title' => 'Pengajuan', 'livewirePage' => true])]
 class Index extends Component
 {
-    use WithPagination;
     use WithFileUploads;
+    use WithPagination;
 
     private const TYPES = ['izin', 'cuti', 'lembur', 'reimbursement'];
 
@@ -348,9 +348,15 @@ class Index extends Component
         }
 
         $pages = [1];
-        if ($currentPage > 3) $pages[] = 'â€¦';
-        for ($page = max(2, $currentPage - 1); $page <= min($totalPages - 1, $currentPage + 1); $page++) $pages[] = $page;
-        if ($currentPage < $totalPages - 2) $pages[] = 'â€¦';
+        if ($currentPage > 3) {
+            $pages[] = 'â€¦';
+        }
+        for ($page = max(2, $currentPage - 1); $page <= min($totalPages - 1, $currentPage + 1); $page++) {
+            $pages[] = $page;
+        }
+        if ($currentPage < $totalPages - 2) {
+            $pages[] = 'â€¦';
+        }
         $pages[] = $totalPages;
 
         return $pages;
