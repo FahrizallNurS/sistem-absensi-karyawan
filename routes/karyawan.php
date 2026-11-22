@@ -3,7 +3,7 @@
 use App\Http\Middleware\EnsureActiveKaryawan;
 use App\Livewire\Karyawan\Beranda\Index as BerandaIndex;
 use App\Livewire\Karyawan\Pengajuan\Create as PengajuanCreate;
-use App\Livewire\Karyawan\Pengajuan\Index as PengajuanIndex;
+use App\Livewire\Karyawan\Profil\Index as ProfilIndex;
 use App\Livewire\Karyawan\Riwayat\Index as RiwayatIndex;
 use Illuminate\Support\Facades\Route;
 
@@ -22,14 +22,16 @@ Route::middleware([
     Route::livewire('/riwayat', RiwayatIndex::class)
         ->name('riwayat.index');
 
-    // Pengajuan (4 jenis lewat modal: cuti, izin, lembur, reimbursement)
-    Route::livewire('/pengajuan', PengajuanIndex::class)
+    // Arahkan route placeholder Pengajuan ke Beranda; popup pengajuan tetap dibuka dari navigasi.
+    Route::redirect('/pengajuan', '/karyawan/beranda')
         ->name('pengajuan.index');
 
     Route::livewire('/pengajuan/buat', PengajuanCreate::class)
         ->name('pengajuan.create');
 
+    Route::livewire('/profil', ProfilIndex::class)
+        ->name('profil.index');
+
     // TODO: daftarkan saat komponennya sudah dibuat:
     //  - karyawan.pengajuan.show  (Show, whereIn type + whereNumber submission)
-    //  - karyawan.profil.index    (Profil\Index)
 });

@@ -5,12 +5,21 @@
     'editing' => false,
     'type' => 'text',
     'maxLength' => 25,
+    'compact' => false,
 ])
 
-<div {{ $attributes->class(['grid gap-2 border-b border-slate-100 py-4 last:border-b-0 md:grid-cols-[240px_minmax(0,1fr)] md:gap-6']) }}>
+<div {{ $attributes->class([
+    'grid gap-2 border-b border-slate-100 last:border-b-0 md:grid-cols-[240px_minmax(0,1fr)] md:gap-6',
+    'py-2' => $compact,
+    'py-4' => ! $compact,
+]) }}>
     <label
         @if ($field && $editing) for="profile-{{ $field }}" @endif
-        class="pt-2 text-sm font-medium text-slate-500"
+        @class([
+            'text-sm font-medium text-slate-500',
+            'pt-1' => $compact,
+            'pt-2' => ! $compact,
+        ])
     >
         {{ $label }}
     </label>
@@ -48,7 +57,11 @@
                 <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
             @enderror
         @else
-            <p class="break-words py-2 text-sm font-semibold text-slate-900">{{ $value }}</p>
+            <p @class([
+                'break-words text-sm font-semibold text-slate-900',
+                'py-1' => $compact,
+                'py-2' => ! $compact,
+            ])>{{ $value }}</p>
         @endif
     </div>
 </div>

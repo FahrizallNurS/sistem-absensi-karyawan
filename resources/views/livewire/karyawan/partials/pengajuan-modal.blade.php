@@ -24,17 +24,77 @@
 
     {{-- Kontainer Card --}}
     <div
+        x-data="{
+            startY: 0,
+            dragY: 0,
+            dragging: false,
+            scrollLocked: false,
+            savedScrollY: 0,
+            lockScroll() {
+                if (this.scrollLocked) return;
+                this.savedScrollY = window.scrollY;
+                document.body.style.position = 'fixed';
+                document.body.style.top = `-${this.savedScrollY}px`;
+                document.body.style.left = '0';
+                document.body.style.right = '0';
+                document.body.style.width = '100%';
+                document.body.style.overflow = 'hidden';
+                document.documentElement.style.overscrollBehavior = 'none';
+                this.scrollLocked = true;
+            },
+            unlockScroll() {
+                if (!this.scrollLocked) return;
+                document.body.style.position = '';
+                document.body.style.top = '';
+                document.body.style.left = '';
+                document.body.style.right = '';
+                document.body.style.width = '';
+                document.body.style.overflow = '';
+                document.documentElement.style.overscrollBehavior = '';
+                document.body.classList.remove('overflow-hidden');
+                window.scrollTo(0, this.savedScrollY);
+                this.scrollLocked = false;
+            },
+            beginDrag(clientY) {
+                this.startY = clientY;
+                this.dragging = true;
+            },
+            moveDrag(clientY) {
+                if (!this.dragging) return;
+                this.dragY = Math.max(0, clientY - this.startY);
+            },
+            endDrag() {
+                if (!this.dragging) return;
+                this.dragging = false;
+                if (this.dragY > 75) pengajuanModalOpen = false;
+                this.dragY = 0;
+            }
+        }"
         x-show="pengajuanModalOpen"
+        x-effect="if (pengajuanModalOpen) { lockScroll(); } else { unlockScroll(); }"
+        x-on:touchmove.capture="if (dragging) { $event.preventDefault(); moveDrag($event.touches[0].clientY); }"
+        x-on:touchend.window="endDrag()"
+        x-on:mousemove.window="if (dragging) moveDrag($event.clientY)"
+        x-on:mouseup.window="endDrag()"
+        x-bind:style="dragY > 0 ? `transform: translateY(${dragY}px); transition: none;` : ''"
         x-transition:enter="transition ease-out duration-250"
         x-transition:enter-start="opacity-0 translate-y-full sm:translate-y-4 sm:scale-95"
         x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
         x-transition:leave="transition ease-in duration-200"
         x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
         x-transition:leave-end="opacity-0 translate-y-full sm:translate-y-4 sm:scale-95"
-        class="relative z-10 w-full sm:max-w-[440px] bg-white rounded-t-[28px] sm:rounded-[24px] shadow-2xl shadow-slate-900/15 border border-slate-100/80 px-6 pt-3 sm:pt-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6 pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]"
+        class="relative z-10 w-full sm:max-w-[440px] bg-white rounded-t-[28px] sm:rounded-[24px] shadow-2xl shadow-slate-900/15 border border-slate-100/80 px-6 pt-2 sm:pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6 pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]"
     >
-        {{-- Garis Handle Geser (Khusus Layar HP) --}}
-        <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-4 sm:hidden"></div>
+        {{-- Handle untuk menggeser atau menutup bottom sheet di layar HP --}}
+        <div
+            x-on:touchstart.passive="beginDrag($event.touches[0].clientY)"
+            x-on:mousedown.prevent="beginDrag($event.clientY)"
+            class="flex w-full cursor-grab touch-none items-center justify-center pt-1 pb-1 select-none active:cursor-grabbing"
+            title="Geser ke bawah untuk menutup"
+            aria-label="Geser ke bawah untuk menutup"
+        >
+            <span class="h-1.5 w-11 rounded-full bg-slate-300 transition-colors hover:bg-slate-400"></span>
+        </div>
 
         {{-- Header Modal --}}
         <div class="flex items-start justify-between gap-4">

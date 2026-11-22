@@ -197,7 +197,8 @@
 @unless (request()->routeIs('karyawan.pengajuan.create'))
 <nav
     aria-label="Navigasi Bawah Karyawan"
-    class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-100 shadow-[0_-4px_20px_-4px_rgba(15,23,42,0.06)] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]"
+    style="padding-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 16px));"
+    class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-100 shadow-[0_-4px_20px_-4px_rgba(15,23,42,0.06)] pt-2 pb-2 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]"
 >
     <div class="max-w-md mx-auto grid grid-cols-5 items-stretch gap-1">
 
