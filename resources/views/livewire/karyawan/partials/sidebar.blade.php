@@ -192,6 +192,7 @@
 {{-- =======================================================================
 2. BOTTOM NAVIGATION BAR MOBILE (Tampil pada layar < 1024px / HP & iPhone)
      ======================================================================= --}}
+@unless (request()->routeIs('karyawan.pengajuan.create'))
 <nav
     aria-label="Navigasi Bawah Karyawan"
     class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-100 shadow-[0_-4px_20px_-4px_rgba(15,23,42,0.06)] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]"
@@ -260,7 +261,7 @@
             </span>
         </a>
 
-        {{-- 5. Profil --}}
+       {{-- 5. Profil --}}
         <a
             href="{{ Route::has('karyawan.profil.index') ? route('karyawan.profil.index') : '#' }}"
             class="min-h-[62px] flex flex-col items-center justify-center rounded-2xl px-1 py-1.5 transition-colors {{ $isProfil ? 'bg-[#EBF2FE] text-[#5584E5] font-semibold' : 'text-slate-400 hover:text-slate-600 font-medium' }}"
@@ -275,3 +276,4 @@
 
     </div>
 </nav>
+@endunless

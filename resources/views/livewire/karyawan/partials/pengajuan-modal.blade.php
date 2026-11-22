@@ -22,7 +22,7 @@
         class="fixed inset-0 bg-slate-900/35 backdrop-blur-[3px]"
     ></div>
 
-    {{-- Kontainer Card (Bottom Sheet di HP, Centered Modal di Desktop) --}}
+    {{-- Kontainer Card --}}
     <div
         x-show="pengajuanModalOpen"
         x-transition:enter="transition ease-out duration-250"
@@ -33,7 +33,7 @@
         x-transition:leave-end="opacity-0 translate-y-full sm:translate-y-4 sm:scale-95"
         class="relative z-10 w-full sm:max-w-[440px] bg-white rounded-t-[28px] sm:rounded-[24px] shadow-2xl shadow-slate-900/15 border border-slate-100/80 px-6 pt-3 sm:pt-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6 pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]"
     >
-        {{-- Garis Handle Geser (Khusus Layar HP / Bottom Sheet) --}}
+        {{-- Garis Handle Geser (Khusus Layar HP) --}}
         <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-4 sm:hidden"></div>
 
         {{-- Header Modal --}}
@@ -47,7 +47,6 @@
                 </p>
             </div>
 
-            {{-- Tombol Tutup Bulat --}}
             <button
                 type="button"
                 @click="pengajuanModalOpen = false"
@@ -60,17 +59,16 @@
             </button>
         </div>
 
-        {{-- Garis Pemisah Header --}}
         <div class="border-t border-slate-100 mt-5"></div>
 
         {{-- Daftar 4 Jenis Pengajuan --}}
         <div class="divide-y divide-slate-100">
 
-           {{-- 1. Pengajuan Izin --}}
-            <button
-                type="button"
-                @click="pengajuanModalOpen = false; izinModalOpen = true"
-                class="w-full flex items-center justify-between gap-3.5 py-3.5 sm:py-4 px-2 -mx-2 rounded-2xl hover:bg-slate-50/90 active:bg-slate-100/80 transition-colors group text-left"
+            {{-- 1. Pengajuan Izin --}}
+            <a
+                href="{{ route('karyawan.pengajuan.create', ['jenis' => 'izin']) }}"
+                @click="pengajuanModalOpen = false"
+                class="flex items-center justify-between gap-3.5 py-3.5 sm:py-4 px-2 -mx-2 rounded-2xl hover:bg-slate-50/90 active:bg-slate-100/80 transition-colors group"
             >
                 <div class="flex items-center gap-3.5 min-w-0">
                     <div class="w-10 h-10 rounded-xl bg-[#EBF2FE] text-[#5584E5] flex items-center justify-center shrink-0">
@@ -87,12 +85,19 @@
                 <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
-            </button>
-            {{-- 2. Pengajuan Cuti --}}
-            <button
-                type="button"
-                @click="pengajuanModalOpen = false; cutiModalOpen = true"
-                class="w-full flex items-center justify-between gap-3.5 py-3.5 sm:py-4 px-2 -mx-2 rounded-2xl hover:bg-slate-50/90 active:bg-slate-100/80 transition-colors group text-left"
+            </a>
+
+            {{-- 2. Pengajuan Cuti (Desktop/Tablet = Popup Modal, HP = Halaman Mobile) --}}
+            <a
+                href="{{ route('karyawan.pengajuan.create', ['jenis' => 'cuti']) }}"
+                @click="
+                    pengajuanModalOpen = false;
+                    if (window.innerWidth >= 768) {
+                        $event.preventDefault();
+                        Livewire.dispatch('open-cuti-modal');
+                    }
+                "
+                class="flex items-center justify-between gap-3.5 py-3.5 sm:py-4 px-2 -mx-2 rounded-2xl hover:bg-slate-50/90 active:bg-slate-100/80 transition-colors group"
             >
                 <div class="flex items-center gap-3.5 min-w-0">
                     <div class="w-10 h-10 rounded-xl bg-[#F3EEFE] text-[#8B5CF6] flex items-center justify-center shrink-0">
@@ -109,11 +114,11 @@
                 <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
-            </button>
+            </a>
 
             {{-- 3. Pengajuan Lembur --}}
             <a
-                href="{{ Route::has('karyawan.pengajuan.create') ? route('karyawan.pengajuan.create', ['jenis' => 'lembur']) : '#' }}"
+                href="{{ route('karyawan.pengajuan.create', ['jenis' => 'lembur']) }}"
                 @click="pengajuanModalOpen = false"
                 class="flex items-center justify-between gap-3.5 py-3.5 sm:py-4 px-2 -mx-2 rounded-2xl hover:bg-slate-50/90 active:bg-slate-100/80 transition-colors group"
             >
@@ -137,7 +142,7 @@
 
             {{-- 4. Reimbursement --}}
             <a
-                href="{{ Route::has('karyawan.pengajuan.create') ? route('karyawan.pengajuan.create', ['jenis' => 'reimbursement']) : '#' }}"
+                href="{{ route('karyawan.pengajuan.create', ['jenis' => 'reimbursement']) }}"
                 @click="pengajuanModalOpen = false"
                 class="flex items-center justify-between gap-3.5 py-3.5 sm:py-4 px-2 -mx-2 rounded-2xl hover:bg-slate-50/90 active:bg-slate-100/80 transition-colors group"
             >
