@@ -49,13 +49,13 @@
                             {{ $namaPemohon }}
                         </p>
                         <p class="text-[11.5px] text-slate-400 truncate">
-                            {{ $kodeKaryawan }} &middot; Karyawan
+                            {{ $kodeKaryawan }} &middot; {{ $jabatanPemohon }}
                         </p>
                     </div>
                 </div>
 
                 <span class="px-2.5 py-1 rounded-lg bg-[#EBF2FE] text-[#5584E5] text-[11px] font-semibold whitespace-nowrap shrink-0">
-                    Sisa {{ $sisaCuti }} hari
+                    Cuti
                 </span>
             </div>
         </div>
@@ -67,14 +67,14 @@
                     Cuti Karena Apa? <span class="text-rose-500">*</span>
                 </label>
                 <span class="text-[11.5px] font-medium text-slate-400 tabular-nums shrink-0">
-                    {{ mb_strlen($kategori_cuti) }} / 30
+                    {{ mb_strlen($kategori_cuti) }} / {{ $maxKategoriLength }}
                 </span>
             </div>
 
             <input
                 id="modal_kategori_cuti"
                 type="text"
-                maxlength="30"
+                maxlength="{{ $maxKategoriLength }}"
                 wire:model.live="kategori_cuti"
                 placeholder="Misal: Cuti tahunan, Acara keluarga..."
                 class="w-full h-[48px] rounded-2xl bg-white border border-slate-200 px-3.5 text-base sm:text-[14px] text-[#1E293B] placeholder:text-slate-400 focus:outline-none focus:border-[#5887D9] focus:ring-3 focus:ring-[#5887D9]/15 transition-all"
@@ -178,14 +178,14 @@
                     Alasan Cuti <span class="text-rose-500">*</span>
                 </label>
                 <span class="text-[11.5px] font-medium text-slate-400 tabular-nums shrink-0">
-                    {{ mb_strlen($alasan) }} / 200
+                    {{ mb_strlen($alasan) }} / {{ $maxAlasanLength }}
                 </span>
             </div>
 
             <textarea
                 id="modal_alasan_cuti"
                 rows="3"
-                maxlength="200"
+                maxlength="{{ $maxAlasanLength }}"
                 wire:model.live="alasan"
                 placeholder="Tuliskan detail alasan Anda di sini..."
                 class="w-full rounded-2xl bg-white border border-slate-200 p-3.5 text-base sm:text-[14px] text-[#1E293B] placeholder:text-slate-400 focus:outline-none focus:border-[#5887D9] focus:ring-3 focus:ring-[#5887D9]/15 transition-all resize-y min-h-[92px]"
@@ -197,7 +197,7 @@
         </div>
     </div>
 
-    {{-- 6. Sticky Footer Tombol Lanjut ke Konfirmasi --}}
+    {{-- Sticky Footer Tombol Lanjut ke Konfirmasi --}}
     <div class="shrink-0 border-t border-slate-100 bg-white px-6 sm:px-7 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6">
         <p class="text-[11.5px] text-slate-400 mb-2.5">
             Pastikan tanggal dan alasan cuti sudah sesuai sebelum melanjutkan.
