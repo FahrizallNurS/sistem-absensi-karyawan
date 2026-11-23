@@ -17,17 +17,12 @@
 
 <x-ui.table-card
     title="Riwayat presensi"
-    :description="$periodLabel.' · Catatan presensi berdasarkan filter terpilih'"
     :records="$records"
     wire:loading.class="opacity-60"
     wire:target="applyFilters,clearFilters,sort,previousPage,nextPage,setPage"
 >
     <x-slot:badge>
         <div class="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-3">
-            <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                {{ $records->total() }} data
-            </span>
-
             {{-- Urutan tanggal; berlaku langsung --}}
             <label class="flex items-center gap-2 text-xs text-slate-500">
                 <span>Urutkan</span>

@@ -2,41 +2,14 @@
 
 namespace App\Actions\Attendance;
 
+use App\Exceptions\Device\DeviceException;
 use App\Models\User;
 use App\Support\Attendance\AttendanceRecordStatus as Status;
 use App\Support\Attendance\LatenessFormatter;
 use App\Support\Attendance\PunchSources;
+use App\Support\Attendance\ScheduleResolver;
 use Carbon\CarbonImmutable;
 
-/**
- * Riwayat presensi satu bulan untuk halaman Riwayat di panel karyawan.
- *
- * Tidak menghitung ulang apa pun: data mentah tetap dari
- * GetAttendanceHistoryAction, status dari AttendanceRecordStatus, sumber dari
- * PunchSources, dan format keterlambatan dari LatenessFormatter. Class ini
- * hanya merangkainya menjadi baris tabel dan angka ringkasan, sehingga
- * kosakata status panel karyawan selalu sama dengan panel admin.
- *
- * @phpstan-type Row array{
- *     date_iso: string,
- *     date: string,
- *     date_long: string,
- *     day: string,
- *     check_in: ?string,
- *     check_in_source: ?string,
- *     check_out: ?string,
- *     check_out_source: ?string,
- *     late: ?string,
- *     status: string,
- *     note: ?string,
- * }
- * @phpstan-type Summary array{
- *     kehadiran: int,
- *     izin: int,
- *     cuti: int,
- *     tanpa_absensi: int,
- * }
- */
 final class GetEmployeeAttendanceHistoryAction
 {
     private const LOCALE = 'id';
@@ -44,6 +17,7 @@ final class GetEmployeeAttendanceHistoryAction
     public function __construct(
         private readonly GetAttendanceHistoryAction $history,
         private readonly PunchSources $sources,
+        private readonly ScheduleResolver $schedules,
     ) {}
 
     /**
@@ -57,16 +31,46 @@ final class GetEmployeeAttendanceHistoryAction
             return ['rows' => [], 'summary' => $this->summarize([])];
         }
 
+        $karyawan = $user->karyawan;
+
+        $today = CarbonImmutable::now(config('attendance.mobile.timezone'))->startOfDay();
+        $first = $month->startOfMonth();
+        $last = $month->endOfMonth()->startOfDay();
+
+        // Tanggal setelah hari ini tidak ditampilkan.
+        if ($last->gt($today)) {
+            $last = $today;
+        }
+
         $sources = $this->sources->between(
-            [$user->karyawan->id],
+            [$karyawan->id],
             $month->startOfMonth(),
             $month->endOfMonth(),
-        )[$user->karyawan->id] ?? [];
+        )[$karyawan->id] ?? [];
 
-        $rows = array_map(
-            fn (array $item): array => $this->toRow($item, $sources[$item['tanggal']] ?? []),
-            $history['riwayat'],
-        );
+        $byDate = array_column($history['riwayat'], null, 'tanggal');
+        $registeredOn = $karyawan->created_at?->toDateString() ?? '1970-01-01';
+
+        $rows = [];
+
+        for ($day = $first; $day->lte($last); $day = $day->addDay()) {
+            $key = $day->toDateString();
+
+            $item = $byDate[$key]
+                ?? $this->missingDay($karyawan->id, $day, $today, $registeredOn);
+
+            if ($item === null) {
+                continue;
+            }
+
+            $row = $this->toRow($item, $sources[$key] ?? []);
+
+            if ($this->isHidden($row)) {
+                continue;
+            }
+
+            $rows[] = $row;
+        }
 
         return [
             'rows' => $rows,
@@ -74,11 +78,56 @@ final class GetEmployeeAttendanceHistoryAction
         ];
     }
 
-    /**
-     * @param  array<string, mixed>  $item   Satu entri dari GetAttendanceHistoryAction.
-     * @param  array{in?: string, out?: string}  $punch  Sumber presensi pada tanggal itu.
-     * @return Row
-     */
+    private function missingDay(
+        int $karyawanId,
+        CarbonImmutable $day,
+        CarbonImmutable $today,
+        string $registeredOn,
+    ): ?array {
+        // Sama seperti riwayat admin: hari Minggu diabaikan.
+        if ($day->isSunday()) {
+            return null;
+        }
+
+        $isToday = $day->isSameDay($today);
+
+        // Penutupan harian tidak menghitung hari pendaftaran dan hari sebelumnya.
+        if (! $isToday && $day->toDateString() <= $registeredOn) {
+            return null;
+        }
+
+        try {
+            $isWorkday = $this->schedules->forDate($karyawanId, $day)->isWorkday($day);
+        } catch (DeviceException) {
+            // Karyawan tanpa jadwal: tidak ada hari kerja yang bisa dihitung.
+            return null;
+        }
+
+        if (! $isWorkday) {
+            return null;
+        }
+
+        return [
+            'tanggal' => $day->toDateString(),
+            // null => "Belum Tercatat" (hari ini); hari lampau => "Tanpa Absensi".
+            'status' => $isToday ? null : 'Tidak-Hadir',
+            'waktu_masuk' => null,
+            'waktu_keluar' => null,
+            'menit_terlambat' => 0,
+            'keterangan' => null,
+        ];
+    }
+
+    /** Izin, cuti, dan libur tanpa tap tidak tampil di tab presensi. */
+    private function isHidden(array $row): bool
+    {
+        if (in_array($row['status'], [Status::IZIN, Status::CUTI], true)) {
+            return true;
+        }
+
+        return $row['status'] === Status::HOLIDAY && blank($row['check_in']);
+    }
+
     private function toRow(array $item, array $punch): array
     {
         $date = CarbonImmutable::parse($item['tanggal'])->locale(self::LOCALE);
@@ -110,21 +159,13 @@ final class GetEmployeeAttendanceHistoryAction
         return $note !== '' ? $note : null;
     }
 
-    /**
-     * Kehadiran = Lengkap + Belum Keluar. Libur dan Belum Tercatat tidak
-     * dihitung di kartu mana pun. Terlambat bukan status, jadi tidak punya angka.
-     *
-     * @param  list<Row>  $rows
-     * @return Summary
-     */
     private function summarize(array $rows): array
     {
         $count = array_count_values(array_column($rows, 'status'));
 
         return [
             'kehadiran' => ($count[Status::COMPLETE] ?? 0) + ($count[Status::MISSING_CHECKOUT] ?? 0),
-            'izin' => $count[Status::IZIN] ?? 0,
-            'cuti' => $count[Status::CUTI] ?? 0,
+            'terlambat' => count(array_filter($rows, static fn (array $row): bool => filled($row['late']))),
             'tanpa_absensi' => $count[Status::ABSENT] ?? 0,
         ];
     }

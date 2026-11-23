@@ -79,7 +79,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" />
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
                 </svg>
-                <span>Riwayat Presensi</span>
+                <span>Riwayat &amp; Rekap</span>
             </a>
 
             {{-- 3. Pengajuan (Membuka Popup Pilihan Pengajuan) --}}
@@ -225,7 +225,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
             </svg>
             <span class="mt-1 text-[10.5px] leading-[1.15] text-center tracking-tight">
-                Riwayat<br>Presensi
+                Riwayat<br>&amp; Rekap
             </span>
         </a>
 

@@ -62,7 +62,4 @@
         </div>
     </form>
 
-    <p class="mt-4 text-[11px] leading-relaxed text-slate-400 sm:text-xs">
-        Periode dan status diterapkan bersamaan setelah kamu menekan Terapkan filter.
-    </p>
 </section>

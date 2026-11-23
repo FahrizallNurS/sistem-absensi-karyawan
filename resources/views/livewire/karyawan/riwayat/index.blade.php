@@ -1,16 +1,16 @@
 <div class="space-y-6 sm:space-y-8">
 
-    {{-- 1. Header Halaman & Tanggal --}}
+    {{-- Header Halaman & Tanggal --}}
     <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
             <p class="text-[11px] font-bold uppercase tracking-[0.08em] text-blue-600">
-                Catatan Kehadiran
+                Catatan Karyawan
             </p>
             <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                Riwayat &amp; Rekap Presensi
+                Riwayat &amp; Rekap
             </h1>
             <p class="mt-1 text-xs leading-relaxed text-slate-500 sm:text-sm">
-                Lihat dan pantau catatan kehadiranmu.
+                Lihat dan pantau catatan presensi serta pengajuanmu.
             </p>
         </div>
 
@@ -20,24 +20,34 @@
         </div>
     </header>
 
-    {{-- 2. Ringkasan Presensi (mengikuti periode terpilih) --}}
-    <x-karyawan.riwayat.summary-cards
-        :summary="$summary"
-        :period-label="$periodLabel"
-    />
+    {{-- Tab. Berpindah tab = pindah halaman, sehingga filter tiap tab mulai bersih. --}}
+    <nav
+        role="tablist"
+        aria-label="Pilih jenis riwayat"
+        class="grid w-full grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 sm:inline-grid sm:w-auto"
+    >
+        @foreach ($tabs as $key => $label)
+            <a
+                href="{{ route('karyawan.riwayat.index', $key === 'presensi' ? [] : ['tab' => $key]) }}"
+                wire:navigate
+                role="tab"
+                aria-selected="{{ $tab === $key ? 'true' : 'false' }}"
+                @class([
+                    'whitespace-nowrap rounded-lg px-4 py-2 text-center text-sm font-semibold transition-colors sm:px-6',
+                    'bg-white text-blue-600 shadow-2xs' => $tab === $key,
+                    'text-slate-500 hover:text-slate-800' => $tab !== $key,
+                ])
+            >
+                {{ $label }}
+            </a>
+        @endforeach
+    </nav>
 
-    {{-- 3. Filter Periode dan Status --}}
-    <x-karyawan.riwayat.filter-card :status-options="$statusOptions" />
-
-    {{-- 4. Tabel Riwayat Presensi --}}
-    <x-karyawan.riwayat.history-table
-        :records="$records"
-        :period-label="$periodLabel"
-        :sort-options="$sortOptions"
-        :has-active-filters="$hasActiveFilters"
-    />
-
-    {{-- 5. Sheet Detail Presensi --}}
-    <x-karyawan.riwayat.detail-sheet :detail="$detail" />
+    {{-- Isi tab --}}
+    @if ($tab === 'pengajuan')
+        <livewire:karyawan.riwayat.pengajuan />
+    @else
+        <livewire:karyawan.riwayat.presensi />
+    @endif
 
 </div>
