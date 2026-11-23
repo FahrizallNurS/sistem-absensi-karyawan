@@ -134,11 +134,13 @@
                             </div>
 
                             <p class="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-blue-50 sm:text-xs">
-                                <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white text-blue-700">
-                                    <svg class="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                                    </svg>
-                                </span>
+                                @if ($today['clock_in'])
+                                    <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white text-blue-700">
+                                        <svg class="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                    </span>
+                                @endif
                                 {{ $today['clock_in_status'] }}
                             </p>
                         </div>
@@ -161,7 +163,14 @@
                                 @endif
                             </div>
 
-                            <p class="mt-2.5 text-[11px] font-medium text-blue-100 sm:text-xs">
+                            <p class="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-blue-100 sm:text-xs">
+                                @if ($today['clock_out'])
+                                    <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-white text-blue-700">
+                                        <svg class="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                    </span>
+                                @endif
                                 {{ $today['clock_out_status'] }}
                             </p>
                         </div>
@@ -183,13 +192,26 @@
                 <button
                     type="button"
                     wire:click="openAttendanceModal"
-                    class="group flex w-full cursor-pointer items-center justify-between rounded-xl bg-blue-600 px-4 py-3.5 text-sm font-semibold text-white shadow-xs transition-all hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:scale-[0.99] sm:px-5"
+                    @disabled($today['is_complete'])
+                    @class([
+                        'group flex w-full items-center justify-between rounded-xl px-4 py-3.5 text-sm font-semibold transition-all sm:px-5',
+                        'cursor-pointer bg-blue-600 text-white shadow-xs hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:scale-[0.99]' => ! $today['is_complete'],
+                        'cursor-not-allowed bg-slate-100 text-slate-400' => $today['is_complete'],
+                    ])
                 >
                     <span class="flex items-center gap-2.5">
-                        <svg class="h-5 w-5 text-blue-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg class="h-5 w-5 {{ $today['is_complete'] ? 'text-slate-400' : 'text-blue-100' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V6a2 2 0 0 1 2-2h2M4 16v2a2 2 0 0 0 2 2h2m8-16h2a2 2 0 0 1 2 2v2m-4 12h2a2 2 0 0 0 2-2v-2M9 12h6" />
                         </svg>
-                        <span>{{ $isClockOut ? 'Presensi Pulang' : 'Presensi Masuk' }}</span>
+                        <span>
+                            @if ($today['is_complete'])
+                                Presensi Hari Ini Selesai
+                            @elseif ($isClockOut)
+                                Presensi Pulang
+                            @else
+                                Presensi Masuk
+                            @endif
+                        </span>
                     </span>
 
                     <x-ui.icon name="arrow-right" class="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -300,93 +322,12 @@
         </section>
     </div>
 
-    {{-- 4. Presensi Terakhir --}}
-    <section
-        aria-labelledby="presensi-terakhir-title"
-        class="overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-0"
-    >
-        <div class="flex items-center justify-between gap-3 pb-4 sm:px-6 sm:py-5">
-            <div>
-                <h2 id="presensi-terakhir-title" class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
-                    Presensi terakhir
-                </h2>
-                <p class="mt-0.5 text-xs text-slate-500 sm:text-sm">
-                    Catatan kehadiran terbarumu.
-                </p>
-            </div>
-
-            <a
-                href="{{ \Illuminate\Support\Facades\Route::has('karyawan.rekap.index') ? route('karyawan.rekap.index') : '#' }}"
-                wire:navigate
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-blue-600 transition-colors hover:bg-blue-50 sm:px-2.5 sm:text-sm"
-            >
-                <span>Lihat semua</span>
-                <x-ui.icon name="arrow-right" class="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            </a>
-        </div>
-
-        <div class="overflow-x-auto rounded-xl border border-slate-100 sm:rounded-none sm:border-x-0 sm:border-b-0">
-            <table class="w-full min-w-[600px] border-collapse text-left">
-                <thead class="bg-slate-50/90">
-                    <tr class="text-xs font-semibold text-slate-500">
-                        <th scope="col" class="px-4 py-3 sm:px-6 sm:py-3.5">Tanggal</th>
-                        <th scope="col" class="px-4 py-3 sm:px-6 sm:py-3.5">Presensi masuk</th>
-                        <th scope="col" class="px-4 py-3 sm:px-6 sm:py-3.5">Presensi pulang</th>
-                        <th scope="col" class="px-4 py-3 sm:px-6 sm:py-3.5">Status</th>
-                        <th scope="col" class="px-4 py-3 sm:px-6 sm:py-3.5">Lokasi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
-                    @foreach ($recentAttendances as $row)
-                        <tr class="transition-colors hover:bg-slate-50/70">
-                            <td class="whitespace-nowrap px-4 py-3.5 sm:px-6 sm:py-4">
-                                <div class="flex items-center gap-2 font-medium text-slate-800 sm:gap-2.5">
-                                    <x-ui.icon name="calendar" class="h-4 w-4 text-slate-400" />
-                                    <span>{{ $row['date_label'] }}</span>
-                                    @if ($row['is_today'])
-                                        <span class="rounded-md bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-600 sm:text-[11px]">
-                                            Hari ini
-                                        </span>
-                                    @endif
-                                </div>
-                            </td>
-
-                            <td class="whitespace-nowrap px-4 py-3.5 font-semibold text-slate-800 tabular-nums sm:px-6 sm:py-4">
-                                {{ $row['clock_in'] }}
-                                <span class="text-[11px] font-normal text-slate-400 sm:text-xs">WIB</span>
-                            </td>
-
-                            <td class="whitespace-nowrap px-4 py-3.5 font-semibold text-slate-800 tabular-nums sm:px-6 sm:py-4">
-                                @if ($row['clock_out'])
-                                    {{ $row['clock_out'] }}
-                                    <span class="text-[11px] font-normal text-slate-400 sm:text-xs">WIB</span>
-                                @else
-                                    <span class="font-normal text-slate-400">—</span>
-                                @endif
-                            </td>
-
-                            <td class="whitespace-nowrap px-4 py-3.5 sm:px-6 sm:py-4">
-                                <span class="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 sm:text-xs">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-blue-600"></span>
-                                    {{ $row['status'] }}
-                                </span>
-                            </td>
-
-                            <td class="whitespace-nowrap px-4 py-3.5 text-slate-600 sm:px-6 sm:py-4">
-                                <div class="inline-flex items-center gap-1.5 text-xs sm:text-sm">
-                                    <svg class="h-3.5 w-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10Z" />
-                                        <circle cx="12" cy="11" r="2.5" />
-                                    </svg>
-                                    <span>{{ $row['location'] }}</span>
-                                </div>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </section>
+    {{-- 4. Riwayat Presensi Per Minggu (Link ke Riwayat Presensi Bulanan) --}}
+    <x-karyawan.beranda.weekly-history-table
+        :records="$records"
+        :period-label="$weekPeriodLabel"
+        :view-all-url="\Illuminate\Support\Facades\Route::has('karyawan.riwayat.index') ? route('karyawan.riwayat.index') : url('/karyawan/riwayat')"
+    />
 
     {{-- Catatan Motivasi Bawah --}}
     <p class="pt-1 text-left text-[11px] text-slate-400 sm:text-center sm:text-xs">
@@ -414,6 +355,7 @@
                 locating: true,
                 mapInstance: null,
                 userLatLng: null,
+                userAccuracy: null,
                 clockTimer: null,
                 resizeTimers: [],
                 satelliteMode: false,
@@ -580,7 +522,6 @@
                             });
                             this.roadLayer.addTo(map);
 
-                            // Radius Area Kantor (dari backend)
                             window.L.circle([this.officeLat, this.officeLng], {
                                 color: '#f59e0b',
                                 fillColor: '#fbbf24',
@@ -589,7 +530,6 @@
                                 radius: this.radiusMeters,
                             }).addTo(map);
 
-                            // Pin Lokasi Kantor (Kuning)
                             const officeIcon = window.L.divIcon({
                                 className: '',
                                 html: `<div style='width:20px;height:20px;border-radius:9999px;background:#f59e0b;border:3px solid #ffffff;box-shadow:0 2px 8px rgba(245,158,11,0.6);'></div>`,
@@ -598,7 +538,6 @@
                             });
                             window.L.marker([this.officeLat, this.officeLng], { icon: officeIcon }).addTo(map);
 
-                            // Pin Lokasi Saya (Biru)
                             const userIcon = window.L.divIcon({
                                 className: '',
                                 html: `<div style='width:18px;height:18px;border-radius:9999px;background:#2563eb;border:3px solid #ffffff;box-shadow:0 2px 8px rgba(37,99,235,0.6);'></div>`,
@@ -614,6 +553,7 @@
                                         const uLat = pos.coords.latitude;
                                         const uLng = pos.coords.longitude;
                                         this.userLatLng = [uLat, uLng];
+                                        this.userAccuracy = pos.coords.accuracy ?? 10;
                                         const dist = this.calcDistance(this.officeLat, this.officeLng, uLat, uLng);
                                         this.distanceMeters = dist;
                                         this.withinRadius = dist <= this.radiusMeters;
@@ -652,6 +592,11 @@
                             ];
                         }, 80);
                     });
+                },
+
+                submitAttendance() {
+                    if (!this.withinRadius || !this.userLatLng) return;
+                    $wire.confirmAttendance(this.userLatLng[0], this.userLatLng[1], this.userAccuracy);
                 }
             }"
             x-init="lockScroll(); initMapAndClock();"
@@ -665,12 +610,11 @@
             aria-modal="true"
             aria-labelledby="attendance-modal-title"
         >
-            {{-- Kontainer Bottom Sheet / Modal --}}
             <div
                 x-bind:style="dragY > 0 ? `transform: translateY(${dragY}px); transition: none;` : ''"
                 class="relative z-10 flex max-h-[92dvh] w-full max-w-[460px] touch-auto flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl transition-transform duration-200 sm:max-h-[90vh] sm:rounded-3xl"
             >
-                {{-- Drag Handle (-) di Atas Tengah untuk Geser ke Bawah Menutup --}}
+                {{-- Drag Handle --}}
                 <div
                     x-on:touchstart.passive="beginDrag($event.touches[0].clientY)"
                     x-on:mousedown.prevent="beginDrag($event.clientY)"
@@ -681,7 +625,7 @@
                     <span class="h-1.5 w-11 rounded-full bg-slate-300 transition-colors hover:bg-slate-400"></span>
                 </div>
 
-                {{-- Header Sheet dengan Tombol X Kembali ke Beranda --}}
+                {{-- Header Sheet --}}
                 <div class="flex items-center justify-between border-b border-slate-100 px-5 py-3 sm:px-6 sm:py-4">
                     <h3 id="attendance-modal-title" class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
                         {{ $isClockOut ? 'Presensi Pulang' : 'Presensi Masuk' }}
@@ -703,7 +647,7 @@
                 @if ($attendanceStep === 'confirm')
                     <div class="flex-1 overflow-y-auto px-5 pt-3.5 pb-6 sm:px-6 sm:pb-7">
 
-                        {{-- MAPS DI ATAS KOTAK RADIUS (TINGGI EKSPLISIT AGAR SELALU MUNCUL) --}}
+                        {{-- Maps --}}
                         <div
                             style="height: 190px; min-height: 190px; width: 100%;"
                             class="relative overflow-hidden rounded-2xl border border-slate-200/90 bg-slate-100 shadow-2xs"
@@ -715,7 +659,6 @@
                                 class="z-0"
                             ></div>
 
-                            {{-- Kontrol Kanan Atas (Recenter Lokasi & Ganti Layer Peta/Satelit) --}}
                             <div class="absolute top-2.5 right-2.5 z-[400] flex flex-col gap-2">
                                 <button
                                     type="button"
@@ -746,7 +689,6 @@
                                 </button>
                             </div>
 
-                            {{-- Legenda Pin Kuning (Kantor) & Biru (Lokasi Saya) --}}
                             <div class="pointer-events-none absolute bottom-2.5 left-2.5 z-[400] flex items-center gap-2.5 rounded-xl bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-slate-700 shadow-xs backdrop-blur-xs">
                                 <span class="inline-flex items-center gap-1">
                                     <span class="h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-amber-200"></span>
@@ -811,7 +753,7 @@
                             </div>
                         </div>
 
-                        {{-- 2. Kotak Tanggal Presensi & Waktu Presensi Realtime --}}
+                        {{-- 2. Kotak Tanggal & Waktu Realtime --}}
                         <div class="mt-3 grid grid-cols-2 divide-x divide-slate-200/80 rounded-2xl border border-slate-200/80 bg-slate-50/70 py-3">
                             <div class="flex items-center gap-2.5 px-3.5">
                                 <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
@@ -834,7 +776,7 @@
                             </div>
                         </div>
 
-                        {{-- 3. Lokasi Kantor (dari Backend) --}}
+                        {{-- 3. Lokasi Kantor --}}
                         <div class="mt-3 flex items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50/60 px-4 py-3">
                             <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -850,17 +792,27 @@
                             </div>
                         </div>
 
-                        {{-- 4. Tombol Aksi Utama --}}
+                        {{-- Pesan Error Backend (misal di luar jam kerja / akurasi GPS rendah) --}}
+                        @if ($attendanceError)
+                            <div class="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+                                {{ $attendanceError }}
+                            </div>
+                        @endif
+
+                        {{-- 4. Tombol Konfirmasi --}}
                         <button
                             type="button"
                             x-bind:disabled="!withinRadius"
-                            x-on:click="if (withinRadius) { $wire.confirmAttendance(liveTime.replace(' WIB', '')); }"
+                            x-on:click="submitAttendance()"
+                            wire:loading.attr="disabled"
+                            wire:target="confirmAttendance"
                             x-bind:class="withinRadius
                                 ? 'bg-blue-600 text-white hover:bg-blue-700 cursor-pointer shadow-xs'
                                 : 'bg-slate-200/80 text-slate-400 cursor-not-allowed'"
-                            class="mt-4 w-full rounded-xl py-3.5 text-center text-sm font-semibold transition-all"
+                            class="mt-4 w-full rounded-xl py-3.5 text-center text-sm font-semibold transition-all disabled:opacity-70"
                         >
-                            <span x-text="withinRadius ? 'Konfirmasi presensi' : 'Di Luar Radius Kantor'"></span>
+                            <span wire:loading.remove wire:target="confirmAttendance" x-text="withinRadius ? 'Konfirmasi presensi' : 'Di Luar Radius Kantor'"></span>
+                            <span wire:loading wire:target="confirmAttendance">Menyimpan presensi...</span>
                         </button>
                     </div>
                 @else
@@ -873,11 +825,11 @@
                         </div>
 
                         <h4 class="mt-5 text-lg font-bold tracking-tight text-slate-900">
-                            {{ $isClockOut ? 'Presensi pulang berhasil' : 'Presensi masuk berhasil' }}
+                            Presensi {{ $recordedActionLabel }} berhasil
                         </h4>
 
                         <p class="mt-2 text-xs leading-relaxed text-slate-500 sm:text-sm">
-                            Waktu {{ $isClockOut ? 'pulang' : 'masuk' }} tercatat pukul <span class="font-semibold text-slate-700">{{ $recordedTime }} WIB</span>.<br>
+                            Waktu {{ $recordedActionLabel }} tercatat pukul <span class="font-semibold text-slate-700">{{ $recordedTime }} WIB</span>.<br>
                             Terima kasih atas kerja kerasmu hari ini.
                         </p>
 

@@ -2,7 +2,7 @@
 
 namespace App\Actions\Attendance;
 
-use App\Actions\Notifications\NotifyAttendanceRecorded; // BARU
+use App\Actions\Notifications\NotifyAttendanceRecorded;
 use App\Enums\JenisPresensi;
 use App\Enums\SumberPresensi;
 use App\Exceptions\Mobile\MobileAttendanceException;
@@ -24,7 +24,7 @@ final class RecordMobileAttendance
         private readonly Geofence $geofence,
         private readonly RebuildDailyRecap $recap,
         private readonly DailyPunches $punches,
-        private readonly NotifyAttendanceRecorded $notifier, // BARU
+        private readonly NotifyAttendanceRecorded $notifier,
     ) {}
 
     public function handle(
@@ -34,6 +34,7 @@ final class RecordMobileAttendance
         float $latitude,
         float $longitude,
         float $accuracy,
+        SumberPresensi $sumber = SumberPresensi::MobileGps,
     ): MobileAttendanceResult {
         $employee = $user->karyawan
             ?? throw MobileAttendanceException::employeeNotFound();
@@ -50,6 +51,7 @@ final class RecordMobileAttendance
                     $longitude,
                     $accuracy,
                     $now,
+                    $sumber,
                 )
             );
         } catch (UniqueConstraintViolationException $e) {
@@ -77,6 +79,7 @@ final class RecordMobileAttendance
         float $longitude,
         float $accuracy,
         CarbonImmutable $now,
+        SumberPresensi $sumber = SumberPresensi::MobileGps,
     ): MobileAttendanceResult {
         $employee = Karyawan::query()
             ->whereKey($employee->id)
@@ -147,13 +150,13 @@ final class RecordMobileAttendance
             'kantor_longitude' => (float) $office->longitude,
             'kantor_radius_meter' => $office->radius_meter,
             'jenis_presensi' => $jenis,
-            'sumber_presensi' => SumberPresensi::MobileGps,
+            'sumber_presensi' => $sumber,
             'waktu_presensi' => $now,
         ]);
 
         $recap = $this->recap->handle($employee->id, $now);
 
-        $this->notifier->handle($log, $recap); // BARU
+        $this->notifier->handle($log, $recap);
 
         return $this->resultFor($log, duplicate: false, recap: $recap);
     }

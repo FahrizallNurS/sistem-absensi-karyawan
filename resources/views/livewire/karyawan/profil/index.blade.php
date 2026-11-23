@@ -11,16 +11,77 @@
             </x-ui.notice>
         @endif
 
-        {{-- Kartu identitas, dari satu sumber data mock yang sama dengan topbar. --}}
-        <section class="flex items-center gap-5 rounded-2xl border border-slate-200 bg-white px-6 py-6 shadow-sm" aria-label="Identitas Karyawan">
-            <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-blue-50 bg-blue-600 text-xl font-semibold text-white">
-                {{ $identity['initials'] }}
+        {{-- Kartu identitas + Upload/Ganti Foto Profil --}}
+        <section class="flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-slate-200 bg-white px-6 py-6 shadow-sm" aria-label="Identitas Karyawan">
+            <div class="flex min-w-0 items-center gap-5">
+                <div class="relative shrink-0">
+                    @if ($identity['profile_photo_url'])
+                        <img
+                            src="{{ $identity['profile_photo_url'] }}"
+                            alt="Foto profil {{ $profile['name'] }}"
+                            class="h-16 w-16 rounded-full border-4 border-blue-50 object-cover sm:h-20 sm:w-20"
+                        />
+                    @else
+                        <div class="flex h-16 w-16 items-center justify-center rounded-full border-4 border-blue-50 bg-blue-600 text-xl font-semibold text-white sm:h-20 sm:w-20">
+                            {{ $identity['initials'] }}
+                        </div>
+                    @endif
+
+                    <label
+                        for="karyawan-profile-photo-input"
+                        title="Ubah foto profil"
+                        class="absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-blue-600 text-white shadow-sm transition-colors hover:bg-blue-700"
+                    >
+                        <x-ui.icon name="camera" class="h-3.5 w-3.5" />
+                        <span class="sr-only">Ubah foto profil</span>
+                    </label>
+
+                    <input
+                        id="karyawan-profile-photo-input"
+                        type="file"
+                        wire:model="photo"
+                        accept="image/jpeg,image/png,image/webp"
+                        class="sr-only"
+                    />
+                </div>
+
+                <div class="min-w-0">
+                    <h2 class="truncate text-xl font-bold text-slate-900">{{ $profile['name'] }}</h2>
+                    <p class="mt-1 break-all text-sm text-slate-500">
+                        {{ $profile['position'] }} <span class="mx-2 text-slate-300">•</span> {{ $profile['email'] }}
+                    </p>
+
+                    <div wire:loading wire:target="photo" class="mt-1.5 text-xs font-medium text-blue-600">
+                        Mengunggah foto profil...
+                    </div>
+
+                    @error('photo')
+                        <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
+                </div>
             </div>
-            <div class="min-w-0">
-                <h2 class="truncate text-xl font-bold text-slate-900">{{ $profile['name'] }}</h2>
-                <p class="mt-1 break-all text-sm text-slate-500">
-                    {{ $profile['position'] }} <span class="mx-2 text-slate-300">•</span> {{ $profile['email'] }}
-                </p>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <label
+                    for="karyawan-profile-photo-input"
+                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                >
+                    <x-ui.icon name="camera" class="h-4 w-4 text-slate-500" />
+                    <span>{{ $identity['profile_photo_url'] ? 'Ganti Foto' : 'Unggah Foto' }}</span>
+                </label>
+
+                @if ($identity['profile_photo_url'])
+                    <x-ui.button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        wire:click="removePhoto"
+                        wire:loading.attr="disabled"
+                        wire:target="removePhoto,photo"
+                    >
+                        Hapus Foto
+                    </x-ui.button>
+                @endif
             </div>
         </section>
 

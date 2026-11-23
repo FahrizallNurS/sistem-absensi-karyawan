@@ -4,18 +4,25 @@ namespace App\Livewire\Karyawan\Profil;
 
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 #[Layout('layouts.karyawan', [
     'title' => 'Profil Saya | Presensi Pintar',
 ])]
 class Index extends Component
 {
+    use WithFileUploads;
+
     public bool $isEditing = false;
 
     public bool $isPasswordEditing = false;
+
+    public ?TemporaryUploadedFile $photo = null;
 
     /** @var array{name: string, gender: string, phone: string, address: string} */
     public array $form = [];
@@ -32,6 +39,54 @@ class Index extends Component
     public function mount(): void
     {
         $this->resetProfileForm();
+    }
+
+    public function updatedPhoto(): void
+    {
+        $this->validate([
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'photo.image' => 'File harus berupa gambar.',
+            'photo.mimes' => 'Format foto harus JPG, PNG, atau WebP.',
+            'photo.max' => 'Ukuran foto maksimal 2 MB.',
+        ]);
+
+        $user = Auth::user();
+        $oldPath = $user->profil_foto_path;
+
+        $newPath = $this->photo->store('profile-photos', 'public');
+
+        $user->profil_foto_path = $newPath;
+        $user->save();
+
+        if (filled($oldPath) && $oldPath !== $newPath && Storage::disk('public')->exists($oldPath)) {
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        $this->reset('photo');
+        session()->flash('karyawan_profile_notice', 'Foto profil berhasil diperbarui.');
+        $this->redirectRoute('karyawan.profil.index');
+    }
+
+    public function removePhoto(): void
+    {
+        $user = Auth::user();
+        $oldPath = $user->profil_foto_path;
+
+        if (blank($oldPath)) {
+            return;
+        }
+
+        $user->profil_foto_path = null;
+        $user->save();
+
+        if (Storage::disk('public')->exists($oldPath)) {
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        $this->reset('photo');
+        session()->flash('karyawan_profile_notice', 'Foto profil berhasil dihapus.');
+        $this->redirectRoute('karyawan.profil.index');
     }
 
     public function startEditing(): void
@@ -166,9 +221,11 @@ class Index extends Component
                 },
                 'phone' => $user->no_hp ?: '-',
                 'address' => $user->alamat ?: '-',
+                'profile_photo_url' => $user->profile_photo_url,
             ],
             'identity' => [
                 'initials' => mb_strtoupper($initials ?: 'K'),
+                'profile_photo_url' => $user->profile_photo_url,
             ],
         ]);
     }

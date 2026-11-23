@@ -9,6 +9,8 @@ use App\Support\Attendance\AttendanceRecordStatus;
 use App\Support\FilterDate;
 use App\Support\Pagination\ArrayPagination;
 use App\Support\Pagination\TablePagination;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
@@ -16,13 +18,6 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-/**
- * Tab "Riwayat Presensi" milik karyawan yang sedang login (hanya lihat).
- *
- * Periode ($month) dan status ($status) tersimpan di URL. Nilai di form
- * ($filterMonth, $filterStatus) hanya draf dan baru berlaku setelah
- * tombol "Terapkan filter" ditekan. Urutan ($sort) berlaku langsung.
- */
 class Presensi extends Component
 {
     use WithMonthFilter;
@@ -68,7 +63,7 @@ class Presensi extends Component
         $this->resetPage();
     }
 
-    /** Reset mengembalikan semuanya ke default (bulan ini, semua status, terbaru). */
+    /** Reset mengembalikan semuanya ke default (minggu ini, semua status, terbaru). */
     public function clearFilters(): void
     {
         $this->month = '';
@@ -117,19 +112,30 @@ class Presensi extends Component
             return null;
         }
 
-        return collect($this->history['rows'])->firstWhere('date_iso', $this->detailDate);
+        return collect($this->visibleRows())->firstWhere('date_iso', $this->detailDate);
     }
 
     public function render(): View
     {
-        $rows = $this->filterByStatus(collect($this->history['rows']));
+        $tz = config('attendance.mobile.timezone', 'Asia/Jakarta');
+        $now = CarbonImmutable::now($tz);
+        $isDefaultCurrentMonth = $this->month === '' || $this->selectedMonth()->isSameMonth($now);
+
+        $rows = $this->filterByStatus($this->visibleRows());
 
         $rows = $this->sort === self::SORT_OLDEST
             ? $rows->sortBy('date_iso')
             : $rows->sortByDesc('date_iso');
 
+        $weekStart = $now->startOfWeek(CarbonInterface::MONDAY)->locale('id');
+        $weekEnd = $now->endOfWeek(CarbonInterface::SUNDAY)->locale('id');
+
+        $periodLabel = $isDefaultCurrentMonth
+            ? 'minggu ini ('.$weekStart->translatedFormat('d M').' – '.$weekEnd->translatedFormat('d M Y').')'
+            : $this->selectedMonth()->locale('id')->translatedFormat('F Y');
+
         return view('livewire.karyawan.riwayat.presensi', [
-            'periodLabel' => $this->selectedMonth()->locale('id')->translatedFormat('F Y'),
+            'periodLabel' => $periodLabel,
             'summary' => $this->history['summary'],
             'records' => ArrayPagination::make(
                 $rows->values()->all(),
@@ -144,7 +150,44 @@ class Presensi extends Component
         ]);
     }
 
-    /** Izin dan cuti tidak tampil di tab ini, jadi tidak ada di opsi filter. */
+    /**
+     * Bila tidak sedang memilih bulan lampau secara eksplisit, batasi hanya minggu berjalan (Senin – Minggu).
+     */
+    private function visibleRows()
+    {
+        $tz = config('attendance.mobile.timezone', 'Asia/Jakarta');
+        $now = CarbonImmutable::now($tz);
+        $isDefaultCurrentMonth = $this->month === '' || $this->selectedMonth()->isSameMonth($now);
+
+        $rows = collect($this->history['rows']);
+
+        if (! $isDefaultCurrentMonth) {
+            return $rows;
+        }
+
+        $weekStart = $now->startOfWeek(CarbonInterface::MONDAY)->toDateString();
+        $weekEnd = $now->endOfWeek(CarbonInterface::SUNDAY)->toDateString();
+
+        $filtered = $rows->filter(
+            static fn (array $row): bool => $row['date_iso'] >= $weekStart && $row['date_iso'] <= $weekEnd
+        );
+
+        if ($now->startOfWeek(CarbonInterface::MONDAY)->month !== $now->month) {
+            $prevMonth = app(GetEmployeeAttendanceHistoryAction::class)->execute(
+                Auth::user(),
+                $now->subMonthNoOverflow(),
+            );
+
+            $prevFiltered = collect($prevMonth['rows'])->filter(
+                static fn (array $row): bool => $row['date_iso'] >= $weekStart && $row['date_iso'] <= $weekEnd
+            );
+
+            $filtered = $prevFiltered->concat($filtered)->unique('date_iso');
+        }
+
+        return $filtered;
+    }
+
     protected function statusOptions(): array
     {
         return AttendanceRecordStatus::filterOptions(withLeave: false);
