@@ -95,6 +95,9 @@ class FormModal extends Component
 
     public function submit(): void
     {
+        $this->kategori_cuti = trim($this->kategori_cuti);
+        $this->alasan = trim($this->alasan);
+
         $this->validate();
         $this->step = 'confirm';
     }
@@ -106,6 +109,9 @@ class FormModal extends Component
 
     public function konfirmasiDanKirim(StoreCutiSubmission $store): void
     {
+        $this->kategori_cuti = trim($this->kategori_cuti);
+        $this->alasan = trim($this->alasan);
+
         $this->validate();
 
         $user = Auth::user();
@@ -121,10 +127,14 @@ class FormModal extends Component
                 'keterangan' => $this->alasan,
             ]);
         } catch (MobileSubmissionException $exception) {
-            $this->addError('tanggal_mulai', $exception->getMessage());
+            $this->addError('tanggal_mulai', $this->formatSubmissionError($exception));
             $this->step = 'form';
 
             return;
+        }
+
+        if (! $result->duplikat) {
+            $this->dispatch('submission-created', type: 'cuti', id: $result->submission->id);
         }
 
         $this->successMessage = $result->duplikat
@@ -176,6 +186,8 @@ class FormModal extends Component
         return view('livewire.karyawan.pengajuan.form-modal', [
             'jenisPengajuan' => 'cuti',
             'minimumDate' => $this->minimumDate(),
+            'maxKategoriLength' => (int) config('submission.jenis_cuti_max_length', 100),
+            'maxAlasanLength' => (int) config('submission.text_max_length', 1000),
         ]);
     }
 
@@ -185,7 +197,7 @@ class FormModal extends Component
             'kategori_cuti' => [
                 'required',
                 'string',
-                'max:30',
+                'max:'.(int) config('submission.jenis_cuti_max_length', 100),
             ],
             'tanggal_mulai' => [
                 'required',
@@ -200,7 +212,7 @@ class FormModal extends Component
             'alasan' => [
                 'required',
                 'string',
-                'max:200',
+                'max:'.(int) config('submission.text_max_length', 1000),
             ],
         ];
     }
@@ -209,13 +221,13 @@ class FormModal extends Component
     {
         return [
             'kategori_cuti.required' => 'Jenis cuti wajib diisi.',
-            'kategori_cuti.max' => 'Maksimal 30 karakter.',
+            'kategori_cuti.max' => 'Jenis cuti maksimal '.(int) config('submission.jenis_cuti_max_length', 100).' karakter.',
             'tanggal_mulai.required' => 'Tanggal mulai cuti wajib dipilih terlebih dahulu.',
             'tanggal_mulai.after_or_equal' => 'Tanggal mulai cuti tidak boleh lebih awal dari hari ini.',
             'tanggal_selesai.required' => 'Tanggal selesai cuti wajib dipilih.',
             'tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.',
             'alasan.required' => 'Alasan cuti wajib diisi.',
-            'alasan.max' => 'Alasan maksimal 200 karakter.',
+            'alasan.max' => 'Alasan maksimal '.(int) config('submission.text_max_length', 1000).' karakter.',
         ];
     }
 
@@ -223,6 +235,22 @@ class FormModal extends Component
     {
         return CarbonImmutable::now(config('attendance.mobile.timezone'))
             ->toDateString();
+    }
+
+    private function formatSubmissionError(MobileSubmissionException $exception): string
+    {
+        if (
+            $exception->errorCode === 'SUBMISSION_OVERLAP'
+            && isset($exception->context['tanggal_mulai'], $exception->context['tanggal_selesai'])
+        ) {
+            $jenis = $exception->context['jenis_pengajuan'] ?? 'pengajuan';
+            $mulai = $this->formatTanggalIndo($exception->context['tanggal_mulai']);
+            $selesai = $this->formatTanggalIndo($exception->context['tanggal_selesai']);
+
+            return "Tanggal bentrok dengan pengajuan {$jenis} Anda pada {$mulai} – {$selesai} yang masih diproses.";
+        }
+
+        return $exception->getMessage();
     }
 
     private function resetForm(): void

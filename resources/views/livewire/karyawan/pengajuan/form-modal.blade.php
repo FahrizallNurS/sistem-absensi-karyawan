@@ -1,14 +1,12 @@
 @if ($jenisPengajuan === 'cuti')
     @php
         $user = auth()->user();
+        $karyawan = $user?->karyawan;
 
-        $namaPemohon = $user?->nama ?? 'Rafid Dwi Putra Andino';
-
-        $kodeKaryawan = $user?->karyawan?->kode_karyawan
-            ?? $user?->karyawan?->nip
-            ?? 'KRY-' . str_pad((string) ($user?->karyawan?->id ?? $user?->id ?? 1), 4, '0', STR_PAD_LEFT);
-
-        $sisaCuti = $user?->karyawan?->sisa_cuti ?? 12;
+        $namaPemohon = $user?->nama ?? 'Karyawan';
+        $kodeKaryawan = $karyawan?->employeeCode
+            ?? 'EMP-' . str_pad((string) ($karyawan?->id ?? $user?->id ?? 1), 3, '0', STR_PAD_LEFT);
+        $jabatanPemohon = $karyawan?->jabatan ?: 'Karyawan';
 
         $initials = collect(explode(' ', trim($namaPemohon)))
             ->filter()
