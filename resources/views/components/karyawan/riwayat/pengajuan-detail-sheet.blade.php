@@ -58,7 +58,7 @@
         x-on:touchcancel.window="endDrag()"
         x-on:mousemove.window="if (dragging) moveDrag($event.clientY)"
         x-on:mouseup.window="endDrag()"
-        x-on:keydown.escape.window="$wire.closeDetail()"
+        x-on:keydown.escape.window="if (! document.querySelector('dialog[open]')) $wire.closeDetail()"
         role="dialog"
         aria-modal="true"
         aria-labelledby="detail-pengajuan-title"
@@ -151,26 +151,8 @@
                     </div>
                 @endif
 
-                {{-- Lampiran --}}
-                @if (count($detail['attachments']) > 0)
-                    <div class="mt-3 space-y-2">
-                        @foreach ($detail['attachments'] as $file)
-                            <a
-                                href="{{ $file['url'] }}"
-                                target="_blank"
-                                rel="noopener"
-                                class="flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3 transition-colors hover:bg-slate-100"
-                            >
-                                <x-ui.icon name="file-text" class="h-4 w-4 shrink-0 text-blue-600" />
-
-                                <span class="min-w-0 flex-1">
-                                    <span class="block text-xs text-slate-500">{{ $file['label'] }}</span>
-                                    <span class="block truncate text-sm font-medium text-slate-800">{{ $file['name'] }}</span>
-                                </span>
-                            </a>
-                        @endforeach
-                    </div>
-                @endif
+                {{-- Lampiran: dibuka di modal, bukan tab baru --}}
+                <x-karyawan.riwayat.attachment-list :attachments="$detail['attachments']" />
 
                 <p class="mt-3 text-[11px] leading-relaxed text-slate-400 sm:text-xs">
                     Kamu hanya dapat melihat riwayat pengajuan.

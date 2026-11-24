@@ -4,12 +4,14 @@ namespace App\Livewire\Karyawan\Riwayat;
 
 use App\Actions\Submissions\FindSubmissionAction;
 use App\Actions\Submissions\GetEmployeeSubmissionHistoryAction;
+use App\Enums\AttachmentKind;
 use App\Enums\JenisPengajuan;
 use App\Enums\StatusPengajuan;
 use App\Livewire\Concerns\WithMonthFilter;
 use App\Livewire\Concerns\WithStatusFilter;
 use App\Support\Pagination\ArrayPagination;
 use App\Support\Pagination\TablePagination;
+use App\Support\Submissions\SubmissionAttachmentStorage;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -18,12 +20,6 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-/**
- * Tab "Riwayat Pengajuan" milik karyawan yang sedang login (hanya lihat).
- *
- * Periode ($month), status ($status), dan jenis ($jenis) tersimpan di URL dan
- * baru berlaku setelah "Terapkan filter". Urutan ($sort) berlaku langsung.
- */
 class Pengajuan extends Component
 {
     use WithMonthFilter;
@@ -37,6 +33,13 @@ class Pengajuan extends Component
     private const SORT_OPTIONS = [
         self::SORT_NEWEST => 'Terbaru',
         self::SORT_OLDEST => 'Terlama',
+    ];
+
+    /** Kunci lampiran pada detail FindSubmissionAction => label di sheet detail. */
+    private const ATTACHMENT_LABELS = [
+        'attachment' => 'Lampiran',
+        'receipt' => 'Bukti pengeluaran',
+        'transfer_proof' => 'Bukti transfer',
     ];
 
     /** Filter jenis pengajuan yang berlaku (izin, cuti, lembur, reimbursement). */
@@ -257,18 +260,6 @@ class Pengajuan extends Component
             ])),
         };
 
-        $attachments = array_values(array_filter([
-            isset($d['attachment'])
-                ? ['label' => 'Lampiran', 'name' => $d['attachment']['name'], 'url' => $d['attachment']['path']]
-                : null,
-            isset($d['receipt'])
-                ? ['label' => 'Bukti pengeluaran', 'name' => $d['receipt']['name'], 'url' => $d['receipt']['path']]
-                : null,
-            isset($d['transfer_proof'])
-                ? ['label' => 'Bukti transfer', 'name' => $d['transfer_proof']['name'], 'url' => $d['transfer_proof']['path']]
-                : null,
-        ]));
-
         return [
             'type_label' => $submission['type_label'],
             'status' => $submission['status'],
@@ -276,8 +267,32 @@ class Pengajuan extends Component
             'processed_label' => $this->dateTime($submission['processed_at']),
             'rejection_reason' => $submission['rejection_reason'],
             'fields' => $fields,
-            'attachments' => $attachments,
+            'attachments' => $this->presentAttachments($d),
         ];
+    }
+
+    /**
+     * Lampiran nyata milik pengajuan (dari kolom path di database), lengkap dengan
+     * jenis file dan ketersediaan berkasnya di penyimpanan.
+     *
+     * @param  array<string, mixed>  $detail
+     * @return list<array{label: string, name: string, url: string, kind: string, available: bool}>
+     */
+    private function presentAttachments(array $detail): array
+    {
+        $storage = app(SubmissionAttachmentStorage::class);
+
+        return collect(self::ATTACHMENT_LABELS)
+            ->filter(fn (string $label, string $key): bool => isset($detail[$key]))
+            ->map(fn (string $label, string $key): array => [
+                'label' => $label,
+                'name' => $detail[$key]['name'],
+                'url' => $detail[$key]['path'],
+                'kind' => AttachmentKind::fromFilename($detail[$key]['name'])->value,
+                'available' => $storage->exists($detail[$key]['disk_path']),
+            ])
+            ->values()
+            ->all();
     }
 
     private function date(?string $value): string
