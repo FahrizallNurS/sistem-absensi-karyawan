@@ -7,12 +7,15 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 final class UserResource extends JsonResource
 {
-   public function toArray(Request $request): array
+    public function toArray(Request $request): array
     {
-        $jabatan = $this->karyawan?->jabatan;
+        $karyawan = $this->karyawan;
+        $jabatan = $karyawan?->jabatan;
 
         return [
             'id' => $this->id,
+            'karyawan_id' => $karyawan?->id,
+            'kode_karyawan' => $karyawan?->employeeCode,
             'nama' => $this->nama,
             'email' => $this->email,
             'no_hp' => $this->no_hp,
