@@ -1,0 +1,290 @@
+@php
+    $user = auth()->user();
+
+    $namaPemohon = $user?->nama ?? 'Karyawan';
+
+    $kodeKaryawan = $user?->karyawan?->kode_karyawan
+        ?? $user?->karyawan?->nip
+        ?? 'KRY-' . str_pad((string) ($user?->karyawan?->id ?? $user?->id ?? 1), 4, '0', STR_PAD_LEFT);
+
+    $initials = collect(explode(' ', trim($namaPemohon)))
+        ->filter()
+        ->take(2)
+        ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+        ->implode('');
+@endphp
+
+<div class="px-6 sm:px-7 pt-3 sm:pt-7 pb-4 flex items-start justify-between gap-4 shrink-0">
+    <div>
+        <h2 id="izin-modal-title" class="text-[19px] sm:text-[20px] font-bold text-[#1E293B] tracking-tight">
+            Pengajuan Izin
+        </h2>
+        <p class="mt-1 text-[13.5px] text-slate-400">
+            Lengkapi detail pengajuan izin di bawah ini.
+        </p>
+    </div>
+
+    <button
+        type="button"
+        wire:click="closeModal"
+        class="w-9 h-9 rounded-full bg-[#F1F5F9] hover:bg-slate-200/80 active:bg-slate-200 text-slate-500 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+        aria-label="Tutup form pengajuan izin"
+    >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+    </button>
+</div>
+
+<form wire:submit="submit" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+    <div class="flex-1 overflow-y-auto overscroll-contain px-6 sm:px-7 pb-5 space-y-4">
+        <div>
+            <label class="block text-[13.5px] font-semibold text-[#1E293B] mb-1.5">
+                Pemohon Izin
+            </label>
+
+            <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80">
+                <div class="flex items-center gap-3 min-w-0">
+                    @if ($user?->profile_photo_url)
+                        <img src="{{ $user->profile_photo_url }}" alt="{{ $namaPemohon }}" class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0">
+                    @else
+                        <div class="w-9 h-9 rounded-full bg-[#EBF2FE] text-[#5584E5] text-xs font-bold flex items-center justify-center shrink-0">
+                            {{ $initials }}
+                        </div>
+                    @endif
+
+                    <div class="min-w-0">
+                        <p class="text-[13.5px] font-semibold text-[#1E293B] truncate">{{ $namaPemohon }}</p>
+                        <p class="text-[11.5px] text-slate-400 truncate">{{ $kodeKaryawan }} &middot; Karyawan</p>
+                    </div>
+                </div>
+
+                <span class="px-2.5 py-1 rounded-lg bg-[#EBF2FE] text-[#5584E5] text-[11px] font-semibold whitespace-nowrap shrink-0">
+                    Pengajuan Izin
+                </span>
+            </div>
+        </div>
+
+        <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+                <label for="modal_jenis_izin" class="text-[13.5px] font-semibold text-[#1E293B]">
+                    Izin Karena Apa? <span class="text-rose-500">*</span>
+                </label>
+                <span class="text-[11.5px] font-medium text-slate-400 tabular-nums shrink-0">
+                    {{ mb_strlen($jenisIzin) }} / 30
+                </span>
+            </div>
+
+            <input
+                id="modal_jenis_izin"
+                type="text"
+                maxlength="30"
+                wire:model.live="jenisIzin"
+                required
+                aria-invalid="{{ $errors->has('jenisIzin') ? 'true' : 'false' }}"
+                placeholder="Misal: Sakit, Urusan keluarga..."
+                class="w-full h-[48px] rounded-2xl bg-white border border-slate-200 px-3.5 text-base sm:text-[14px] text-[#1E293B] placeholder:text-slate-400 focus:outline-none focus:border-[#5887D9] focus:ring-3 focus:ring-[#5887D9]/15 transition-all"
+            >
+
+            @error('jenisIzin')
+                <p class="mt-1 text-xs font-medium text-rose-500" role="alert">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="min-w-0">
+                    <label for="modal_tanggal_mulai_izin" class="block text-[13px] sm:text-[13.5px] font-semibold text-[#1E293B] mb-1.5 truncate">
+                        Tanggal Mulai Izin <span class="text-rose-500">*</span>
+                    </label>
+
+                    <div class="relative">
+                        <div class="w-full h-[48px] rounded-2xl bg-[#F4F6FA] px-3.5 flex items-center justify-between gap-2 pointer-events-none">
+                            <span class="text-[13px] sm:text-[13.5px] font-semibold text-[#1E293B] truncate">
+                                {{ $tanggalMulai ? $this->formatTanggalIndo($tanggalMulai) : 'Pilih Tanggal' }}
+                            </span>
+                            <svg class="w-4 h-4 text-[#5584E5] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="3" y="5" width="18" height="16" rx="2.5" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16 3v4M8 3v4M3 10h18" />
+                            </svg>
+                        </div>
+
+                        <input
+                            id="modal_tanggal_mulai_izin"
+                            type="date"
+                            wire:model.live="tanggalMulai"
+                            min="{{ $minimumStartDate }}"
+                            aria-label="Tanggal Mulai Izin"
+                            aria-invalid="{{ $errors->has('tanggalMulai') ? 'true' : 'false' }}"
+                            class="absolute inset-0 w-full h-full opacity-0 cursor-pointer text-base"
+                        >
+                    </div>
+
+                    @error('tanggalMulai')
+                        <p class="mt-1 text-xs font-medium text-rose-500" role="alert">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="min-w-0">
+                    <label for="modal_tanggal_selesai_izin" class="block text-[13px] sm:text-[13.5px] font-semibold text-[#1E293B] mb-1.5 truncate">
+                        Tanggal Selesai Izin <span class="text-rose-500">*</span>
+                    </label>
+
+                    <div class="relative">
+                        <div class="w-full h-[48px] rounded-2xl px-3.5 flex items-center justify-between gap-2 pointer-events-none {{ $tanggalMulai ? 'bg-[#F4F6FA]' : 'bg-[#F8FAFC]' }}">
+                            <span class="text-[13px] sm:text-[13.5px] truncate {{ $tanggalMulai ? 'font-semibold text-[#1E293B]' : 'font-medium text-slate-400' }}">
+                                {{ $tanggalSelesai ? $this->formatTanggalIndo($tanggalSelesai) : 'Pilih Tanggal' }}
+                            </span>
+                            <svg class="w-4 h-4 shrink-0 {{ $tanggalMulai ? 'text-[#5584E5]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="3" y="5" width="18" height="16" rx="2.5" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16 3v4M8 3v4M3 10h18" />
+                            </svg>
+                        </div>
+
+                        <input
+                            id="modal_tanggal_selesai_izin"
+                            type="date"
+                            wire:model.live="tanggalSelesai"
+                            min="{{ $tanggalMulai ?: $minimumStartDate }}"
+                            @disabled($tanggalMulai === '')
+                            aria-label="Tanggal Selesai Izin"
+                            aria-invalid="{{ $errors->has('tanggalSelesai') ? 'true' : 'false' }}"
+                            class="absolute inset-0 w-full h-full opacity-0 text-base {{ $tanggalMulai ? 'cursor-pointer' : 'cursor-not-allowed' }}"
+                        >
+                    </div>
+
+                    @error('tanggalSelesai')
+                        <p class="mt-1 text-xs font-medium text-rose-500" role="alert">{{ $message }}</p>
+                    @enderror
+                </div>
+            </div>
+
+            @if ($tanggalMulai === '')
+                <p class="mt-1.5 text-[11.5px] text-slate-400 flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 text-[#5887D9] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01" />
+                    </svg>
+                    <span>Isi tanggal mulai izin terlebih dahulu untuk mengaktifkan tanggal selesai.</span>
+                </p>
+            @elseif ($this->totalHari > 0)
+                <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EBF2FE] text-[#5584E5] text-xs font-semibold">
+                    <span>Total durasi: {{ $this->totalHari }} Hari</span>
+                </div>
+            @endif
+        </div>
+
+        <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+                <label for="modal_alasan_izin" class="text-[13.5px] font-semibold text-[#1E293B]">
+                    Alasan Izin <span class="text-rose-500">*</span>
+                </label>
+                <span class="text-[11.5px] font-medium text-slate-400 tabular-nums shrink-0">{{ mb_strlen($alasan) }} / {{ $maxTextLength }}</span>
+            </div>
+
+            <textarea
+                id="modal_alasan_izin"
+                rows="3"
+                maxlength="{{ $maxTextLength }}"
+                wire:model.live="alasan"
+                required
+                aria-invalid="{{ $errors->has('alasan') ? 'true' : 'false' }}"
+                placeholder="Tuliskan detail alasan izin Anda di sini..."
+                class="w-full rounded-2xl bg-white border border-slate-200 p-3.5 text-base sm:text-[14px] text-[#1E293B] placeholder:text-slate-400 focus:outline-none focus:border-[#5887D9] focus:ring-3 focus:ring-[#5887D9]/15 transition-all resize-y min-h-[92px]"
+            ></textarea>
+
+            @error('alasan')
+                <p class="mt-1 text-xs font-medium text-rose-500" role="alert">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div>
+            <label class="block text-[13.5px] font-semibold text-[#1E293B] mb-2">
+                Lampiran Bukti <span class="text-rose-500">*</span>
+            </label>
+
+            @if ($lampiran)
+                <div class="rounded-2xl bg-[#F4F6FA] border border-slate-200 px-3.5 py-3 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-9 h-9 rounded-full bg-[#EBF2FE] text-[#5584E5] flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-xs font-semibold text-[#1E293B] truncate">{{ $lampiran->getClientOriginalName() }}</p>
+                            <p class="text-[11px] text-slate-400">{{ number_format($lampiran->getSize() / 1024, 0) }} KB</p>
+                        </div>
+                    </div>
+
+                    <button type="button" wire:click="hapusLampiran" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold shrink-0 transition-colors cursor-pointer">
+                        Hapus
+                    </button>
+                </div>
+            @else
+                <div class="grid grid-cols-2 gap-3 sm:hidden">
+                    <label class="cursor-pointer rounded-2xl bg-[#F4F6FA] active:scale-[0.99] transition-all py-4 px-3 flex flex-col items-center justify-center text-center">
+                        <div class="w-11 h-11 rounded-full bg-[#EBF2FE] text-[#5584E5] flex items-center justify-center mb-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                <circle cx="12" cy="13" r="3.2" />
+                            </svg>
+                        </div>
+                        <span class="text-[13.5px] font-bold text-[#1E293B]">Kamera</span>
+                        <span class="mt-0.5 text-[11.5px] text-slate-400">Ambil foto</span>
+                        <input type="file" accept="image/*" capture="environment" wire:model="lampiran" class="sr-only">
+                    </label>
+
+                    <label class="cursor-pointer rounded-2xl bg-[#F4F6FA] active:scale-[0.99] transition-all py-4 px-3 flex flex-col items-center justify-center text-center">
+                        <div class="w-11 h-11 rounded-full bg-[#EBF2FE] text-[#5584E5] flex items-center justify-center mb-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+                            </svg>
+                        </div>
+                        <span class="text-[13.5px] font-bold text-[#1E293B]">Dokumen</span>
+                        <span class="mt-0.5 text-[11.5px] text-slate-400">Pilih file</span>
+                        <input type="file" accept=".jpg,.jpeg,.png,.pdf" wire:model="lampiran" class="sr-only">
+                    </label>
+                </div>
+
+                <label class="hidden sm:flex cursor-pointer rounded-2xl border border-dashed border-slate-200 hover:border-[#5887D9] bg-[#F8FAFC]/70 hover:bg-[#EBF2FE]/30 px-4 py-3 items-center justify-between gap-3 transition-colors">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-[#EBF2FE] text-[#5584E5] flex items-center justify-center shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-[13px] font-medium text-[#1E293B] truncate">Pilih foto atau dokumen bukti</p>
+                            <p class="text-[11px] text-slate-400 truncate">Format didukung: JPG, PNG, PDF (Maks. {{ number_format($maxAttachmentKb / 1024, 0) }} MB)</p>
+                        </div>
+                    </div>
+
+                    <span class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-600 shrink-0">Pilih File</span>
+                    <input type="file" accept=".jpg,.jpeg,.png,.pdf,image/*" wire:model="lampiran" class="sr-only">
+                </label>
+
+                <div class="mt-2.5 sm:hidden rounded-xl border border-slate-200/80 py-2 px-3 text-center text-[11.5px] text-slate-400">
+                    Format didukung: JPG, PNG, PDF (Maks. {{ number_format($maxAttachmentKb / 1024, 0) }} MB)
+                </div>
+            @endif
+
+            <div wire:loading wire:target="lampiran" class="mt-1.5 text-xs font-medium text-[#5887D9]" role="status">Mengunggah lampiran...</div>
+
+            @error('lampiran')
+                <p class="mt-1 text-xs font-medium text-rose-500" role="alert">{{ $message }}</p>
+            @enderror
+        </div>
+    </div>
+
+    <div class="shrink-0 border-t border-slate-100 bg-white px-6 sm:px-7 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6">
+        <p class="text-[11.5px] text-slate-400 mb-2.5">
+            Pastikan tanggal dan alasan izin sudah sesuai sebelum melanjutkan.
+        </p>
+
+        <button type="submit" wire:loading.attr="disabled" wire:target="submit,lampiran" class="w-full h-[48px] sm:h-[50px] rounded-2xl bg-[#1559B7] hover:bg-[#114A9A] active:scale-[0.99] disabled:opacity-60 text-white text-[14.5px] sm:text-[15px] font-semibold shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer">
+            <span wire:loading.remove wire:target="submit">Kirim Pengajuan Izin</span>
+            <span wire:loading wire:target="submit">Memeriksa data...</span>
+        </button>
+    </div>
+</form>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -81,6 +82,14 @@ class Karyawan extends Model
                     $search !== '',
                     fn (Builder $user) => $user->where('nama', 'like', "%{$search}%"),
                 );
+        });
+    }
+
+    public function scopeRegisteredOnOrBefore(Builder $query, CarbonInterface $date): void
+    {
+        $query->where(function (Builder $query) use ($date): void {
+            $query->whereNull('karyawan.created_at')
+                ->orWhereDate('karyawan.created_at', '<=', $date->toDateString());
         });
     }
 

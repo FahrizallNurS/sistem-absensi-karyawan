@@ -38,6 +38,7 @@ final class NotifyAttendanceRecorded
             $log->jenis_presensi === JenisPresensi::Masuk
                 ? (int) ($recap?->menit_terlambat ?? 0)
                 : 0,
+            $log->sumber_presensi,
         ));
     }
 }

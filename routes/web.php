@@ -184,8 +184,15 @@ Route::middleware([
     )->name('admin.rekap.export');
 
     // Profil Admin
+    // Profil Admin
     Route::livewire(
         '/admin/profil',
         ProfilIndex::class
     )->name('admin.profil.index');
 });
+
+require __DIR__ . '/karyawan.php';
+
+if (app()->environment('local')) {
+    require __DIR__ . '/dev.php';
+}

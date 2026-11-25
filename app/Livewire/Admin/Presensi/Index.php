@@ -9,10 +9,10 @@ use App\Models\LokasiKantor;
 use App\Models\RekapPresensi;
 use App\Support\Attendance\AttendanceRecordStatus;
 use App\Support\Attendance\LatenessFormatter;
+use App\Support\Attendance\PunchSources;
 use App\Support\Attendance\ScheduleResolver;
 use App\Support\Pagination\ArrayPagination;
 use App\Support\Pagination\TablePagination;
-use App\Enums\JenisPengajuan;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -57,14 +57,16 @@ class Index extends Component
     public function render(): View
     {
         $date = $this->selectedDate();
-        $employees = $this->employees();
+        $employees = $this->employees($date);
         $recaps = $this->recapsFor($employees, $date);
+        $sources = app(PunchSources::class)->between($employees->modelKeys(), $date, $date);
 
         $rows = $employees
             ->map(fn (Karyawan $employee): array => $this->toRow(
                 $employee,
                 $recaps->get($employee->id),
                 $date,
+                $sources[$employee->id][$date->toDateString()] ?? [],
             ))
             ->pipe($this->filterByStatus(...))
             ->sortBy([
@@ -75,7 +77,7 @@ class Index extends Component
             ->values()
             ->all();
 
-            $records = ArrayPagination::make(
+        $records = ArrayPagination::make(
             $rows,
             $this->getPage(),
             TablePagination::PER_PAGE,
@@ -120,15 +122,17 @@ class Index extends Component
     }
 
     /**
-     * Karyawan aktif, disaring berdasarkan nama atau ID (employee_code adalah accessor,
-     * jadi pencarian dilakukan di collection, bukan di query SQL).
+     * Karyawan aktif yang sudah terdaftar pada tanggal $date, disaring berdasarkan
+     * nama atau ID (employee_code adalah accessor, jadi pencarian dilakukan di
+     * collection, bukan di query SQL).
      */
-    private function employees(): EloquentCollection
+    private function employees(CarbonImmutable $date): EloquentCollection
     {
         $term = $this->searchTerm();
 
         return Karyawan::query()
             ->with('user')
+            ->registeredOnOrBefore($date)
             ->whereHas('user', fn ($query) => $query->where('is_active', true))
             ->orderBy('id')
             ->get()
@@ -150,7 +154,10 @@ class Index extends Component
             ->keyBy('karyawan_id');
     }
 
-    private function toRow(Karyawan $employee, ?RekapPresensi $recap, CarbonImmutable $date): array
+    /**
+     * @param  array{in?: string, out?: string}  $sources
+     */
+    private function toRow(Karyawan $employee, ?RekapPresensi $recap, CarbonImmutable $date, array $sources): array
     {
         $status = $this->statusFor($employee, $recap, $date);
 
@@ -162,8 +169,9 @@ class Index extends Component
             'position' => $employee->jabatan,
             'account_status' => $employee->user->is_active ? 'active' : 'inactive',
             'check_in' => $recap?->waktu_masuk?->format('H:i'),
+            'check_in_source' => $sources['in'] ?? null,
             'check_out' => $recap?->waktu_keluar?->format('H:i'),
-            'auto_checkout' => (bool) $recap?->keluar_otomatis,
+            'check_out_source' => $sources['out'] ?? null,
             'late' => LatenessFormatter::format($recap?->menit_terlambat ?? 0),
             'status' => $status,
             'status_rank' => AttendanceRecordStatus::rank($status),

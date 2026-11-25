@@ -22,6 +22,12 @@ final class GetMonthlyRecapAction extends RecapAction
         'absent' => 'Tidak-Hadir',
     ];
 
+    // Rekap bulanan: karyawan yang terdaftar sampai akhir bulan yang dipilih.
+    protected function registrationCutoff(CarbonImmutable $period): CarbonImmutable
+    {
+        return $period->endOfMonth();
+    }
+
     // Jumlah hari per status dalam bulan dari $period.
     protected function rowResolver(array $employeeIds, CarbonImmutable $period): Closure
     {

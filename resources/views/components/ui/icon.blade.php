@@ -197,14 +197,14 @@
             <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" />
             <path d="m9 12 2 2 4-4" />
             @break
-        
+
         @case('download')
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <path d="m7 10 5 5 5-5" />
             <path d="M12 15V3" />
             @break
 
-                @case('wifi')
+        @case('wifi')
             <path d="M12 20h.01" />
             <path d="M2 8.82a15 15 0 0 1 20 0" />
             <path d="M5 12.859a10 10 0 0 1 14 0" />
@@ -219,6 +219,18 @@
             <path d="M2 8.82a15 15 0 0 1 4.177-2.643" />
             <path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
             <path d="m2 2 20 20" />
+            @break
+
+        {{-- Ikon metode presensi --}}
+        @case('smartphone')
+            <rect x="7" y="2" width="10" height="20" rx="2" />
+            <path d="M11 18h2" />
+            @break
+
+        @case('globe')
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18" />
+            <path d="M12 3a14 14 0 0 0 0 18 14 14 0 0 0 0-18" />
             @break
     @endswitch
 </svg>

@@ -1,0 +1,166 @@
+{{-- Popup Modal (Desktop) & Bottom Sheet (HP / iPhone) Pilihan Jenis Pengajuan --}}
+<div
+    x-show="pengajuanModalOpen"
+    x-cloak
+    @keydown.escape.window="pengajuanModalOpen = false"
+    class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-pengajuan-title"
+    style="display: none;"
+>
+    {{-- Backdrop Gelap dengan Efek Blur --}}
+    <div
+        x-show="pengajuanModalOpen"
+        x-transition:enter="transition ease-out duration-200"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition ease-in duration-150"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+        @click="pengajuanModalOpen = false"
+        class="fixed inset-0 bg-slate-900/35 backdrop-blur-[3px]"
+    ></div>
+
+    {{-- Kontainer Card --}}
+    <div
+        x-show="pengajuanModalOpen"
+        x-transition:enter="transition ease-out duration-250"
+        x-transition:enter-start="opacity-0 translate-y-full sm:translate-y-4 sm:scale-95"
+        x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+        x-transition:leave="transition ease-in duration-200"
+        x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+        x-transition:leave-end="opacity-0 translate-y-full sm:translate-y-4 sm:scale-95"
+        class="relative z-10 w-full sm:max-w-[440px] bg-white rounded-t-[28px] sm:rounded-[24px] shadow-2xl shadow-slate-900/15 border border-slate-100/80 px-6 pt-3 sm:pt-7 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6 pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]"
+    >
+        {{-- Garis Handle Geser (Khusus Layar HP) --}}
+        <div class="w-10 h-1 rounded-full bg-slate-200 mx-auto mb-4 sm:hidden"></div>
+
+        {{-- Header Modal --}}
+        <div class="flex items-start justify-between gap-4">
+            <div>
+                <h2 id="modal-pengajuan-title" class="text-[18px] sm:text-[19px] font-bold text-[#1E293B] tracking-tight">
+                    Pengajuan
+                </h2>
+                <p class="mt-1.5 text-[13.5px] text-slate-400 leading-relaxed">
+                    Pilih jenis pengajuan yang kamu perlukan.
+                </p>
+            </div>
+
+            <button
+                type="button"
+                @click="pengajuanModalOpen = false"
+                class="w-9 h-9 rounded-full bg-[#F1F5F9] hover:bg-slate-200/80 active:bg-slate-200 text-slate-500 flex items-center justify-center shrink-0 transition-colors"
+                aria-label="Tutup pilihan pengajuan"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="border-t border-slate-100 mt-5"></div>
+
+        {{-- Daftar 4 Jenis Pengajuan (1 Kolom Vertikal Penuh) --}}
+        <div class="flex flex-col divide-y divide-slate-100">
+
+            {{-- 1. Pengajuan Izin --}}
+            <button
+                type="button"
+                @click="pengajuanModalOpen = false"
+                class="w-full flex items-center justify-between gap-3.5 py-3.5 sm:py-4 px-2 -mx-2 rounded-2xl hover:bg-slate-50/90 active:bg-slate-100/80 transition-colors group text-left"
+            >
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-[#EBF2FE] text-[#5584E5] flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14 3v5h5M9 13h6M9 17h4" />
+                        </svg>
+                    </div>
+                    <span class="text-[14.5px] font-medium text-[#1E293B] group-hover:text-[#5584E5] transition-colors truncate">
+                        Pengajuan Izin
+                    </span>
+                </div>
+
+                <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+            </button>
+
+            {{-- 2. Pengajuan Cuti --}}
+            <button
+                type="button"
+                @click="
+                    pengajuanModalOpen = false;
+                    Livewire.dispatch('open-cuti-modal');
+                "
+                class="w-full flex items-center justify-between gap-3.5 py-3.5 sm:py-4 px-2 -mx-2 rounded-2xl hover:bg-slate-50/90 active:bg-slate-100/80 transition-colors group text-left"
+            >
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-[#F3EEFE] text-[#8B5CF6] flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 3v3m8-3v3M4 9h16M6 5h12a2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 12v4m-2-2h4" />
+                        </svg>
+                    </div>
+                    <span class="text-[14.5px] font-medium text-[#1E293B] group-hover:text-[#8B5CF6] transition-colors truncate">
+                        Pengajuan Cuti
+                    </span>
+                </div>
+
+                <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+            </button>
+
+            {{-- 3. Pengajuan Lembur --}}
+            <button
+                type="button"
+                @click="pengajuanModalOpen = false"
+                class="w-full flex items-center justify-between gap-3.5 py-3.5 sm:py-4 px-2 -mx-2 rounded-2xl hover:bg-slate-50/90 active:bg-slate-100/80 transition-colors group text-left"
+            >
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-[#FFF4E5] text-[#E0823D] flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.94 13A9 9 0 1 0 13 20.94" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M18 15v6m-3-3h6" />
+                        </svg>
+                    </div>
+                    <span class="text-[14.5px] font-medium text-[#1E293B] group-hover:text-[#E0823D] transition-colors truncate">
+                        Pengajuan Lembur
+                    </span>
+                </div>
+
+                <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+            </button>
+
+            {{-- 4. Reimbursement --}}
+            <button
+                type="button"
+                @click="pengajuanModalOpen = false"
+                class="w-full flex items-center justify-between gap-3.5 py-3.5 sm:py-4 px-2 -mx-2 rounded-2xl hover:bg-slate-50/90 active:bg-slate-100/80 transition-colors group text-left"
+            >
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-[#FDF2F4] text-[#D96B78] flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-1" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h15a1 1 0 011 1v8a1 1 0 01-1 1H4" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 12h4v2h-4a1 1 0 010-2z" />
+                        </svg>
+                    </div>
+                    <span class="text-[14.5px] font-medium text-[#1E293B] group-hover:text-[#D96B78] transition-colors truncate">
+                        Reimbursement
+                    </span>
+                </div>
+
+                <svg class="w-4 h-4 text-slate-400 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+            </button>
+
+        </div>
+    </div>
+</div>

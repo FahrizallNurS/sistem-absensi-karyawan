@@ -26,26 +26,33 @@ final class SubmissionAttachmentStorage
 
     public function delete(?string $path): void
     {
-        if ($path === null || trim($path) === '') {
+        if (blank($path)) {
             return;
         }
 
-        Storage::disk(self::DISK)->delete($path);
+        $this->disk()->delete($path);
+    }
+
+    /** Apakah berkas lampiran benar-benar ada di penyimpanan. */
+    public function exists(?string $path): bool
+    {
+        return filled($path) && $this->disk()->exists($path);
     }
 
     public function response(string $path): StreamedResponse
     {
+        abort_unless($this->exists($path), 404, 'Lampiran tidak ditemukan.');
+
+        return $this->disk()->response($path, null, [
+            'Cache-Control' => 'private, max-age=86400',
+        ]);
+    }
+
+    private function disk(): FilesystemAdapter
+    {
         /** @var FilesystemAdapter $disk */
         $disk = Storage::disk(self::DISK);
 
-        abort_if(
-            trim($path) === '' || ! $disk->exists($path),
-            404,
-            'Lampiran tidak ditemukan.'
-        );
-
-        return $disk->response($path, null, [
-            'Cache-Control' => 'private, max-age=86400',
-        ]);
+        return $disk;
     }
 }

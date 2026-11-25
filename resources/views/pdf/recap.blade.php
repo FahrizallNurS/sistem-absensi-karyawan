@@ -87,7 +87,19 @@
                     </td>
 
                     @foreach ($columns as $column)
-                        <td>{{ $row[$column['key']] ?? '—' }}</td>
+                        @php
+                            $value = $row[$column['key']] ?? null;
+                            $caption = $value !== null && isset($column['caption'])
+                                ? \App\Support\Attendance\AttendanceSource::label($row[$column['caption']] ?? null)
+                                : null;
+                        @endphp
+
+                        <td>
+                            {{ $value ?? '—' }}
+                            @if ($caption !== null)
+                                <br><span class="code">{{ $caption }}</span>
+                            @endif
+                        </td>
                     @endforeach
                 </tr>
             @empty

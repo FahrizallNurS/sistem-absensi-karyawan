@@ -7,6 +7,7 @@ use App\Livewire\Concerns\WithStatusFilter;
 use App\Models\Karyawan;
 use App\Support\Attendance\AttendanceRecordStatus;
 use App\Support\Attendance\LatenessFormatter;
+use App\Support\Attendance\PunchSources;
 use App\Support\Pagination\ArrayPagination;
 use App\Support\Pagination\TablePagination;
 use Carbon\CarbonImmutable;
@@ -114,15 +115,24 @@ class History extends Component
             $month->format('Y-m'),
         );
 
+        $sources = app(PunchSources::class)->between(
+            [$employee->id],
+            $month,
+            $month->endOfMonth(),
+        )[$employee->id] ?? [];
+
         $rows = collect($history['riwayat'])
-            ->map(function (array $item) use ($focusDateIso): array {
+            ->map(function (array $item) use ($focusDateIso, $sources): array {
                 $lateLabel = LatenessFormatter::format($item['menit_terlambat'] ?? 0);
 
                 return [
                     'date' => $this->formatDate($item['tanggal']),
                     'date_iso' => $item['tanggal'],
                     'check_in' => $item['waktu_masuk'],
+                    'check_in_source' => $sources[$item['tanggal']]['in'] ?? null,
                     'check_out' => $item['waktu_keluar'],
+                    'check_out_source' => $sources[$item['tanggal']]['out'] ?? null,
+                    // ...sisanya tidak berubah
                     'late' => $lateLabel,
                     'status' => AttendanceRecordStatus::resolve(
                         $item['status'],

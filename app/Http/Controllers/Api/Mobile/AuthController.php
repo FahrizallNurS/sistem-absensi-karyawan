@@ -18,13 +18,21 @@ final class AuthController extends Controller
         $data = $request->validated();
         $user = User::query()->where('email', $data['email'])->first();
 
-        if (
-            ! $user
-            || ! Hash::check($data['password'], $user->password)
-            || ! $user->canAccessMobileApp()
-        ) {
+        if (! $user || ! Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['Email atau password tidak valid.'],
+            ]);
+        }
+
+        if (! $user->is_active) {
+            throw ValidationException::withMessages([
+                'email' => ['Akun Anda telah dinonaktifkan oleh administrator.'],
+            ]);
+        }
+
+        if (! $user->canAccessMobileApp()) {
+            throw ValidationException::withMessages([
+                'email' => ['Akun ini tidak memiliki akses ke aplikasi mobile.'],
             ]);
         }
 
