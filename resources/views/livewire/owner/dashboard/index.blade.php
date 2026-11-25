@@ -165,14 +165,7 @@
                         <tr class="last:[&>td]:border-b-0 hover:bg-[#fbfcff]" wire:key="dashboard-attendance-{{ $record['id'] }}" data-dashboard-attendance-row>
                             <td class="border-b border-[#edf1f7] px-[21px] py-[11px] align-middle text-[12px] text-[#43516a] whitespace-nowrap">
                                 <div class="owner-employee flex min-w-0 items-center gap-[10px]">
-                                    <span @class([
-                                        'owner-employee-avatar inline-flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full text-[11px] font-bold',
-                                        'text-[#234a9b] bg-[#e8efff]' => $record['avatar_class'] === 'avatar-blue',
-                                        'text-[#99620e] bg-[#fff3d8]' => $record['avatar_class'] === 'avatar-yellow',
-                                        'text-[#7442b8] bg-[#f1eaff]' => $record['avatar_class'] === 'avatar-purple',
-                                        'text-[#5e6a7b] bg-[#eef1f5]' => $record['avatar_class'] === 'avatar-gray',
-                                        'text-[#b44568] bg-[#ffeaf0]' => $record['avatar_class'] === 'avatar-pink',
-                                    ])>{{ $record['initials'] }}</span>
+                                    <x-owner.avatar :name="$record['name']" :initials="$record['initials']" :src="$record['photo_url']" @class(['owner-employee-avatar h-[34px] w-[34px] text-[11px] font-bold']) :fallback-class="match ($record['avatar_class']) { 'avatar-yellow' => 'bg-[#fff3d8] text-[#99620e]', 'avatar-purple' => 'bg-[#f1eaff] text-[#7442b8]', 'avatar-gray' => 'bg-[#eef1f5] text-[#5e6a7b]', 'avatar-pink' => 'bg-[#ffeaf0] text-[#b44568]', default => 'bg-[#e8efff] text-[#234a9b]' }" />
                                     <div class="min-w-0">
                                         <strong class="mb-0.5 block text-[11px] font-[650] text-[#172033]">{{ $record['name'] }}</strong>
                                         <small class="block text-[10px] text-[#8998ae]">{{ $record['id'] }}</small>

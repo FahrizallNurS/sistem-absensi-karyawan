@@ -3,6 +3,7 @@
 namespace App\Livewire\Owner\Employee;
 
 use App\Models\Karyawan;
+use App\Support\Profile\ProfilePhoto;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -52,6 +53,7 @@ class Detail extends Component
             'employee_code' => $employee->employee_code,
             'name' => $user->nama,
             'initials' => $initials !== '' ? $initials : 'KY',
+            'photo_url' => ProfilePhoto::ownerUrl($user),
             'email' => $user->email,
             'role' => 'Karyawan',
             'status_key' => $user->is_active ? 'aktif' : 'nonaktif',

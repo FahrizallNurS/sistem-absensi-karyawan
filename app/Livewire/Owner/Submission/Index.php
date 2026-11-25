@@ -12,6 +12,7 @@ use App\Models\PengajuanCuti;
 use App\Models\PengajuanIzin;
 use App\Models\PengajuanLembur;
 use App\Models\PengajuanReimbursement;
+use App\Support\Profile\ProfilePhoto;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -268,7 +269,11 @@ class Index extends Component
 
         try {
             if ($this->decisionMode === 'reject') {
-                $reject->execute($this->submissionType(), (int) $submission->getKey(), $this->rejectionReason);
+                $reject->execute(
+                    $this->submissionType(),
+                    (int) $submission->getKey(),
+                    $this->rejectionReason,
+                );
             } else {
                 $approve->execute(
                     $this->submissionType(),
@@ -482,7 +487,7 @@ class Index extends Component
         $submission = $this->findRequest($this->selectedRequestCode);
 
         abort_unless($submission !== null, 404);
-        abort_unless($submission->karyawan?->user?->role === 'admin', 403);
+        abort_unless(in_array($submission->karyawan?->user?->role, ['admin', 'karyawan'], true), 403);
 
         if ($submission->status !== StatusPengajuan::Pending->value) {
             $this->closeDecisionModal();
@@ -614,6 +619,7 @@ class Index extends Component
             'employee_id' => $employee->employee_code,
             'employee_role' => $user->role,
             'initials' => $this->initials($name),
+            'photo_url' => ProfilePhoto::ownerUrl($user),
             'position' => $employee->jabatan ?: '—',
             'date_label' => $this->shortDate($date),
             'submitted' => $createdAt?->toDateString() ?? '',

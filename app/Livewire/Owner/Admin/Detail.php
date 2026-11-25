@@ -4,6 +4,7 @@ namespace App\Livewire\Owner\Admin;
 
 use App\Actions\Employees\UpdateAdminDetails;
 use App\Models\User;
+use App\Support\Profile\ProfilePhoto;
 use App\Support\Employees\EmployeeRegistrationRules;
 use App\Support\Employees\RegistrationSchema;
 use Illuminate\Support\Facades\Auth;
@@ -256,6 +257,7 @@ class Detail extends Component
             'id' => $user->id,
             'name' => $user->nama,
             'initials' => $initials !== '' ? $initials : 'AD',
+            'photo_url' => ProfilePhoto::ownerUrl($user),
             'position' => $user->karyawan?->jabatan ?: 'Administrator',
             'gender' => $user->karyawan?->jk_karyawan === 'L' ? 'Laki-laki' : 'Perempuan',
             'phone' => $user->no_hp ?: '—',

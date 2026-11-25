@@ -12,7 +12,7 @@
     </header>
 
     <section class="flex min-w-0 items-center gap-[22px] rounded-[14px] border border-[#e1e8f2] bg-white p-[25px] shadow-[0_2px_3px_rgb(15_23_42_/_3%)] max-[700px]:flex-wrap max-[700px]:gap-[13px] max-[700px]:p-[18px]" aria-label="Profil karyawan">
-        <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#dbeafe] text-[19px] font-bold text-[#1d4ed8] max-[700px]:h-[52px] max-[700px]:w-[52px]">{{ $employee['initials'] }}</div>
+        <x-owner.avatar :name="$employee['name']" :initials="$employee['initials']" :src="$employee['photo_url']" class="h-16 w-16 text-[19px] font-bold max-[700px]:h-[52px] max-[700px]:w-[52px]" />
         <div class="min-w-0">
             <h2 class="m-0 mb-1 text-[28px] font-semibold leading-tight text-[#111827] [overflow-wrap:anywhere] max-[700px]:text-[21px]">{{ $employee['name'] }}</h2>
             <p class="m-0 text-[15px] text-[#71819b] max-[700px]:text-[13px]">{{ $employee['position'] }}</p>

@@ -31,7 +31,7 @@
     @endif
 
     <section class="flex items-center gap-[18px] rounded-[14px] border border-[#e1e8f2] bg-white p-6 shadow-[0_2px_3px_rgb(15_23_42_/_3%)] max-[600px]:flex-wrap max-[600px]:gap-[13px] max-[600px]:p-[18px]" aria-label="Profil admin">
-        <div class="flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-full bg-[#dbeafe] text-lg font-bold text-[#1d4ed8] max-[600px]:h-[52px] max-[600px]:w-[52px]">{{ $admin['initials'] }}</div>
+        <x-owner.avatar :name="$admin['name']" :initials="$admin['initials']" :src="$admin['photo_url']" class="h-[62px] w-[62px] text-lg font-bold max-[600px]:h-[52px] max-[600px]:w-[52px]" />
         <div class="min-w-0">
             <h2 class="m-0 mb-[5px] text-[25px] font-semibold text-[#111827] [overflow-wrap:anywhere] max-[600px]:text-[21px]">{{ $admin['name'] }}</h2>
             <p class="m-0 mb-[5px] text-sm text-[#64748b]">{{ $admin['position'] }}</p>

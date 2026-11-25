@@ -43,7 +43,7 @@
                     @forelse ($admins as $admin)
                         <tr wire:key="admin-{{ $admin['id'] }}" class="border-b border-[#edf1f7] last:border-b-0 hover:bg-[#fbfcff]">
                             <td class="whitespace-nowrap px-5 py-[15px]"><div class="flex items-center gap-3">
-                                <span @class(['flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full text-[11px] font-bold', 'bg-[#ede9fe] text-[#7c3aed]' => $loop->iteration % 2 === 0, 'bg-[#dbeafe] text-[#1d4ed8]' => $loop->iteration % 2 !== 0])>{{ $admin['initials'] }}</span>
+                                <x-owner.avatar :name="$admin['name']" :initials="$admin['initials']" :src="$admin['photo_url']" @class(['h-[38px] w-[38px] text-[11px] font-bold']) :fallback-class="$loop->iteration % 2 === 0 ? 'bg-[#ede9fe] text-[#7c3aed]' : 'bg-[#dbeafe] text-[#1d4ed8]'" />
                                 <strong class="text-xs font-semibold text-[#172033]">{{ $admin['name'] }}</strong>
                             </div></td>
                             <td class="whitespace-nowrap px-5 py-[15px] text-xs text-[#40506a]">{{ $admin['fingerprint_slot'] ?? 'Belum dialokasikan' }}</td>

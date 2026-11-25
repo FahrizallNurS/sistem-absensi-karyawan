@@ -35,4 +35,5 @@ class PengajuanIzin extends Model
     {
         return $this->belongsTo(Karyawan::class, 'karyawan_id');
     }
+
 }

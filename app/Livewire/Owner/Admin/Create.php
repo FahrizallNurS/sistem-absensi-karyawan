@@ -65,6 +65,19 @@ class Create extends Component
         $this->fingerprintSlot = substr(preg_replace('/\D+/', '', $value) ?? '', 0, RegistrationSchema::SLOT_DIGITS);
     }
 
+    public function selectFingerprintSlot(int $slot): void
+    {
+        if (
+            $this->step !== RegistrationSchema::STEP_ACCOUNT
+            || ! app(FingerprintSlotAvailability::class)->isAvailable($slot)
+        ) {
+            return;
+        }
+
+        $this->fingerprintSlot = RegistrationSchema::formatSlot($slot);
+        $this->resetValidation('fingerprintSlot');
+    }
+
     public function updatedPhoto(): void
     {
         $this->validateDocumentUpload('photo');
@@ -276,6 +289,10 @@ class Create extends Component
 
     public function render(): View
     {
-        return view('livewire.owner.admin.create');
+        return view('livewire.owner.admin.create', [
+            'fingerprintSlots' => $this->step === RegistrationSchema::STEP_ACCOUNT
+                ? app(FingerprintSlotAvailability::class)->all()
+                : [],
+        ]);
     }
 }

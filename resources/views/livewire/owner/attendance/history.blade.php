@@ -12,7 +12,7 @@
     </header>
 
     <section class="flex items-center gap-[17px] rounded-[17px] border border-[#e2e8f2] bg-white p-5 shadow-[0_2px_3px_rgb(15_23_42_/_3%)] max-[650px]:p-[15px]" aria-label="Profil karyawan">
-        <div class="flex h-[62px] w-[62px] flex-none items-center justify-center rounded-full bg-[#dbeafe] text-lg font-bold text-[#1d4ed8] max-[650px]:h-[50px] max-[650px]:w-[50px]">{{ $employee['initials'] }}</div>
+        <x-owner.avatar :name="$employee['name']" :initials="$employee['initials']" :src="$employee['photo_url']" class="h-[62px] w-[62px] text-lg font-bold max-[650px]:h-[50px] max-[650px]:w-[50px]" />
         <div class="min-w-0">
             <h2 class="mt-0 mb-1.5 text-lg font-bold text-[#172033]">{{ $employee['name'] }}</h2>
             <p class="mb-1 mt-0 text-[11px] text-[#8ca0bd]">ID Karyawan: {{ $employee['employee_code'] }}</p>
@@ -65,8 +65,14 @@
                     @forelse ($this->paginatedHistory as $record)
                         <tr wire:key="history-{{ $record['date'] }}" class="hover:bg-[#fbfcff]">
                             <td class="h-[34px] border-b border-[#edf1f7] px-4 py-[13px] text-xs text-[#172033] whitespace-nowrap">{{ $record['date_label'] }}</td>
-                            <td class="h-[34px] border-b border-[#edf1f7] px-4 py-[13px] text-xs font-semibold text-[#172033] whitespace-nowrap">{{ $record['check_in'] }}</td>
-                            <td class="h-[34px] border-b border-[#edf1f7] px-4 py-[13px] text-xs font-semibold text-[#172033] whitespace-nowrap">{{ $record['check_out'] }}</td>
+                            <td class="h-[34px] border-b border-[#edf1f7] px-4 py-[13px] text-xs font-semibold text-[#172033] whitespace-nowrap">
+                                {{ $record['check_in'] }}
+                                <x-presensi.source-label :source="$record['check_in_source']" />
+                            </td>
+                            <td class="h-[34px] border-b border-[#edf1f7] px-4 py-[13px] text-xs font-semibold text-[#172033] whitespace-nowrap">
+                                {{ $record['check_out'] }}
+                                <x-presensi.source-label :source="$record['check_out_source']" />
+                            </td>
                             <td class="h-[34px] border-b border-[#edf1f7] px-4 py-[13px] whitespace-nowrap">
                                 <span @class([
                                     'inline-flex w-fit items-center justify-center rounded-lg border px-[10px] py-1 text-[11px] font-medium leading-[1.2]',

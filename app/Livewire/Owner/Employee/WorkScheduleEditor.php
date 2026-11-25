@@ -239,6 +239,7 @@ class WorkScheduleEditor extends Component
                 'id' => $employee['id'],
                 'employee_code' => $employee['employee_code'],
                 'name' => $employee['name'],
+                'photo_url' => $employee['photo_url'] ?? null,
                 'position' => $employee['position'],
             ])
             ->values()

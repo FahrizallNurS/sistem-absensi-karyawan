@@ -102,7 +102,7 @@
                                 @forelse ($employees as $employee)
                                     <tr wire:key="schedule-pick-{{ $employee['id'] }}" class="border-t border-[#edf1f7]">
                                         <td class="px-4 py-3"><input type="checkbox" wire:model.live="selectedEmployeeIds" value="{{ $employee['id'] }}" aria-label="Pilih {{ $employee['name'] }}" class="h-3.5 w-3.5 rounded border-[#cbd5e1] text-[#2864ed]" /></td>
-                                        <td class="px-3 py-3"><div class="flex items-center gap-3"><span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-blue-700">{{ mb_strtoupper(mb_substr($employee['name'], 0, 1)) }}</span><span><span class="block text-xs font-medium">{{ $employee['name'] }}</span><span class="block text-[10px] text-[#71819b]">{{ $employee['employee_code'] }}</span></span></div></td>
+                                        <td class="px-3 py-3"><div class="flex items-center gap-3"><x-owner.avatar :name="$employee['name']" :src="$employee['photo_url']" class="h-8 w-8 text-[10px] font-bold" fallback-class="bg-blue-100 text-blue-700" /><span><span class="block text-xs font-medium">{{ $employee['name'] }}</span><span class="block text-[10px] text-[#71819b]">{{ $employee['employee_code'] }}</span></span></div></td>
                                         <td class="px-5 py-3 text-xs text-[#53647e]">{{ $employee['position'] }}</td>
                                     </tr>
                                 @empty

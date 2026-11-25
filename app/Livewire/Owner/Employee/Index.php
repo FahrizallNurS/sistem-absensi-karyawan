@@ -3,6 +3,7 @@
 namespace App\Livewire\Owner\Employee;
 
 use App\Models\Karyawan;
+use App\Support\Profile\ProfilePhoto;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
@@ -91,6 +92,7 @@ class Index extends Component
                 'employee_code' => $employee->employee_code,
                 'name' => $employee->user?->nama ?? 'Nama tidak tersedia',
                 'initials' => self::initials($employee->user?->nama),
+                'photo_url' => $employee->user ? ProfilePhoto::ownerUrl($employee->user) : null,
                 'position' => $employee->jabatan,
                 'email' => $employee->user?->email ?? '—',
                 'status_key' => $employee->user?->is_active ? 'aktif' : 'nonaktif',

@@ -41,6 +41,7 @@ class PengajuanLembur extends Model
         return $this->belongsTo(Karyawan::class, 'karyawan_id');
     }
 
+
     public function overtimeWindow(): OvertimeWindow
     {
         return OvertimeWindow::make(
