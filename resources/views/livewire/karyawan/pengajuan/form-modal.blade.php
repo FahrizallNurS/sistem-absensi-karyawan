@@ -1,20 +1,18 @@
-@if ($jenisPengajuan === 'cuti')
-    @php
-        $user = auth()->user();
-        $karyawan = $user?->karyawan;
+@php
+    $user = auth()->user();
+    $karyawan = $user?->karyawan;
 
-        $namaPemohon = $user?->nama ?? 'Karyawan';
-        $kodeKaryawan = $karyawan?->employeeCode
-            ?? 'EMP-' . str_pad((string) ($karyawan?->id ?? $user?->id ?? 1), 3, '0', STR_PAD_LEFT);
-        $jabatanPemohon = $karyawan?->jabatan ?: 'Karyawan';
+    $namaPemohon = $user?->nama ?? 'Karyawan';
+    $kodeKaryawan = $karyawan?->employeeCode
+        ?? 'EMP-' . str_pad((string) ($karyawan?->id ?? $user?->id ?? 1), 3, '0', STR_PAD_LEFT);
+    $jabatanPemohon = $karyawan?->jabatan ?: 'Karyawan';
 
-        $initials = collect(explode(' ', trim($namaPemohon)))
-            ->filter()
-            ->take(2)
-            ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
-            ->implode('');
-    @endphp
-@endif
+    $initials = collect(explode(' ', trim($namaPemohon)))
+        ->filter()
+        ->take(2)
+        ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+        ->implode('');
+@endphp
 
 <div
     x-data="{
