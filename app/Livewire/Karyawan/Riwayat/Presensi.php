@@ -9,8 +9,7 @@ use App\Support\Attendance\AttendanceRecordStatus;
 use App\Support\FilterDate;
 use App\Support\Pagination\ArrayPagination;
 use App\Support\Pagination\TablePagination;
-use Carbon\CarbonImmutable;
-use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
@@ -57,23 +56,17 @@ class Presensi extends Component
         $this->month = $this->filterMonth;
         $this->status = $this->filterStatus;
 
-        $this->normalizeFilters();
-        $this->syncFilterInputs();
-        $this->closeDetail();
-        $this->resetPage();
+        $this->refreshFilters();
     }
 
-    /** Reset mengembalikan semuanya ke default (minggu ini, semua status, terbaru). */
+    /** Reset mengembalikan semuanya ke default (bulan ini, semua status, terbaru). */
     public function clearFilters(): void
     {
         $this->month = '';
         $this->status = '';
         $this->sort = self::SORT_NEWEST;
 
-        $this->normalizeFilters();
-        $this->syncFilterInputs();
-        $this->closeDetail();
-        $this->resetPage();
+        $this->refreshFilters();
     }
 
     public function updatedSort(): void
@@ -93,6 +86,9 @@ class Presensi extends Component
     }
 
     /**
+     * Baris dan ringkasan untuk bulan terpilih. Satu-satunya sumber data
+     * untuk card ringkasan, tabel, dan sheet detail.
+     *
      * @return array{rows: list<array<string, mixed>>, summary: array<string, int>}
      */
     #[Computed]
@@ -112,33 +108,17 @@ class Presensi extends Component
             return null;
         }
 
-        return collect($this->visibleRows())->firstWhere('date_iso', $this->detailDate);
+        return $this->monthRows()->firstWhere('date_iso', $this->detailDate);
     }
 
     public function render(): View
     {
-        $tz = config('attendance.mobile.timezone', 'Asia/Jakarta');
-        $now = CarbonImmutable::now($tz);
-        $isDefaultCurrentMonth = $this->month === '' || $this->selectedMonth()->isSameMonth($now);
-
-        $rows = $this->filterByStatus($this->visibleRows());
-
-        $rows = $this->sort === self::SORT_OLDEST
-            ? $rows->sortBy('date_iso')
-            : $rows->sortByDesc('date_iso');
-
-        $weekStart = $now->startOfWeek(CarbonInterface::MONDAY)->locale('id');
-        $weekEnd = $now->endOfWeek(CarbonInterface::SUNDAY)->locale('id');
-
-        $periodLabel = $isDefaultCurrentMonth
-            ? 'minggu ini ('.$weekStart->translatedFormat('d M').' – '.$weekEnd->translatedFormat('d M Y').')'
-            : $this->selectedMonth()->locale('id')->translatedFormat('F Y');
-
         return view('livewire.karyawan.riwayat.presensi', [
-            'periodLabel' => $periodLabel,
+            'periodLabel' => $this->selectedMonth()->locale('id')->translatedFormat('F Y'),
+            // Ringkasan mengikuti bulan terpilih, bukan filter status.
             'summary' => $this->history['summary'],
             'records' => ArrayPagination::make(
-                $rows->values()->all(),
+                $this->tableRows()->all(),
                 $this->getPage(),
                 TablePagination::PER_PAGE,
                 request()->url(),
@@ -150,47 +130,35 @@ class Presensi extends Component
         ]);
     }
 
-    /**
-     * Bila tidak sedang memilih bulan lampau secara eksplisit, batasi hanya minggu berjalan (Senin – Minggu).
-     */
-    private function visibleRows()
-    {
-        $tz = config('attendance.mobile.timezone', 'Asia/Jakarta');
-        $now = CarbonImmutable::now($tz);
-        $isDefaultCurrentMonth = $this->month === '' || $this->selectedMonth()->isSameMonth($now);
-
-        $rows = collect($this->history['rows']);
-
-        if (! $isDefaultCurrentMonth) {
-            return $rows;
-        }
-
-        $weekStart = $now->startOfWeek(CarbonInterface::MONDAY)->toDateString();
-        $weekEnd = $now->endOfWeek(CarbonInterface::SUNDAY)->toDateString();
-
-        $filtered = $rows->filter(
-            static fn (array $row): bool => $row['date_iso'] >= $weekStart && $row['date_iso'] <= $weekEnd
-        );
-
-        if ($now->startOfWeek(CarbonInterface::MONDAY)->month !== $now->month) {
-            $prevMonth = app(GetEmployeeAttendanceHistoryAction::class)->execute(
-                Auth::user(),
-                $now->subMonthNoOverflow(),
-            );
-
-            $prevFiltered = collect($prevMonth['rows'])->filter(
-                static fn (array $row): bool => $row['date_iso'] >= $weekStart && $row['date_iso'] <= $weekEnd
-            );
-
-            $filtered = $prevFiltered->concat($filtered)->unique('date_iso');
-        }
-
-        return $filtered;
-    }
-
     protected function statusOptions(): array
     {
         return AttendanceRecordStatus::filterOptions(withLeave: false);
+    }
+
+    /** @return Collection<int, array<string, mixed>> */
+    private function monthRows(): Collection
+    {
+        return collect($this->history['rows']);
+    }
+
+    /**
+     * Baris tabel: baris bulan terpilih, disaring status, lalu diurutkan.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function tableRows(): Collection
+    {
+        return $this->filterByStatus($this->monthRows())
+            ->sortBy('date_iso', SORT_REGULAR, $this->sort === self::SORT_NEWEST)
+            ->values();
+    }
+
+    private function refreshFilters(): void
+    {
+        $this->normalizeFilters();
+        $this->syncFilterInputs();
+        $this->closeDetail();
+        $this->resetPage();
     }
 
     private function normalizeFilters(): void

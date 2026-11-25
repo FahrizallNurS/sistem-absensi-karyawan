@@ -2,119 +2,96 @@
 
 namespace App\Actions\Attendance;
 
-use App\Exceptions\Device\DeviceException;
+use App\Models\RekapPresensi;
 use App\Models\User;
 use App\Support\Attendance\AttendanceRecordStatus as Status;
 use App\Support\Attendance\LatenessFormatter;
 use App\Support\Attendance\PunchSources;
-use App\Support\Attendance\ScheduleResolver;
 use Carbon\CarbonImmutable;
 
+/**
+ * @phpstan-type Row array{
+ *     date_iso: string,
+ *     date: string,
+ *     date_long: string,
+ *     day: string,
+ *     check_in: ?string,
+ *     check_in_source: mixed,
+ *     check_out: ?string,
+ *     check_out_source: mixed,
+ *     late: ?string,
+ *     status: string,
+ *     note: ?string,
+ * }
+ * @phpstan-type Summary array{kehadiran: int, terlambat: int, tanpa_absensi: int}
+ */
 final class GetEmployeeAttendanceHistoryAction
 {
     private const LOCALE = 'id';
 
     public function __construct(
-        private readonly GetAttendanceHistoryAction $history,
         private readonly PunchSources $sources,
-        private readonly ScheduleResolver $schedules,
     ) {}
 
     /**
+     * Baris dan ringkasan berasal dari kumpulan data yang sama, sehingga
+     * keduanya selalu konsisten untuk bulan yang diminta.
+     *
      * @return array{rows: list<Row>, summary: Summary}
      */
     public function execute(User $user, CarbonImmutable $month): array
     {
-        $history = $this->history->execute($user, $month->format('Y-m'));
-
-        if (! ($history['has_karyawan'] ?? false)) {
-            return ['rows' => [], 'summary' => $this->summarize([])];
-        }
-
         $karyawan = $user->karyawan;
 
-        $today = CarbonImmutable::now(config('attendance.mobile.timezone'))->startOfDay();
-        $first = $month->startOfMonth();
-        $last = $month->endOfMonth()->startOfDay();
-
-        // Tanggal setelah hari ini tidak ditampilkan.
-        if ($last->gt($today)) {
-            $last = $today;
+        if ($karyawan === null) {
+            return $this->result([]);
         }
 
-        $sources = $this->sources->between(
-            [$karyawan->id],
-            $month->startOfMonth(),
-            $month->endOfMonth(),
-        )[$karyawan->id] ?? [];
+        $from = $month->startOfMonth();
+        $to = $this->lastVisibleDay($month);
 
-        $byDate = array_column($history['riwayat'], null, 'tanggal');
-        $registeredOn = $karyawan->created_at?->toDateString() ?? '1970-01-01';
-
-        $rows = [];
-
-        for ($day = $first; $day->lte($last); $day = $day->addDay()) {
-            $key = $day->toDateString();
-
-            $item = $byDate[$key]
-                ?? $this->missingDay($karyawan->id, $day, $today, $registeredOn);
-
-            if ($item === null) {
-                continue;
-            }
-
-            $row = $this->toRow($item, $sources[$key] ?? []);
-
-            if ($this->isHidden($row)) {
-                continue;
-            }
-
-            $rows[] = $row;
+        // Bulan yang belum dimulai tidak punya riwayat.
+        if ($to->lt($from)) {
+            return $this->result([]);
         }
 
+        $punches = $this->sources->between([$karyawan->id], $from, $to)[$karyawan->id] ?? [];
+
+        $rows = RekapPresensi::query()
+            ->where('karyawan_id', $karyawan->id)
+            ->whereBetween('tanggal_presensi', [$from->toDateString(), $to->toDateString()])
+            ->orderBy('tanggal_presensi')
+            ->get()
+            // Sama seperti riwayat admin: hari Minggu diabaikan.
+            ->reject(static fn (RekapPresensi $recap): bool => $recap->tanggal_presensi->isSunday())
+            ->map(fn (RekapPresensi $recap): array => $this->toRow(
+                $recap,
+                $punches[$recap->tanggal_presensi->toDateString()] ?? [],
+            ))
+            ->reject(fn (array $row): bool => $this->isHidden($row))
+            ->values()
+            ->all();
+
+        return $this->result($rows);
+    }
+
+    /** Tanggal setelah hari ini tidak ditampilkan. */
+    private function lastVisibleDay(CarbonImmutable $month): CarbonImmutable
+    {
+        $endOfToday = CarbonImmutable::now(config('attendance.mobile.timezone'))->endOfDay();
+
+        return $month->endOfMonth()->min($endOfToday);
+    }
+
+    /**
+     * @param  list<Row>  $rows
+     * @return array{rows: list<Row>, summary: Summary}
+     */
+    private function result(array $rows): array
+    {
         return [
             'rows' => $rows,
             'summary' => $this->summarize($rows),
-        ];
-    }
-
-    private function missingDay(
-        int $karyawanId,
-        CarbonImmutable $day,
-        CarbonImmutable $today,
-        string $registeredOn,
-    ): ?array {
-        // Sama seperti riwayat admin: hari Minggu diabaikan.
-        if ($day->isSunday()) {
-            return null;
-        }
-
-        $isToday = $day->isSameDay($today);
-
-        // Penutupan harian tidak menghitung hari pendaftaran dan hari sebelumnya.
-        if (! $isToday && $day->toDateString() <= $registeredOn) {
-            return null;
-        }
-
-        try {
-            $isWorkday = $this->schedules->forDate($karyawanId, $day)->isWorkday($day);
-        } catch (DeviceException) {
-            // Karyawan tanpa jadwal: tidak ada hari kerja yang bisa dihitung.
-            return null;
-        }
-
-        if (! $isWorkday) {
-            return null;
-        }
-
-        return [
-            'tanggal' => $day->toDateString(),
-            // null => "Belum Tercatat" (hari ini); hari lampau => "Tanpa Absensi".
-            'status' => $isToday ? null : 'Tidak-Hadir',
-            'waktu_masuk' => null,
-            'waktu_keluar' => null,
-            'menit_terlambat' => 0,
-            'keterangan' => null,
         ];
     }
 
@@ -128,37 +105,45 @@ final class GetEmployeeAttendanceHistoryAction
         return $row['status'] === Status::HOLIDAY && blank($row['check_in']);
     }
 
-    private function toRow(array $item, array $punch): array
+    /**
+     * @param  array<string, mixed>  $punch  Sumber tap masuk/keluar pada tanggal tersebut.
+     * @return Row
+     */
+    private function toRow(RekapPresensi $recap, array $punch): array
     {
-        $date = CarbonImmutable::parse($item['tanggal'])->locale(self::LOCALE);
+        $date = $recap->tanggal_presensi->toImmutable()->locale(self::LOCALE);
 
         return [
-            'date_iso' => $item['tanggal'],
+            'date_iso' => $date->toDateString(),
             'date' => $date->translatedFormat('d M Y'),
             'date_long' => $date->translatedFormat('l, d F Y'),
             'day' => $date->translatedFormat('l'),
-            'check_in' => $item['waktu_masuk'],
+            'check_in' => $recap->waktu_masuk?->format('H:i'),
             'check_in_source' => $punch['in'] ?? null,
-            'check_out' => $item['waktu_keluar'],
+            'check_out' => $recap->waktu_keluar?->format('H:i'),
             'check_out_source' => $punch['out'] ?? null,
-            'late' => LatenessFormatter::format((int) ($item['menit_terlambat'] ?? 0)),
+            'late' => LatenessFormatter::format((int) $recap->menit_terlambat),
             'status' => Status::resolve(
-                $item['status'],
-                $item['waktu_masuk'] !== null,
-                $item['waktu_keluar'] !== null,
+                $recap->status_kehadiran,
+                $recap->waktu_masuk !== null,
+                $recap->waktu_keluar !== null,
             ),
-            'note' => $this->note($item['keterangan'] ?? null),
+            'note' => $this->note($recap->catatan),
         ];
     }
 
-    /** Keterangan kosong atau hanya spasi dianggap tidak ada. */
-    private function note(mixed $value): ?string
+    /** Catatan kosong atau hanya spasi dianggap tidak ada. */
+    private function note(?string $value): ?string
     {
-        $note = is_string($value) ? trim($value) : '';
+        $note = trim((string) $value);
 
         return $note !== '' ? $note : null;
     }
 
+    /**
+     * @param  list<Row>  $rows
+     * @return Summary
+     */
     private function summarize(array $rows): array
     {
         $count = array_count_values(array_column($rows, 'status'));
