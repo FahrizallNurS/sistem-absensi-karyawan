@@ -6,6 +6,7 @@ use App\Enums\Peruntukan;
 use App\Models\JadwalKaryawan;
 use App\Models\JadwalKerja;
 use App\Models\Karyawan;
+use App\Support\Profile\ProfilePhoto;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -203,6 +204,7 @@ final class ScheduleOverview
                     'id' => $employee->id,
                     'employee_code' => $employee->employee_code,
                     'name' => $employee->user->nama,
+                    'photo_url' => ProfilePhoto::ownerUrl($employee->user),
                     'position' => $employee->jabatan,
                     'schedule_today' => $this->employeeSchedulePayload($todaySchedule),
                     'schedule_tomorrow' => $this->employeeSchedulePayload($tomorrowSchedule),

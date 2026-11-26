@@ -3,6 +3,7 @@
 namespace App\Livewire\Owner\Admin;
 
 use App\Models\User;
+use App\Support\Profile\ProfilePhoto;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
@@ -120,6 +121,7 @@ class Index extends Component
                 'id' => $admin->id,
                 'name' => $admin->nama,
                 'initials' => $initials !== '' ? $initials : 'AD',
+                'photo_url' => ProfilePhoto::ownerUrl($admin),
                 'employee_id' => $admin->karyawan?->id,
                 'fingerprint_slot' => $slot !== null ? str_pad((string) $slot, 3, '0', STR_PAD_LEFT) : null,
                 'position' => $admin->karyawan?->jabatan ?: 'Administrator',

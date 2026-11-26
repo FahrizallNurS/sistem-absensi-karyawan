@@ -1,11 +1,11 @@
 <aside id="owner-sidebar" class="owner-sidebar" aria-label="Navigasi Owner">
     <a href="{{ route('owner.dashboard') }}" class="owner-brand" title="Panel Owner">
         <span class="owner-brand-logo" aria-hidden="true">
-            <img src="{{ asset('owner/images/logo-presensi.svg') }}" alt="" class="h-full w-full rounded-[10px] object-cover">
+            <img src="{{ asset('images/brand/logo-app.webp') }}?v=1" alt="" width="36" height="36" decoding="async" draggable="false" class="h-full w-full rounded-full object-contain">
         </span>
 
         <span>
-            <span class="owner-brand-name">Sistem Presensi</span>
+            <span class="owner-brand-name">Presensi Pintar</span>
             <span class="owner-brand-subtitle">Panel Owner</span>
         </span>
     </a>
@@ -182,6 +182,10 @@
         
     </nav>
 
+    {{-- Gunakan komponen status Wi-Fi yang sama dengan panel Admin. --}}
+    <div x-data="{ get sidebarExpanded() { return !document.body.classList.contains('owner-sidebar-collapsed') } }">
+        <livewire:admin.perangkat.wifi-status />
+    </div>
 
     <div class="owner-sidebar-footer">
         <form

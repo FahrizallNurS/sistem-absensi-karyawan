@@ -162,6 +162,9 @@ Route::livewire('/owner/profil', OwnerProfileIndex::class)
     ->name('owner.profil');
 Route::get('/owner/profil/foto', [ProfileController::class, 'photo'])
     ->name('owner.profil.photo');
+Route::get('/owner/akun/{userId}/foto', [ProfileController::class, 'userPhoto'])
+    ->whereNumber('userId')
+    ->name('owner.user.photo');
 
     }); // End authenticated Owner routes
 

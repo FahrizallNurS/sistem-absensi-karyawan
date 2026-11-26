@@ -12,6 +12,7 @@ use App\Models\RekapPresensi;
 use App\Models\User;
 use App\Support\Pagination\ArrayPagination;
 use App\Support\Dashboard\AttendanceChartBuilder;
+use App\Support\Profile\ProfilePhoto;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -86,7 +87,7 @@ class Index extends Component
         $today = CarbonImmutable::today($this->timezone());
         $avatarClasses = ['avatar-blue', 'avatar-yellow', 'avatar-purple', 'avatar-gray', 'avatar-pink'];
         $employees = $this->activeEmployees()
-            ->with(['user:id,nama,email', 'rekapPresensi' => fn ($query) => $query->whereDate('tanggal_presensi', $today)])
+            ->with(['user:id,nama,email,profil_foto_path', 'rekapPresensi' => fn ($query) => $query->whereDate('tanggal_presensi', $today)])
             ->get();
         $approvedOvertime = PengajuanLembur::query()
             ->whereIn('karyawan_id', $employees->modelKeys())
@@ -121,6 +122,7 @@ class Index extends Component
                 'id' => $employee->employee_code,
                 'name' => $employee->user?->nama ?? '—',
                 'initials' => $this->initials($employee->user?->nama),
+                'photo_url' => $employee->user ? ProfilePhoto::ownerUrl($employee->user) : null,
                 'position' => $employee->jabatan ?: '—',
                 'check_in' => $checkIn,
                 'check_out' => $checkOut,

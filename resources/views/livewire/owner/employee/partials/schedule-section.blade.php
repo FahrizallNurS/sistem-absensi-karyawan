@@ -82,7 +82,7 @@
                     <tr wire:key="schedule-employee-{{ $key }}-{{ $employee['id'] }}" class="border-t border-[#edf1f7]">
                         <td class="px-5 py-3.5">
                             <div class="flex items-center gap-3">
-                                <span aria-hidden="true" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">{{ mb_strtoupper(mb_substr($employee['name'], 0, 1)) }}</span>
+                                <x-owner.avatar :name="$employee['name']" :src="$employee['photo_url']" class="h-9 w-9 text-xs font-bold" fallback-class="bg-blue-100 text-blue-700" />
                                 <span>
                                     <span class="block text-sm font-semibold text-[#172033]">{{ $employee['name'] }}</span>
                                     <span class="mt-0.5 block text-xs text-[#8a9bb5]">{{ $employee['employee_code'] }}</span>

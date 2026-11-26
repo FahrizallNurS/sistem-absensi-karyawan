@@ -36,4 +36,5 @@ class PengajuanReimbursement extends Model
     {
         return $this->belongsTo(Karyawan::class, 'karyawan_id');
     }
+
 }

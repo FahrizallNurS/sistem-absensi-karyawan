@@ -3,12 +3,16 @@
 namespace App\Livewire\Owner\Attendance;
 
 use App\Models\Karyawan;
+use App\Support\Profile\ProfilePhoto;
 use App\Livewire\Forms\LocationForm;
 use App\Models\LokasiKantor;
 use App\Models\PengajuanCuti;
 use App\Models\PengajuanIzin;
 use App\Models\PengajuanLembur;
 use App\Models\RekapPresensi;
+use App\Models\User;
+use App\Support\Attendance\LatenessFormatter;
+use App\Support\Attendance\PunchSources;
 use App\Support\Pagination\ArrayPagination;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -68,7 +72,9 @@ class Index extends Component
 
     public function boot(NominatimReverseGeocoder $geocoder): void
     {
-        abort_unless(Auth::user()?->canAccessOwnerPanel(), 403);
+        $user = Auth::user();
+
+        abort_unless($user instanceof User && $user->canAccessOwnerPanel(), 403);
         $this->geocoder = $geocoder;
     }
 
@@ -272,6 +278,13 @@ class Index extends Component
             ->get()
             ->keyBy('karyawan_id');
 
+        $dateObject = CarbonImmutable::parse($date, $this->timezone());
+        $sources = app(PunchSources::class)->between(
+            $employees->modelKeys(),
+            $dateObject,
+            $dateObject,
+        );
+
         $approvedOvertime = PengajuanLembur::query()
             ->whereIn('karyawan_id', $employees->modelKeys())
             ->where('status', 'Disetujui')
@@ -282,7 +295,7 @@ class Index extends Component
         $approvedLeaves = $this->approvedLeaveTypes($employees->modelKeys(), $date);
         $avatarClasses = ['avatar-blue', 'avatar-yellow', 'avatar-purple', 'avatar-gray', 'avatar-pink'];
 
-        return $employees->map(function (Karyawan $employee) use ($date, $recaps, $approvedOvertime, $approvedLeaves, $avatarClasses): array {
+        return $employees->map(function (Karyawan $employee) use ($date, $recaps, $approvedOvertime, $approvedLeaves, $avatarClasses, $sources): array {
             $recap = $recaps->get($employee->id);
             $leaveType = $approvedLeaves[$employee->id] ?? null;
             $checkIn = $recap?->waktu_masuk?->timezone($this->timezone())->format('H:i');
@@ -295,18 +308,23 @@ class Index extends Component
                 : ($isOvertime ? 'lembur' : ($isLate ? 'terlambat' : 'hadir'));
             $checkInDisplay = $checkIn
                 ?? ($leaveType ?? '—');
+            $sourceByPunch = $sources[$employee->id][$date] ?? [];
 
             return [
                 'id' => $employee->id,
                 'employee_code' => $employee->employee_code,
                 'name' => $employee->user?->nama ?? 'Nama tidak tersedia',
                 'initials' => $this->initials($employee->user?->nama),
+                'photo_url' => $employee->user ? ProfilePhoto::ownerUrl($employee->user) : null,
                 'avatar_class' => $avatarClasses[($employee->id - 1) % count($avatarClasses)],
                 'position' => $employee->jabatan,
                 'email' => $employee->user?->email ?? '',
                 'attendance_date' => $date,
                 'check_in_display' => $checkInDisplay,
+                'check_in_source' => $sourceByPunch['in'] ?? null,
                 'check_out_display' => $checkOut ?? '—',
+                'check_out_source' => $sourceByPunch['out'] ?? null,
+                'lateness_display' => LatenessFormatter::format((int) ($recap?->menit_terlambat ?? 0)),
                 'check_in_muted' => ! $isPresent,
                 'presensi_status_key' => $statusKey,
                 'presensi_status_label' => match ($statusKey) {

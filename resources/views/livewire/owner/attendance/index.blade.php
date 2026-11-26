@@ -65,7 +65,7 @@
 
     <section class="overflow-hidden rounded-[17px] border border-[#dce7ff] bg-white shadow-[0_2px_3px_rgb(15_23_42_/_3%)]">
         <div class="px-6 pt-[27px] pb-[18px] max-[650px]:px-4 max-[650px]:pt-5 max-[650px]:pb-[15px]">
-            <h2 class="mt-0 mb-1 text-base font-bold text-[#172033]">Daftar Presensi Hari Ini</h2>
+            <h2 id="owner-attendance-table-title" class="mt-0 mb-1 text-base font-bold text-[#172033]">Daftar Presensi Hari Ini</h2>
             <p class="m-0 text-xs text-[#8190a9]">Aktivitas catatan kehadiran karyawan secara rinci hari ini.</p>
         </div>
 
@@ -81,44 +81,64 @@
             <input type="date" wire:model.live="selectedDate" aria-label="Tanggal presensi" class="h-9 min-w-0 rounded-[9px] border border-[#dce4f0] bg-[#f8fafc] px-[11px] font-sans text-xs text-[#334155] outline-none focus:border-[#2864ed] focus:shadow-[0_0_0_3px_rgb(40_100_237_/_8%)] max-[1100px]:col-span-2 max-[650px]:col-span-1" />
         </div>
 
-        <div class="w-full overflow-x-auto">
-            <table class="w-full min-w-[780px] border-collapse text-left">
+        <div tabindex="0" role="region" aria-labelledby="owner-attendance-table-title" class="w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2864ed]">
+            <table class="w-full min-w-[980px] table-fixed border-collapse text-left">
+                <colgroup>
+                    <col class="w-[34%]">
+                    <col class="w-[13%]">
+                    <col class="w-[13%]">
+                    <col class="w-[15%]">
+                    <col class="w-[14%]">
+                    <col class="w-[11%]">
+                </colgroup>
                 <thead class="bg-[#f8fafc]">
                     <tr>
-                        @foreach (['KARYAWAN', 'ID KARYAWAN', 'JAM MASUK', 'JAM PULANG', 'STATUS', 'AKSI'] as $heading)
-                            <th class="border-y border-[#e9eef6] px-[18px] py-[15px] text-[10px] font-semibold tracking-[0.04em] text-[#8a9bb5] whitespace-nowrap">{{ $heading }}</th>
+                        @foreach (['KARYAWAN', 'JAM MASUK', 'JAM KELUAR', 'KETERLAMBATAN', 'STATUS', 'AKSI'] as $heading)
+                            <th scope="col" @class([
+                                'border-y border-[#e9eef6] px-4 py-[15px] text-[10px] font-semibold tracking-[0.04em] text-[#8a9bb5] whitespace-nowrap',
+                                'text-center' => in_array($heading, ['STATUS', 'AKSI'], true),
+                            ])>{{ $heading }}</th>
                         @endforeach
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($this->paginatedAttendance as $record)
                         <tr wire:key="owner-attendance-{{ $record['id'] }}" class="hover:bg-[#fbfcff]">
-                            <td class="border-b border-[#edf1f7] px-[18px] py-[14px] text-xs text-[#40506a] whitespace-nowrap">
+                            <td class="border-b border-[#edf1f7] px-4 py-[14px] text-xs text-[#40506a]">
                                 <div class="flex items-center gap-[11px]">
-                                    <span @class([
-                                        'inline-flex h-9 w-9 flex-none items-center justify-center rounded-full text-[11px] font-bold',
-                                        'text-[#1d4ed8] bg-[#dbeafe]' => $record['avatar_class'] === 'avatar-blue',
-                                        'text-[#b45309] bg-[#fef3c7]' => $record['avatar_class'] === 'avatar-yellow',
-                                        'text-[#6d28d9] bg-[#e0e7ff]' => $record['avatar_class'] === 'avatar-purple',
-                                        'text-[#475569] bg-[#f1f5f9]' => $record['avatar_class'] === 'avatar-gray',
-                                        'text-[#be123c] bg-[#ffe4e6]' => $record['avatar_class'] === 'avatar-pink',
-                                    ])>{{ $record['initials'] }}</span>
-                                    <span>
+                                    <x-owner.avatar :name="$record['name']" :initials="$record['initials']" :src="$record['photo_url']" @class(['h-9 w-9 text-[11px] font-bold']) :fallback-class="match ($record['avatar_class']) { 'avatar-yellow' => 'bg-[#fef3c7] text-[#b45309]', 'avatar-purple' => 'bg-[#e0e7ff] text-[#6d28d9]', 'avatar-gray' => 'bg-[#f1f5f9] text-[#475569]', 'avatar-pink' => 'bg-[#ffe4e6] text-[#be123c]', default => 'bg-[#dbeafe] text-[#1d4ed8]' }" />
+                                    <span class="min-w-0">
                                         <strong class="mb-[3px] block text-xs font-semibold text-[#172033]">{{ $record['name'] }}</strong>
-                                        <small class="block text-[10px] text-[#8ca0bd]">{{ $record['position'] }}</small>
+                                        <small class="block text-[10px] leading-4 text-[#8ca0bd]">
+                                            {{ $record['employee_code'] }} <span aria-hidden="true">·</span> {{ $record['position'] }}
+                                        </small>
                                     </span>
                                 </div>
                             </td>
-                            <td class="border-b border-[#edf1f7] px-[18px] py-[14px] text-xs text-[#40506a] whitespace-nowrap">{{ $record['employee_code'] }}</td>
-                            <td class="border-b border-[#edf1f7] px-[18px] py-[14px] text-xs text-[#40506a] whitespace-nowrap">
+                            <td class="border-b border-[#edf1f7] px-4 py-[14px] text-xs text-[#40506a] whitespace-nowrap">
                                 @if ($record['presensi_status_key'] === 'tidak-hadir' || $record['check_in_muted'])
                                     <span class="text-[#91a2bc] italic">{{ $record['presensi_status_key'] === 'tidak-hadir' ? '—' : $record['check_in_display'] }}</span>
                                 @else
                                     {{ $record['check_in_display'] }}
                                 @endif
+                                @if ($record['presensi_status_key'] !== 'tidak-hadir' && ! $record['check_in_muted'])
+                                    <x-presensi.source-label :source="$record['check_in_source']" />
+                                @endif
                             </td>
-                            <td class="border-b border-[#edf1f7] px-[18px] py-[14px] text-xs text-[#40506a] whitespace-nowrap">{{ $record['presensi_status_key'] === 'tidak-hadir' ? '—' : $record['check_out_display'] }}</td>
-                            <td class="border-b border-[#edf1f7] px-[18px] py-[14px] text-xs text-[#40506a] whitespace-nowrap">
+                            <td class="border-b border-[#edf1f7] px-4 py-[14px] text-xs text-[#40506a] whitespace-nowrap">
+                                {{ $record['presensi_status_key'] === 'tidak-hadir' ? '—' : $record['check_out_display'] }}
+                                @if ($record['presensi_status_key'] !== 'tidak-hadir' && filled($record['check_out_display']) && $record['check_out_display'] !== '—')
+                                    <x-presensi.source-label :source="$record['check_out_source']" />
+                                @endif
+                            </td>
+                            <td class="border-b border-[#edf1f7] px-4 py-[14px] text-xs text-[#40506a] whitespace-nowrap">
+                                @if (filled($record['lateness_display']))
+                                    <span class="font-semibold tabular-nums text-[#b45309]">{{ $record['lateness_display'] }}</span>
+                                @else
+                                    <span class="text-[#91a2bc]">—</span>
+                                @endif
+                            </td>
+                            <td class="border-b border-[#edf1f7] px-4 py-[14px] text-center text-xs text-[#40506a] whitespace-nowrap">
                                 <span @class([
                                     'inline-flex items-center gap-1.5 rounded-lg border px-[10px] py-1 text-[11px] font-medium',
                                     'border-[#bbf7d0] bg-[#e8faf2] text-[#059669]' => $record['presensi_status_key'] === 'hadir',
@@ -127,7 +147,7 @@
                                     'border-[#ddd6fe] bg-[#f3e8ff] text-[#6d28d9]' => $record['presensi_status_key'] === 'lembur',
                                 ])>{{ $record['presensi_status_label'] }}</span>
                             </td>
-                            <td class="border-b border-[#edf1f7] px-[18px] py-[14px] text-xs whitespace-nowrap">
+                            <td class="border-b border-[#edf1f7] px-4 py-[14px] text-center text-xs whitespace-nowrap">
                                 <a class="inline-flex min-w-[66px] items-center justify-center rounded-lg border border-[#d4e3ff] bg-[#f5f9ff] px-[10px] py-[7px] text-[11px] text-[#1458f5] hover:border-[#2864ed] hover:bg-[#eaf1ff]" href="{{ route('owner.presensi.riwayat', ['employeeId' => $record['id']]) }}">Riwayat</a>
                             </td>
                         </tr>

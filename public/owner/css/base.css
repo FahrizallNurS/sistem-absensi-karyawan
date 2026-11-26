@@ -140,7 +140,8 @@ body {
     height: 36px;
     display: grid;
     place-items: center;
-    border-radius: 10px;
+    overflow: hidden;
+    border-radius: 50%;
     color: white;
     background: var(--owner-primary);
 }

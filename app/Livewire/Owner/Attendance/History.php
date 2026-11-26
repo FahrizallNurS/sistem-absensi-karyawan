@@ -7,6 +7,9 @@ use App\Models\PengajuanCuti;
 use App\Models\PengajuanIzin;
 use App\Models\PengajuanLembur;
 use App\Models\RekapPresensi;
+use App\Models\User;
+use App\Support\Profile\ProfilePhoto;
+use App\Support\Attendance\PunchSources;
 use App\Support\Pagination\ArrayPagination;
 use Carbon\CarbonImmutable;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -43,7 +46,9 @@ class History extends Component
 
     public function boot(): void
     {
-        abort_unless(Auth::user()?->canAccessOwnerPanel(), 403);
+        $user = Auth::user();
+
+        abort_unless($user instanceof User && $user->canAccessOwnerPanel(), 403);
     }
 
     public function mount(string $employeeId): void
@@ -60,6 +65,7 @@ class History extends Component
             'employee_code' => $employee->employee_code,
             'name' => $name,
             'initials' => $this->initials($name),
+            'photo_url' => $employee->user ? ProfilePhoto::ownerUrl($employee->user) : null,
             'position' => $employee->jabatan,
             'division' => $employee->jabatan,
             'status' => $employee->user?->is_active ? 'Aktif' : 'Nonaktif',
@@ -109,6 +115,12 @@ class History extends Component
         }
 
         $employeeId = (int) $this->employee['id'];
+        $sourceRecords = app(PunchSources::class)->between(
+            [$employeeId],
+            CarbonImmutable::parse($this->startDate, $this->timezone()),
+            CarbonImmutable::parse($this->endDate, $this->timezone()),
+        )[$employeeId] ?? [];
+
         $recaps = RekapPresensi::query()
             ->where('karyawan_id', $employeeId)
             ->whereBetween('tanggal_presensi', [$this->startDate, $this->endDate])
@@ -160,6 +172,8 @@ class History extends Component
                 $recap->waktu_keluar?->timezone($this->timezone())->format('H:i'),
                 $statusKey,
                 $label,
+                $sourceRecords[$dateKey]['in'] ?? null,
+                $sourceRecords[$dateKey]['out'] ?? null,
             );
         }
 
@@ -257,12 +271,16 @@ class History extends Component
         ?string $checkOut,
         string $statusKey,
         string $statusLabel,
+        ?string $checkInSource = null,
+        ?string $checkOutSource = null,
     ): array {
         return [
             'date' => $date->toDateString(),
             'date_label' => $date->format('d').' '.self::MONTHS[(int) $date->format('n')].' '.$date->format('Y'),
             'check_in' => $checkIn ?? '—',
+            'check_in_source' => $checkInSource,
             'check_out' => $checkOut ?? '—',
+            'check_out_source' => $checkOutSource,
             'display_status_key' => $statusKey,
             'display_status_label' => $statusLabel,
         ];

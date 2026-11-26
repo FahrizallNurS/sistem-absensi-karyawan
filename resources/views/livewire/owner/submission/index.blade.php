@@ -40,7 +40,7 @@
                         })
                         <tr wire:key="submission-{{ $item['request_code'] }}" class="border-b border-[#e4eaf4] last:border-b-0 hover:bg-[#f9fbff]">
                             <td class="whitespace-nowrap px-4 py-[17px] text-xs text-[#434d63]"><div class="flex items-center gap-3">
-                                <span @class(['flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-[11px] font-bold', 'bg-[#f3e8ff] text-[#9333ea]' => $loop->iteration % 2 === 0, 'bg-[#dbe5ff] text-[#1d4ed8]' => $loop->iteration % 2 !== 0])>{{ $item['initials'] }}</span>
+                                <x-owner.avatar :name="$item['employee_name']" :initials="$item['initials']" :src="$item['photo_url']" @class(['h-[34px] w-[34px] text-[11px] font-bold']) :fallback-class="$loop->iteration % 2 === 0 ? 'bg-[#f3e8ff] text-[#9333ea]' : 'bg-[#dbe5ff] text-[#1d4ed8]'" />
                                 <strong class="max-w-[110px] whitespace-normal text-xs font-semibold leading-[1.6] text-[#10213d]">{{ $item['employee_name'] }}</strong>
                             </div></td>
                             <td class="whitespace-nowrap px-4 py-[17px] text-xs text-[#434d63]">{{ $item['employee_id'] }}</td>
@@ -106,7 +106,7 @@
 
                 <div class="overflow-y-auto px-6 py-5 max-[650px]:p-[15px]">
                     <div class="mb-[21px] flex items-center gap-[13px] rounded-xl border border-[#dfe8f5] bg-[#f3f7ff] p-[14px]">
-                        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#dbe5ff] text-sm font-bold text-[#1d4ed8]">{{ $request['initials'] }}</span>
+                        <x-owner.avatar :name="$request['employee_name']" :initials="$request['initials']" :src="$request['photo_url']" class="h-12 w-12 text-sm font-bold" />
                         <div class="flex min-w-0 flex-col gap-[5px]"><strong class="text-sm text-[#13213a]">{{ $request['employee_name'] }}</strong><small class="text-[11px] text-[#58657b]">{{ $request['employee_id'] }}</small></div>
                     </div>
 
@@ -145,8 +145,8 @@
                                 @if ($type === 'reimbursement')
                                     <div class="flex items-center gap-[11px] rounded-[11px] border border-[#dfe8f5] bg-[#f8faff] p-3">
                                         @if (!empty($request['approval_attachment']))
-                                            <span class="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[9px] border border-[#fecaca] bg-[#fff1f2] text-[10px] font-bold text-[#ef4444]">JPG</span>
-                                            <div class="flex min-w-0 flex-1 flex-col gap-[5px]"><strong class="break-words text-xs text-[#18263e]">{{ $request['approval_attachment'] }}</strong><small class="text-[10px] text-[#7c879c]">{{ $request['approval_attachment_size'] ?? 'File dummy persetujuan Admin' }}</small></div>
+                                            <span class="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[9px] border border-[#fecaca] bg-[#fff1f2] text-[10px] font-bold text-[#ef4444]">{{ strtoupper(pathinfo($request['approval_attachment'], PATHINFO_EXTENSION) ?: 'FILE') }}</span>
+                                            <div class="flex min-w-0 flex-1 flex-col gap-[5px]"><strong class="break-words text-xs text-[#18263e]">{{ $request['approval_attachment'] }}</strong><small class="text-[10px] text-[#7c879c]">{{ $request['approval_attachment_size'] ?? 'Ukuran tidak tersedia' }}</small></div>
                                             <button type="button" wire:click="openAttachment('approval')" aria-label="Lihat bukti reimbursement yang disetujui Admin" class="owner-submission-attachment-action"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-[13px] w-[13px]"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>Lihat</button>
                                         @else
                                             <div class="flex min-w-0 flex-1 flex-col gap-[5px]"><strong class="text-xs text-[#18263e]">Belum tersedia</strong><small class="text-[10px] text-[#7c879c]">Bukti transfer belum tersedia pada data pengajuan ini.</small></div>
@@ -165,16 +165,14 @@
                     @php($processingMessage = match ($request['status_key']) {
                         'disetujui' => 'Pengajuan ini telah disetujui.',
                         'ditolak' => 'Pengajuan ini telah ditolak.',
-                        default => $request['employee_role'] === 'admin'
-                            ? 'Pengajuan Admin ini dapat diproses oleh Owner atau Admin.'
-                            : 'Pengajuan ini menunggu pemrosesan oleh Admin.',
+                        default => 'Pengajuan ini menunggu keputusan Admin atau Owner.',
                     })
                     <section class="mt-5">
                         <h3 class="mb-[11px] flex items-center gap-[7px] text-[10px] font-bold tracking-[0.045em] text-[#737c91]"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-4 w-4"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>INFORMASI PEMROSESAN</h3>
                         <div class="rounded-[11px] border p-[13px] text-xs leading-[1.6] {{ $processingStyle }}">{{ $processingMessage }}</div>
                     </section>
 
-                    @if ($request['status_key'] === 'menunggu' && $request['employee_role'] === 'admin')
+                    @if ($request['status_key'] === 'menunggu')
                         <div class="mt-5 flex flex-wrap justify-end gap-2">
                             <button type="button" wire:click="openRejectModal" class="rounded-lg border border-[#fecaca] bg-white px-4 py-2 text-xs font-semibold text-[#b91c1c] hover:bg-[#fff1f2]">Tolak Pengajuan</button>
                             <button type="button" wire:click="openApproveModal" class="rounded-lg border border-transparent bg-[#2864ed] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1749c5]">Setujui Pengajuan</button>
