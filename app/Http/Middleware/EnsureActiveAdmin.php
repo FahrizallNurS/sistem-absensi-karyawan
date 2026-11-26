@@ -15,12 +15,10 @@ class EnsureActiveAdmin
     ): Response {
         $user = $request->user();
 
-        // Pengguna belum login.
         if ($user === null) {
             return redirect()->route('login');
         }
 
-        // Akun nonaktif tidak boleh mempertahankan session.
         if (! $user->is_active) {
             Auth::logout();
 
@@ -30,7 +28,6 @@ class EnsureActiveAdmin
             return redirect()->route('login');
         }
 
-        // Hanya Admin yang boleh mengakses panel ini.
         abort_unless($user->canAccessAdminPanel(), 403);
 
         return $next($request);
