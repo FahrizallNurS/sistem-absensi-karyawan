@@ -11,7 +11,6 @@
         ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
         ->implode('');
 
-    $unreadNotifications = $unreadNotifications ?? 1;
 @endphp
 
 <header class="{{ request()->routeIs('karyawan.pengajuan.create') ? 'hidden lg:block' : '' }} sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-100 pt-[env(safe-area-inset-top)]">
@@ -52,7 +51,7 @@
             </nav>
         </div>
 
-        {{-- Kanan: Lokasi Kantor + Divider + Lonceng Desktop + Profil --}}
+        {{-- Kanan: Lokasi Kantor + Divider + Profil --}}
         <div class="flex items-center gap-2.5 sm:gap-4 shrink-0">
 
             {{-- Indikator Lokasi (Tablet & Desktop) --}}
@@ -66,21 +65,6 @@
 
             {{-- Garis Pemisah Vertikal --}}
             <div class="hidden lg:block h-7 w-px bg-slate-200/80"></div>
-
-            {{-- Lonceng Notifikasi (Khusus Desktop karena di HP sudah ada di Bottom Nav) --}}
-            <a
-                href="{{ Route::has('karyawan.notifikasi.index') ? route('karyawan.notifikasi.index') : '#' }}"
-                class="hidden lg:flex relative w-10 h-10 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100/80 items-center justify-center transition-colors"
-                aria-label="Notifikasi"
-            >
-                <svg class="w-[21px] h-[21px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                </svg>
-
-                @if ($unreadNotifications > 0)
-                    <span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#F59E0B] ring-2 ring-white"></span>
-                @endif
-            </a>
 
             {{-- Dropdown Profil Pengguna --}}
             <div
