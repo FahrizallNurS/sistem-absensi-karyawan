@@ -114,23 +114,6 @@
 
     {{-- Bagian Bawah: Status IoT & Kartu Profil --}}
     <div class="px-5 pt-2 pb-5 bg-white">
-        <div class="rounded-2xl bg-[#F8FAFC] border border-slate-200/75 px-3.5 py-3 flex items-center gap-3">
-            <div class="w-8 h-8 rounded-xl text-[#638CE8] flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 3H5a2 2 0 00-2 2v2m14-4h2a2 2 0 012 2v2M7 21H5a2 2 0 01-2-2v-2m14 4h2a2 2 0 002-2v-2" />
-                    <rect x="8.5" y="8.5" width="7" height="7" rx="1.2" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-            </div>
-            <div class="min-w-0">
-                <p class="text-[12.5px] font-semibold text-slate-700 leading-snug truncate">
-                    Terhubung dengan IoT
-                </p>
-                <div class="mt-0.5 flex items-center gap-1.5">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#638CE8] shrink-0"></span>
-                    <span class="text-[11px] text-slate-400 truncate">Perangkat kantor aktif</span>
-                </div>
-            </div>
-        </div>
 
         <div class="border-t border-slate-100 my-3.5"></div>
 
