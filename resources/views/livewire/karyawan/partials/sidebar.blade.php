@@ -15,11 +15,7 @@
     $isBeranda    = request()->routeIs('karyawan.beranda.index');
     $isRiwayat    = request()->routeIs('karyawan.riwayat.*');
     $isPengajuan  = request()->routeIs('karyawan.pengajuan.*');
-    $isNotifikasi = request()->routeIs('karyawan.notifikasi.*');
     $isProfil     = request()->routeIs('karyawan.profil.*');
-
-    // Placeholder jumlah notifikasi belum dibaca (terhubung otomatis saat modul notifikasi tim siap)
-    $unreadNotifications = $unreadNotifications ?? 1;
 @endphp
 
 {{-- =======================================================================
@@ -103,26 +99,7 @@
                 <span>Pengajuan</span>
             </button>
 
-            {{-- 4. Notifikasi --}}
-            <a
-                href="{{ Route::has('karyawan.notifikasi.index') ? route('karyawan.notifikasi.index') : '#' }}"
-                class="min-h-[46px] flex items-center justify-between px-3.5 py-3 rounded-2xl text-[14.5px] transition-colors {{ $isNotifikasi ? 'bg-[#EBF2FE] text-[#5584E5] font-semibold' : 'text-slate-500 font-medium hover:bg-slate-50 hover:text-slate-800' }}"
-            >
-                <span class="flex items-center gap-3.5">
-                    <svg class="w-[21px] h-[21px] shrink-0 {{ $isNotifikasi ? 'text-[#5584E5]' : 'text-slate-400' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                    </svg>
-                    <span>Notifikasi</span>
-                </span>
-
-                @if ($unreadNotifications > 0)
-                    <span class="min-w-[24px] h-6 px-2 rounded-md text-xs font-semibold inline-flex items-center justify-center {{ $isNotifikasi ? 'bg-[#DCE8FD] text-[#5584E5]' : 'bg-[#EEF2F7] text-slate-500' }}">
-                        {{ $unreadNotifications }}
-                    </span>
-                @endif
-            </a>
-
-            {{-- 5. Profil --}}
+            {{-- 4. Profil --}}
             <a
                 href="{{ Route::has('karyawan.profil.index') ? route('karyawan.profil.index') : '#' }}"
                 class="min-h-[46px] flex items-center gap-3.5 px-3.5 py-3 rounded-2xl text-[14.5px] transition-colors {{ $isProfil ? 'bg-[#EBF2FE] text-[#5584E5] font-semibold' : 'text-slate-500 font-medium hover:bg-slate-50 hover:text-slate-800' }}"
@@ -200,7 +177,7 @@
     style="padding-bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 16px));"
     class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-100 shadow-[0_-4px_20px_-4px_rgba(15,23,42,0.06)] pt-2 pb-2 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]"
 >
-    <div class="max-w-md mx-auto grid grid-cols-5 items-stretch gap-1">
+    <div class="max-w-md mx-auto grid grid-cols-4 items-stretch gap-1">
 
         {{-- 1. Beranda --}}
         <a
@@ -245,26 +222,7 @@
             </span>
         </button>
 
-        {{-- 4. Notifikasi + Titik Oranye --}}
-        <a
-            href="{{ Route::has('karyawan.notifikasi.index') ? route('karyawan.notifikasi.index') : '#' }}"
-            class="min-h-[62px] flex flex-col items-center justify-center rounded-2xl px-1 py-1.5 transition-colors {{ $isNotifikasi ? 'bg-[#EBF2FE] text-[#5584E5] font-semibold' : 'text-slate-400 hover:text-slate-600 font-medium' }}"
-        >
-            <span class="relative inline-flex">
-                <svg class="w-[22px] h-[22px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.85" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                </svg>
-
-                @if ($unreadNotifications > 0)
-                    <span class="absolute -top-0.5 right-0 w-2 h-2 rounded-full bg-[#F59E0B] ring-2 {{ $isNotifikasi ? 'ring-[#EBF2FE]' : 'ring-white' }}"></span>
-                @endif
-            </span>
-            <span class="mt-1 text-[10.5px] leading-tight text-center tracking-tight">
-                Notifikasi
-            </span>
-        </a>
-
-       {{-- 5. Profil --}}
+       {{-- 4. Profil --}}
         <a
             href="{{ Route::has('karyawan.profil.index') ? route('karyawan.profil.index') : '#' }}"
             class="min-h-[62px] flex flex-col items-center justify-center rounded-2xl px-1 py-1.5 transition-colors {{ $isProfil ? 'bg-[#EBF2FE] text-[#5584E5] font-semibold' : 'text-slate-400 hover:text-slate-600 font-medium' }}"
