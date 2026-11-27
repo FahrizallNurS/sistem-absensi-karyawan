@@ -1,20 +1,32 @@
+@php
+    $pageTitle = match (true) {
+        $isDefault => 'Edit Jam Kerja Default',
+        $isEditing => 'Edit Jam Kerja',
+        default => 'Tambah Jam Kerja',
+    };
+
+    $pageDescription = match (true) {
+        $isDefault => 'Ubah jam kerja yang dipakai semua akun tanpa jadwal kustom.',
+        $isEditing => 'Ubah pengaturan jadwal serta karyawan yang menggunakannya.',
+        default => 'Buat pengaturan jam kerja yang dapat digunakan beberapa karyawan.',
+    };
+@endphp
+
 <div class="mx-auto w-full max-w-[1440px] px-6 py-8 xl:px-8">
     <x-ui.breadcrumb :items="[
         ['label' => 'Karyawan', 'url' => route('admin.karyawan.index')],
         ['label' => 'Pengaturan Jam Kerja', 'url' => route('admin.karyawan.work-schedules.index')],
-        ['label' => $isEditing ? 'Edit Jam Kerja' : 'Tambah Jam Kerja'],
+        ['label' => $pageTitle],
     ]" />
 
     <form wire:submit="save">
         <header class="mt-8 flex flex-wrap items-center justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-bold tracking-tight text-slate-900">
-                    {{ $isEditing ? 'Edit Jam Kerja' : 'Tambah Jam Kerja' }}
+                    {{ $pageTitle }}
                 </h1>
                 <p class="mt-1 text-sm text-slate-500">
-                    {{ $isEditing
-                        ? 'Ubah pengaturan jadwal serta karyawan yang menggunakannya.'
-                        : 'Buat pengaturan jam kerja yang dapat digunakan beberapa karyawan.' }}
+                    {{ $pageDescription }}
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -25,6 +37,14 @@
                 </x-ui.button>
             </div>
         </header>
+
+        @if ($isDefault)
+            <x-ui.notice tone="warning" class="mt-6">
+                Jam kerja default berlaku untuk semua akun yang tidak memakai jadwal kustom.
+                Perubahan mulai berlaku {{ $effectiveDateLabel }}. Rekap hari ini dan hari-hari
+                sebelumnya tidak ikut berubah.
+            </x-ui.notice>
+        @endif
 
         <div class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
             <section aria-labelledby="info-heading">
@@ -195,6 +215,7 @@
                 </div>
             </section>
 
+            @unless ($isDefault)
             <section aria-labelledby="assignment-heading" class="mt-8 border-t border-slate-100 pt-8">
                 <div class="flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -279,6 +300,7 @@
                     {{ $employees->links('components.ui.pagination', ['scrollTo' => '#employee-picker']) }}
                 </div>
             </section>
+            @endunless
         </div>
     </form>
 </div>

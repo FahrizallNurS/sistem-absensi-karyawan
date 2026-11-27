@@ -2,10 +2,11 @@
 
 namespace App\Actions\Submissions\Admin;
 
-use App\Actions\Notifications\NotifySubmissionDecided; // BARU
+use App\Actions\Notifications\NotifySubmissionDecided; 
 use App\Actions\Submissions\Admin\Concerns\LocksPendingSubmission;
 use App\Enums\JenisPengajuan;
 use App\Enums\StatusPengajuan;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 final class RejectSubmissionAction
@@ -20,10 +21,11 @@ final class RejectSubmissionAction
     public function execute(
         JenisPengajuan $type,
         int $submissionId,
+        User $actor,
         string $reason,
     ): void {
-        DB::transaction(function () use ($type, $submissionId, $reason): void {
-            $submission = $this->lockPending($type, $submissionId); // DIUBAH
+        DB::transaction(function () use ($type, $submissionId, $actor, $reason): void {
+        $submission = $this->lockPending($type, $submissionId, $actor);
 
             $submission->update([
                 'status' => StatusPengajuan::Ditolak->value,
@@ -31,7 +33,7 @@ final class RejectSubmissionAction
                 'diproses_pada' => now(),
             ]);
 
-            $this->notifier->handle($type, $submission); // BARU
+            $this->notifier->handle($type, $submission); 
         });
     }
 }

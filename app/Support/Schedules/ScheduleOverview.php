@@ -106,7 +106,8 @@ final class ScheduleOverview
             }
         }
 
-        return $this->defaultVersion($versions);
+        return $this->defaultVersion($versions, $date);
+
     }
 
     public function scheduleRows(Peruntukan $audience = Peruntukan::Karyawan): array
@@ -246,14 +247,13 @@ final class ScheduleOverview
         ];
     }
 
-    private function defaultVersion(Collection $versions): JadwalKerja
+     private function defaultVersion(Collection $versions, CarbonImmutable $date): JadwalKerja
     {
-        $default = $versions->first(fn (JadwalKerja $schedule): bool => $schedule->is_default);
+        $root = $versions->first(
+            fn (JadwalKerja $schedule): bool => $schedule->is_default
+                && $schedule->induk_jadwal_id === null,
+        ) ?? throw new RuntimeException('Jadwal kerja default belum dikonfigurasi.');
 
-        if ($default === null) {
-            throw new RuntimeException('Jadwal kerja default belum dikonfigurasi.');
-        }
-
-        return $default;
+        return $this->effectiveVersion($root->id, $date, $versions) ?? $root;
     }
 }

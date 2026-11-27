@@ -59,12 +59,26 @@ abstract class RecapAction
     ): Closure;
 
     /**
+     * Pembatasan tambahan daftar karyawan untuk $period.
+     * Default: tanpa pembatasan; override bila rekap hanya memuat sebagian karyawan.
+     *
+     * @param  Builder<Karyawan>  $employees
+     */
+    protected function constrainEmployees(Builder $employees, CarbonImmutable $period): void
+    {
+    }
+
+    /**
      * @return Builder<Karyawan>
      */
     private function employees(string $search, CarbonImmutable $period): Builder
     {
-        return Karyawan::query()
+        $employees = Karyawan::query()
             ->forRecap($search)
             ->registeredOnOrBefore($this->registrationCutoff($period));
+
+        $this->constrainEmployees($employees, $period);
+
+        return $employees;
     }
 }

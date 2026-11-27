@@ -13,7 +13,7 @@
             <div>
                 <h2 id="schedule-list-heading" class="text-lg font-bold text-slate-900">Daftar Jam Kerja</h2>
                 <p class="mt-1 text-sm text-slate-500">
-                    Jadwal default berlaku bagi karyawan tanpa penugasan kustom.
+                    Jadwal default berlaku bagi akun tanpa penugasan kustom. Perubahan jadwal berlaku mulai besok.
                 </p>
             </div>
             <x-ui.button :href="route('admin.karyawan.work-schedules.create')">
@@ -63,16 +63,10 @@
                             <x-ui.badge tone="neutral">{{ $schedule['member_count'] }} Karyawan</x-ui.badge>
                         </td>
                         <td class="px-6 py-5 text-right">
-                            @if ($schedule['is_default'])
-                                <span class="inline-flex items-center gap-1 text-xs text-slate-400" title="Jadwal default tidak dapat diubah">
-                                    <x-ui.icon name="clock" class="h-4 w-4" /> Terkunci
-                                </span>
-                            @else
-                                <a href="{{ route('admin.karyawan.work-schedules.edit', $schedule['id']) }}"
-                                   class="inline-flex items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-800">
-                                    <x-ui.icon name="square-pen" class="h-4 w-4" /> Edit
-                                </a>
-                            @endif
+                            <a href="{{ route('admin.karyawan.work-schedules.edit', $schedule['id']) }}"
+                               class="inline-flex items-center gap-1 text-sm font-semibold text-blue-600 hover:text-blue-800">
+                                <x-ui.icon name="square-pen" class="h-4 w-4" /> Edit
+                            </a>
                         </td>
                     </tr>
                 @endforeach

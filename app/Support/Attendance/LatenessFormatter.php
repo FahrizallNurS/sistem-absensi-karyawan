@@ -4,6 +4,9 @@ namespace App\Support\Attendance;
 
 final class LatenessFormatter
 {
+    /**
+     * Format "45m", "2j", atau "2j 15m". Null bila tidak terlambat.
+     */
     public static function format(int $minutes): ?string
     {
         if ($minutes <= 0) {
@@ -22,5 +25,10 @@ final class LatenessFormatter
         }
 
         return $hours . 'j ' . $remainingMinutes . 'm';
+    }
+
+    public static function formatOrZero(int $minutes): string
+    {
+        return self::format($minutes) ?? '0m';
     }
 }
