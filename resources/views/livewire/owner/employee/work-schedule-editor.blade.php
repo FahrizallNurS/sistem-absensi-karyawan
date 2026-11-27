@@ -13,7 +13,7 @@
         <header class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h1 class="m-0 flex items-center gap-2 text-[20px] font-bold leading-tight">{{ $isEditing ? 'Edit Jam Kerja' : 'Tambah Jam Kerja' }}<span class="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-medium text-blue-600">{{ $audienceLabel }}</span></h1>
-                <p class="mt-1 mb-0 text-xs text-[#71819b]">{{ $isEditing ? "Ubah pengaturan jadwal serta {$noun} yang menggunakannya." : "Buat pengaturan jam kerja yang dapat digunakan beberapa {$noun}." }}</p>
+                <p class="mt-1 mb-0 text-xs text-[#71819b]">{{ $isDefaultSchedule ? 'Perubahan jadwal default berlaku untuk Admin dan Karyawan yang tidak menggunakan jadwal kustom.' : ($isEditing ? "Ubah pengaturan jadwal serta {$noun} yang menggunakannya." : "Buat pengaturan jam kerja yang dapat digunakan beberapa {$noun}.") }}</p>
             </div>
             <div class="flex items-center gap-2">
                 <a href="{{ route('owner.karyawan.work-schedules.index') }}" class="inline-flex h-9 items-center rounded-lg border border-[#dce4f0] bg-white px-4 text-xs text-[#40506a] no-underline hover:bg-[#f8fafc]">Batal</a>
@@ -76,6 +76,7 @@
                 </div>
             </section>
 
+            @unless ($isDefaultSchedule)
             <section aria-labelledby="schedule-assignment-heading" class="mt-5 border-t border-[#edf1f7] pt-5">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -114,6 +115,7 @@
                     {{ $employees->links('components.ui.pagination', ['scrollTo' => '#schedule-assignment-heading']) }}
                 </div>
             </section>
+            @endunless
         </div>
     </form>
 </div>

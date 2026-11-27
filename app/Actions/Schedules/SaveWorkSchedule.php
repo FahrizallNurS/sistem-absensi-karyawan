@@ -5,6 +5,7 @@ namespace App\Actions\Schedules;
 use App\Enums\Peruntukan;
 use App\Models\JadwalKaryawan;
 use App\Models\JadwalKerja;
+use App\Models\User;
 use App\Support\Schedules\ScheduleOverview;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -24,21 +25,25 @@ final class SaveWorkSchedule
         ?JadwalKerja $schedule,
         array $attributes,
         array $employeeIds,
+        ?User $actor = null,
     ): JadwalKerja {
-        return DB::transaction(function () use ($schedule, $attributes, $employeeIds): JadwalKerja {
+        return DB::transaction(function () use ($schedule, $attributes, $employeeIds, $actor): JadwalKerja {
             $root = $schedule === null
                 ? $this->createRoot($attributes)
                 : $schedule->root();
 
-            if ($root->is_default) {
-                throw new InvalidArgumentException('Jadwal default tidak dapat diubah.');
+            if ($root->is_default && ! $actor?->canAccessOwnerPanel()) {
+                throw new InvalidArgumentException('Jadwal default hanya dapat diubah oleh Owner.');
             }
 
             if ($schedule !== null) {
                 $this->saveVersion($root, $attributes);
             }
 
-            $this->syncAssignments($root, $employeeIds);
+            // Jadwal default berlaku global; mengubahnya tidak boleh membuat penugasan per akun.
+            if (! $root->is_default) {
+                $this->syncAssignments($root, $employeeIds);
+            }
 
             return $root->refresh();
         });

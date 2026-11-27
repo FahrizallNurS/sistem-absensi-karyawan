@@ -31,6 +31,9 @@ class WorkScheduleEditor extends Component
     #[Locked]
     public ?int $scheduleId = null;
 
+    #[Locked]
+    public bool $isDefaultSchedule = false;
+
     /** Dikunci agar tidak bisa diubah dari browser: menentukan siapa yang boleh dipilih. */
     #[Locked]
     public Peruntukan $audience = Peruntukan::Karyawan;
@@ -68,8 +71,6 @@ class WorkScheduleEditor extends Component
 
         $root = JadwalKerja::query()->findOrFail($schedule)->root();
 
-        abort_if($root->is_default, 404);
-
         $today = CarbonImmutable::today('Asia/Jakarta');
         $current = $this->overview->effectiveVersion($root->id, $today) ?? $root;
         $pending = $this->overview->pendingVersion($root->id, $today);
@@ -77,11 +78,14 @@ class WorkScheduleEditor extends Component
         // Peruntukan wajib terisi sebelum employeeRows dipakai karena daftarnya bergantung padanya.
         $this->audience = $root->peruntukan;
         $this->scheduleId = $root->id;
+        $this->isDefaultSchedule = $root->is_default;
         $this->form->setSchedule($pending ?? $current);
-        $this->selectedEmployeeIds = collect($this->employeeRows)
-            ->filter(fn (array $employee): bool => $employee['schedule_tomorrow']['group_id'] === $root->id)
-            ->pluck('id')
-            ->all();
+        $this->selectedEmployeeIds = $root->is_default
+            ? []
+            : collect($this->employeeRows)
+                ->filter(fn (array $employee): bool => $employee['schedule_tomorrow']['group_id'] === $root->id)
+                ->pluck('id')
+                ->all();
     }
 
     public function updatedSearch(): void
@@ -152,6 +156,7 @@ class WorkScheduleEditor extends Component
                 : JadwalKerja::query()->findOrFail($this->scheduleId),
             $details,
             $this->normalizedSelection(),
+            Auth::user(),
         );
 
         session()->flash('schedule_notice', $this->scheduleId === null
@@ -190,7 +195,8 @@ class WorkScheduleEditor extends Component
 
         return view('livewire.owner.employee.work-schedule-editor', [
             'isEditing' => $this->scheduleId !== null,
-            'audienceLabel' => $this->audience->label(),
+            'isDefaultSchedule' => $this->isDefaultSchedule,
+            'audienceLabel' => $this->isDefaultSchedule ? 'Semua Akun' : $this->audience->label(),
             'maxGraceMinutes' => WorkScheduleForm::MAX_GRACE_MINUTES,
             'arrivalDeadlineLabel' => $this->form->arrivalDeadlineLabel(),
             'employees' => $employees,

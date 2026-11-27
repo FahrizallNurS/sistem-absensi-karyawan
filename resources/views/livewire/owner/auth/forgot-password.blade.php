@@ -16,7 +16,7 @@
     <section class="owner-login-panel owner-forgot-panel">
         <div class="owner-login-panel-inner">
             <header class="owner-forgot-panel-header">
-                <div class="owner-login-mobile-brand"><span class="owner-login-brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2c-4.85 0-8.8 3.94-8.8 8.8M12 6.3a5.7 5.7 0 0 0-5.7 5.7M12 9.4a2.6 2.6 0 0 0-2.6 2.6M12 3.2a8.8 8.8 0 0 1 8.8 8.8M12 6.3a5.7 5.7 0 0 1 5.7 5.7M12 9.4a2.6 2.6 0 0 1 2.6 2.6M9.4 12v2.2c0 2.2-1 4.1-2.6 5.5M12.5 12v3.1c0 2.1-.5 4.1-1.5 5.7M15.6 12v2.2c0 1.2.4 2.3 1.1 3.2"/></svg></span><span class="owner-login-brand-copy"><strong>Presensi Pintar</strong><small>WORKFORCE SYSTEM</small></span></div>
+                <div class="owner-login-mobile-brand"><span class="owner-login-brand-icon" aria-hidden="true"><img src="{{ asset('owner/images/logo-presensi.svg') }}" alt="" width="44" height="44" decoding="async"></span><span class="owner-login-brand-copy"><strong>Presensi Pintar</strong><small>WORKFORCE SYSTEM</small></span></div>
                 <span class="owner-forgot-panel-badge">Owner Panel</span>
             </header>
 

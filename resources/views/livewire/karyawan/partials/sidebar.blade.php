@@ -31,7 +31,7 @@
             class="flex items-center gap-3.5 px-1 mb-9 group"
         >
             <img
-                src="{{ asset('images/brand/logo-app.webp') }}?v=1"
+                src="{{ asset('owner/images/logo-presensi.svg') }}"
                 alt=""
                 width="44"
                 height="44"

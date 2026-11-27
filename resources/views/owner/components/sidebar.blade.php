@@ -182,11 +182,6 @@
         
     </nav>
 
-    {{-- Gunakan komponen status Wi-Fi yang sama dengan panel Admin. --}}
-    <div x-data="{ get sidebarExpanded() { return !document.body.classList.contains('owner-sidebar-collapsed') } }">
-        <livewire:admin.perangkat.wifi-status />
-    </div>
-
     <div class="owner-sidebar-footer">
         <form
             action="{{ route('logout') }}"

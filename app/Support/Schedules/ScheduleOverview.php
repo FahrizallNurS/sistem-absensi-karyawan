@@ -106,7 +106,7 @@ final class ScheduleOverview
             }
         }
 
-        return $this->defaultVersion($versions);
+        return $this->defaultVersion($versions, $date);
     }
 
     public function scheduleRows(Peruntukan $audience = Peruntukan::Karyawan): array
@@ -246,7 +246,7 @@ final class ScheduleOverview
         ];
     }
 
-    private function defaultVersion(Collection $versions): JadwalKerja
+    private function defaultVersion(Collection $versions, CarbonImmutable $date): JadwalKerja
     {
         $default = $versions->first(fn (JadwalKerja $schedule): bool => $schedule->is_default);
 
@@ -254,6 +254,6 @@ final class ScheduleOverview
             throw new RuntimeException('Jadwal kerja default belum dikonfigurasi.');
         }
 
-        return $default;
+        return $this->effectiveVersion($default->grupId(), $date, $versions) ?? $default;
     }
 }

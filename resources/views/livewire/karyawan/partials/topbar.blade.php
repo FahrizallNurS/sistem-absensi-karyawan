@@ -25,7 +25,7 @@
                 aria-label="Presensi Pintar, Panel Karyawan"
             >
                 <img
-                    src="{{ asset('images/brand/logo-app.webp') }}?v=1"
+                    src="{{ asset('owner/images/logo-presensi.svg') }}"
                     alt=""
                     width="36"
                     height="36"

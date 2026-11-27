@@ -8,8 +8,8 @@
             {{-- Branding --}}
             <header class="flex items-center justify-between gap-4">
                 <div class="flex min-w-0 items-center gap-3">
-                    <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-                        <x-ui.icon name="fingerprint" class="size-6" />
+                    <span class="size-11 shrink-0 overflow-hidden rounded-full shadow-sm">
+                        <img src="{{ asset('owner/images/logo-presensi.svg') }}" alt="" width="44" height="44" decoding="async" class="size-full rounded-full object-contain">
                     </span>
 
                     <div class="min-w-0">
@@ -275,11 +275,8 @@
 
             <div class="relative z-10 my-auto max-w-lg py-14">
                 <div class="mb-8 inline-flex rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm">
-                    <span class="flex size-14 items-center justify-center rounded-xl bg-blue-600/90">
-                        <x-ui.icon
-                            name="fingerprint"
-                            class="size-8 text-white"
-                        />
+                    <span class="size-14 overflow-hidden rounded-full">
+                        <img src="{{ asset('owner/images/logo-presensi.svg') }}" alt="" width="56" height="56" decoding="async" class="size-full rounded-full object-contain">
                     </span>
                 </div>
 

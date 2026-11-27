@@ -50,11 +50,9 @@
                             <span class="rounded-full border border-[#dce4f0] bg-[#f1f5f9] px-3 py-1.5 text-xs font-medium text-[#465873]">{{ $schedule['member_count'] }} {{ $noun }}</span>
                         </td>
                         <td class="px-5 py-4 text-right">
-                            @if ($schedule['is_default'])
-                                <span class="inline-flex items-center gap-1 text-xs text-[#8a9bb5]" title="Jadwal default tidak dapat diubah">Terkunci</span>
-                            @else
-                                <a href="{{ route('owner.karyawan.work-schedules.edit', $schedule['id']) }}" class="text-sm font-semibold text-[#2864ed] no-underline hover:text-[#1d4ed8]">Edit</a>
-                            @endif
+                            <a href="{{ route('owner.karyawan.work-schedules.edit', $schedule['id']) }}" class="text-sm font-semibold text-[#2864ed] no-underline hover:text-[#1d4ed8]">
+                                {{ $schedule['is_default'] ? 'Edit Default' : 'Edit' }}
+                            </a>
                         </td>
                     </tr>
                 @empty

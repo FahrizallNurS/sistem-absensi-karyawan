@@ -1,33 +1,27 @@
 <?php
 
-namespace App\Http\Controllers\Api\Mobile\Notification;
+namespace App\Console\Commands;
 
-use App\Actions\Notifications\RegisterDeviceToken;
-use App\Http\Controllers\Controller;
-use App\Http\Requests\Api\Mobile\Notification\DeviceTokenRequest;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
-final class DeviceTokenController extends Controller
+final class PruneNotifications extends Command
 {
-    public function store(DeviceTokenRequest $request, RegisterDeviceToken $action): JsonResponse
-    {
-        $action->handle(
-            $request->user(),
-            $request->validated('token'),
-            $request->validated('platform'),
-            $request->validated('device_name'),
-        );
+    private const RETENTION_DAYS = 90;
 
-        return response()->json(['success' => true, 'message' => 'Token perangkat tersimpan.']);
-    }
+    protected $signature = 'notifications:prune';
 
-    public function destroy(DeviceTokenRequest $request): JsonResponse
+    protected $description = 'Hapus notifikasi yang sudah dibaca dan berumur lebih dari 90 hari';
+
+    public function handle(): int
     {
-        $request->user()
-            ->tokenPerangkat()
-            ->where('token', $request->validated('token'))
+        $deleted = DB::table('notifications')
+            ->whereNotNull('read_at')
+            ->where('created_at', '<', now()->subDays(self::RETENTION_DAYS))
             ->delete();
 
-        return response()->json(['success' => true, 'message' => 'Token perangkat dihapus.']);
+        $this->info("{$deleted} notifikasi lama yang sudah dibaca berhasil dibersihkan.");
+
+        return self::SUCCESS;
     }
 }
