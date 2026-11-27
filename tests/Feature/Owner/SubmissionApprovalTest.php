@@ -3,7 +3,9 @@
 namespace Tests\Feature\Owner;
 
 use App\Enums\JenisPengajuan;
+use App\Enums\Peruntukan;
 use App\Livewire\Owner\Submission\Index;
+use App\Models\JadwalKerja;
 use App\Models\Karyawan;
 use App\Models\PengajuanIzin;
 use App\Models\PengajuanReimbursement;
@@ -26,6 +28,18 @@ final class SubmissionApprovalTest extends TestCase
         $this->actingAs($this->user('owner'));
         Notification::fake();
         Storage::fake('public');
+        JadwalKerja::create([
+            'induk_jadwal_id' => null,
+            'nama_jadwal' => 'Jadwal Reguler',
+            'jam_masuk' => '08:00',
+            'jam_pulang' => '16:00',
+            'toleransi_terlambat' => 0,
+            'is_default' => true,
+            'is_active' => true,
+            'peruntukan' => Peruntukan::Karyawan,
+            'berlaku_mulai' => null,
+            'hari_kerja' => JadwalKerja::HARI_KERJA_DEFAULT,
+        ]);
     }
 
     public function test_owner_can_approve_admin_reimbursement_and_store_transfer_proof(): void
@@ -86,7 +100,7 @@ final class SubmissionApprovalTest extends TestCase
         $this->assertNotNull($submission->fresh()->diproses_pada);
     }
 
-    public function test_owner_cannot_approve_submission_from_regular_employee(): void
+    public function test_owner_can_approve_submission_from_regular_employee(): void
     {
         $employee = $this->employee('Karyawan Pengaju', 'karyawan');
         $submission = PengajuanIzin::create([
@@ -101,13 +115,15 @@ final class SubmissionApprovalTest extends TestCase
         Livewire::test(Index::class, ['type' => JenisPengajuan::Izin->value])
             ->call('openRequest', 'IZ-'.str_pad((string) $submission->id, 3, '0', STR_PAD_LEFT))
             ->call('openApproveModal')
-            ->assertForbidden();
+            ->call('submitDecision')
+            ->assertHasNoErrors()
+            ->assertSet('notice', 'Pengajuan berhasil disetujui.');
 
         $this->assertDatabaseHas('pengajuan_izin', [
             'id' => $submission->id,
-            'status' => 'Pending',
-            'diproses_pada' => null,
+            'status' => 'Disetujui',
         ]);
+        $this->assertNotNull($submission->fresh()->diproses_pada);
     }
 
     private function employee(string $name, string $role): Karyawan
