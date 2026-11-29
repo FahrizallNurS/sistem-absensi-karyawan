@@ -93,10 +93,13 @@
                             @class([
                                 'shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium',
                                 'bg-emerald-50 text-emerald-700' => $document['ready_to_save'],
-                                'bg-red-50 text-red-600' => ! $document['ready_to_save'],
+                                'bg-red-50 text-red-600' => ! $document['ready_to_save'] && $document['required'],
+                                'bg-slate-100 text-slate-500' => ! $document['ready_to_save'] && ! $document['required'],
                             ])
                         >
-                            {{ $document['ready_to_save'] ? 'Akan disimpan' : 'Belum dipilih' }}
+                            {{ $document['ready_to_save']
+                                ? 'Akan disimpan'
+                                : ($document['required'] ? 'Belum dipilih' : 'Tidak diunggah') }}
                         </span>
                     </div>
                 @endforeach
@@ -149,7 +152,7 @@
         </p>
 
         <p class="mt-2 text-xs font-semibold leading-6 text-blue-700">
-            Seluruh data biodata, akun, ID-Slot Fingerprint, Pasfoto, KTP, dan KK
+            Seluruh data biodata, akun, ID-Slot Fingerprint, dan dokumen yang diunggah
             akan disimpan melalui proses finalisasi pendaftaran.
         </p>
 

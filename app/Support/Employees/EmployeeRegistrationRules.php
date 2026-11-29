@@ -81,12 +81,13 @@ final class EmployeeRegistrationRules
         ];
     }
 
-    public static function document(string $type, bool $required = false): array
+    public static function document(string $type, ?bool $required = null): array
     {
         $definition = RegistrationSchema::document($type);
+        $required ??= $definition['required'];
 
         return [
-            ...($required ? ['required'] : []),
+            $required ? 'required' : 'nullable',
             'file',
             'mimes:'.implode(',', $definition['extensions']),
             'max:'.$definition['max_kb'],

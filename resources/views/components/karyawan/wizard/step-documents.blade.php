@@ -50,40 +50,15 @@
             kk: 'Kartu Keluarga (KK)'
         }
     }"
-    aria-labelledby="wizard-documents-title"
+    aria-label="Dokumen Pendukung"
     class="rounded-3xl bg-white p-7 shadow-sm xl:p-8"
 >
-    {{-- Header --}}
-    <div class="mb-7 flex flex-wrap items-start justify-between gap-4">
-        <div>
-            <div class="flex flex-wrap items-center gap-2">
-                <h2
-                    id="wizard-documents-title"
-                    class="text-xl font-bold text-slate-900"
-                >
-                    Dokumen Pendukung
-                </h2>
-
-                <span class="rounded-md bg-red-50 px-2 py-1 text-[11px] font-medium text-red-600">
-                    Wajib
-                </span>
-            </div>
-
-            <p class="mt-2 text-sm text-slate-500">
-                Unggah seluruh dokumen pendukung sebelum melanjutkan pendaftaran.
-            </p>
-        </div>
-
-        <span class="rounded-lg bg-blue-50 px-3 py-2 text-xs font-medium text-blue-700">
-            {{ $selectedCount }}/3 Dokumen Dipilih
-        </span>
-    </div>
-
     {{-- Daftar dokumen --}}
     <div class="space-y-4">
         @foreach ($documentTypes as $document)
             @php
                 $key = $document['key'];
+                $required = \App\Support\Employees\RegistrationSchema::isDocumentRequired($key);
                 $selected = $documents[$key] ?? null;
                 $hasSelection = is_array($selected);
 
@@ -118,8 +93,14 @@
                         <div class="min-w-0 flex-1">
                             <p class="text-sm font-semibold text-slate-900">
                                 {{ $document['label'] }}
-                                <span class="text-xs font-normal text-red-600">
-                                    (wajib)
+                                <span
+                                    @class([
+                                        'text-xs font-normal',
+                                        'text-red-600' => $required,
+                                        'text-slate-500' => ! $required,
+                                    ])
+                                >
+                                    {{ $required ? '(wajib)' : '(opsional)' }}
                                 </span>
                             </p>
 
@@ -172,6 +153,17 @@
                                 class="rounded-full bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
                             >
                                 Lihat Dokumen
+                            </button>
+                        @endif
+
+                        {{-- Dokumen opsional bisa dibatalkan --}}
+                        @if ($hasSelection && ! $required)
+                            <button
+                                type="button"
+                                wire:click="$set('{{ $document['model'] }}', null)"
+                                class="rounded-full bg-white px-4 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
+                            >
+                                Hapus
                             </button>
                         @endif
 

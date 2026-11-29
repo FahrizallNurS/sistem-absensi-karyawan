@@ -174,9 +174,9 @@ final class FinalizeEmployeeRegistration
             EmployeeRegistrationRules::biodata(),
             EmployeeRegistrationRules::account(),
             [
-                'profilePhoto' => EmployeeRegistrationRules::document('pasfoto', true),
-                'ktpPhoto' => EmployeeRegistrationRules::document('ktp', true),
-                'kkPhoto' => EmployeeRegistrationRules::document('kk', true),
+                'profilePhoto' => EmployeeRegistrationRules::document('pasfoto'),
+                'ktpPhoto' => EmployeeRegistrationRules::document('ktp'),
+                'kkPhoto' => EmployeeRegistrationRules::document('kk'),
             ]
         );
 
@@ -189,10 +189,14 @@ final class FinalizeEmployeeRegistration
     }
 
     private function storeFile(
-        UploadedFile $file,
+        ?UploadedFile $file,
         string $directory,
         string $label
-    ): string {
+    ): ?string {
+        if ($file === null) {
+            return null;
+        }
+
         $path = $file->store($directory, 'public');
 
         if (! is_string($path) || $path === '') {

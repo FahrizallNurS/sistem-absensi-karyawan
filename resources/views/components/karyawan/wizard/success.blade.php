@@ -38,7 +38,7 @@
     {{-- TEKS CATATAN DIUBAH DI SINI --}}
     <div class="mx-auto mt-5 max-w-xl rounded-xl border border-green-200 bg-green-50 p-4 text-left">
         <p class="text-xs leading-6 text-green-900">
-            <strong>Catatan:</strong> Akun karyawan, biodata, dokumen KTP/KK (jika diunggah), serta ID-Slot fingerprint sudah berhasil tersimpan. Silakan minta karyawan untuk melakukan rekam sidik jari di mesin presensi menggunakan ID-Slot yang telah didaftarkan.
+            <strong>Catatan:</strong> Akun karyawan, biodata, dokumen pendukung yang diunggah, serta ID-Slot fingerprint sudah berhasil tersimpan. Silakan minta karyawan untuk melakukan rekam sidik jari di mesin presensi menggunakan ID-Slot yang telah didaftarkan.
         </p>
     </div>
 

@@ -32,7 +32,7 @@ final class EmployeeRecordFactory
         return $user;
     }
 
-    /** @param array{pas_foto_path: string, ktp_path: string, kk_path: string} $documentPaths */
+    /** @param array{pas_foto_path: ?string, ktp_path: string, kk_path: ?string} $documentPaths */
     public function createKaryawan(User $user, EmployeeAccountData $data, array $documentPaths): Karyawan
     {
         return $user->karyawan()->create([

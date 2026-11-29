@@ -468,45 +468,34 @@ class Create extends Component
         try {
             $this->validate(
                 [
-                    'profilePhoto' => EmployeeRegistrationRules::document(
-                        'pasfoto',
-                        true
-                    ),
-
-                    'ktpPhoto' => EmployeeRegistrationRules::document(
-                        'ktp',
-                        true
-                    ),
-
-                    'kkPhoto' => EmployeeRegistrationRules::document(
-                        'kk',
-                        true
-                    ),
+                    'profilePhoto' => EmployeeRegistrationRules::document('pasfoto'),
+                    'ktpPhoto' => EmployeeRegistrationRules::document('ktp'),
+                    'kkPhoto' => EmployeeRegistrationRules::document('kk'),
                 ],
                 EmployeeRegistrationRules::messages(),
                 EmployeeRegistrationRules::attributes()
             );
 
             // Pastikan metadata selalu mengikuti file yang benar-benar dipilih.
-            $this->storeDocumentMetadata(
-                'pasfoto',
-                $this->profilePhoto
-            );
-
-            $this->storeDocumentMetadata(
-                'ktp',
-                $this->ktpPhoto
-            );
-
-            $this->storeDocumentMetadata(
-                'kk',
-                $this->kkPhoto
-            );
+            $this->syncDocumentMetadata('pasfoto', $this->profilePhoto);
+            $this->syncDocumentMetadata('ktp', $this->ktpPhoto);
+            $this->syncDocumentMetadata('kk', $this->kkPhoto);
 
             return true;
         } catch (ValidationException) {
             return false;
         }
+    }
+
+    private function syncDocumentMetadata(string $type, ?UploadedFile $file): void
+    {
+        if ($file === null) {
+            unset($this->documents[$type]);
+
+            return;
+        }
+
+        $this->storeDocumentMetadata($type, $file);
     }
 
     private function validatingStep(

@@ -57,21 +57,24 @@ final class RegistrationSchema
      * Definisi dokumen. Ukuran dalam KB agar langsung dapat dipakai
      * oleh aturan validasi "max" Laravel.
      */
-    public const DOCUMENTS = [
+        public const DOCUMENTS = [
         'pasfoto' => [
             'label' => 'Pasfoto Karyawan',
             'extensions' => ['jpg', 'jpeg', 'png'],
             'max_kb' => 2048,
+            'required' => false,
         ],
         'ktp' => [
             'label' => 'Kartu Tanda Penduduk (KTP)',
             'extensions' => ['jpg', 'jpeg', 'png', 'pdf'],
             'max_kb' => 5120,
+            'required' => true,
         ],
         'kk' => [
             'label' => 'Kartu Keluarga (KK)',
             'extensions' => ['jpg', 'jpeg', 'png', 'pdf'],
             'max_kb' => 5120,
+            'required' => false,
         ],
     ];
 
@@ -86,11 +89,16 @@ final class RegistrationSchema
         return array_keys(self::DOCUMENTS);
     }
 
-    /** @return array{label: string, extensions: list<string>, max_kb: int} */
+    /** @return array{label: string, extensions: list<string>, max_kb: int, required: bool} */
     public static function document(string $type): array
     {
         return self::DOCUMENTS[$type]
             ?? throw new InvalidArgumentException('Jenis dokumen tidak valid.');
+    }
+
+    public static function isDocumentRequired(string $type): bool
+    {
+        return self::document($type)['required'];
     }
 
     /** Format ID-Slot untuk tampilan, contoh: 1 menjadi "001". */

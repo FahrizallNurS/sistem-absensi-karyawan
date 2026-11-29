@@ -80,9 +80,10 @@ final class EmployeeRegistrationPresentation
             $documentRows[] = [
                 'key' => $key,
                 'label' => $definition['label'],
+                'required' => $definition['required'],
                 'filename' => $ready
                     ? $document['name']
-                    : 'Belum dipilih',
+                    : ($definition['required'] ? 'Belum dipilih' : '-'),
                 'ready_to_save' => $ready,
             ];
         }
