@@ -55,6 +55,7 @@ enum RecapReport: string
                 ['key' => 'izin', 'label' => 'Izin'],
                 ['key' => 'cuti', 'label' => 'Cuti'],
                 ['key' => 'absent', 'label' => 'Tanpa Absensi'],
+                ['key' => 'late_total', 'label' => 'Total Keterlambatan'],
             ],
             self::Overtime => [
                 ['key' => 'overtime_hours', 'label' => 'Total Lembur (jam)'],

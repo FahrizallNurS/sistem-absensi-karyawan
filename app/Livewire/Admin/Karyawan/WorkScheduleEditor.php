@@ -28,6 +28,11 @@ class WorkScheduleEditor extends Component
     #[Locked]
     public ?int $scheduleId = null;
 
+    // Jadwal default dipakai semua akun tanpa penugasan khusus, sehingga
+    // tidak punya daftar anggota yang bisa dipilih.
+    #[Locked]
+    public bool $isDefaultSchedule = false;
+
     public WorkScheduleForm $form;
 
     public array $selectedEmployeeIds = [];
@@ -52,16 +57,21 @@ class WorkScheduleEditor extends Component
 
         $root = JadwalKerja::query()->findOrFail($schedule)->root();
 
-        // Jadwal default dan jadwal khusus admin tidak boleh dibuka dari panel Admin.
-        abort_if($root->is_default || ! $root->isAvailableFor(Peruntukan::Karyawan), 404);
+        // Jadwal khusus admin tidak boleh dibuka dari panel Admin.
+        // Jadwal default tersedia untuk semua peruntukan, jadi lolos pengecekan ini.
+        abort_unless($root->isAvailableFor(Peruntukan::Karyawan), 404);
 
         $today = CarbonImmutable::today('Asia/Jakarta');
         $current = $this->overview->effectiveVersion($root->id, $today) ?? $root;
         $pending = $this->overview->pendingVersion($root->id, $today);
 
         $this->scheduleId = $root->id;
+        $this->isDefaultSchedule = $root->is_default;
         $this->form->setSchedule($pending ?? $current);
-        $this->selectedEmployeeIds = $this->overview->memberIdsForTomorrow($root->id);
+
+        if (! $this->isDefaultSchedule) {
+            $this->selectedEmployeeIds = $this->overview->memberIdsForTomorrow($root->id);
+        }
     }
 
     public function updatedSearch(): void
@@ -172,18 +182,55 @@ class WorkScheduleEditor extends Component
                 ? null
                 : JadwalKerja::query()->findOrFail($this->scheduleId),
             $details,
-            $this->normalizedSelection(),
+            $this->isDefaultSchedule ? [] : $this->normalizedSelection(),
         );
 
-        session()->flash('schedule_notice', $this->scheduleId === null
-            ? 'Jadwal kustom berhasil dibuat. Penugasan berlaku mulai besok.'
-            : 'Perubahan jadwal berhasil disimpan. Perubahan jam dan penugasan berlaku mulai besok.');
+        session()->flash('schedule_notice', $this->successMessage());
 
         $this->redirectRoute('admin.karyawan.work-schedules.index');
     }
 
     public function render(): View
     {
+        return view('livewire.admin.karyawan.work-schedule-editor', [
+            'isEditing' => $this->scheduleId !== null,
+            'isDefault' => $this->isDefaultSchedule,
+            'maxGraceMinutes' => WorkScheduleForm::MAX_GRACE_MINUTES,
+            'arrivalDeadlineLabel' => $this->form->arrivalDeadlineLabel(),
+            'effectiveDateLabel' => CarbonImmutable::today('Asia/Jakarta')
+                ->addDay()
+                ->locale('id')
+                ->translatedFormat('d F Y'),
+            ...$this->rosterData(),
+        ]);
+    }
+
+    private function successMessage(): string
+    {
+        if ($this->scheduleId === null) {
+            return 'Jadwal kustom berhasil dibuat. Penugasan berlaku mulai besok.';
+        }
+
+        if ($this->isDefaultSchedule) {
+            return 'Perubahan jadwal default berhasil disimpan. '
+                .'Perubahan berlaku untuk semua akun mulai besok.';
+        }
+
+        return 'Perubahan jadwal berhasil disimpan. Perubahan jam dan penugasan berlaku mulai besok.';
+    }
+
+    /**
+     * Data daftar karyawan untuk bagian "Terapkan Jam Kerja Karyawan".
+     * Jadwal default tidak memilikinya, jadi query-nya dilewati.
+     *
+     * @return array<string, mixed>
+     */
+    private function rosterData(): array
+    {
+        if ($this->isDefaultSchedule) {
+            return [];
+        }
+
         $employees = $this->employeePage();
         $pageIds = array_column($employees->items(), 'id');
         $selected = $this->normalizedSelection();
@@ -205,20 +252,13 @@ class WorkScheduleEditor extends Component
             ) !== $defaultGroupId,
         ));
 
-        return view('livewire.admin.karyawan.work-schedule-editor', [
-            'isEditing' => $this->scheduleId !== null,
-            'maxGraceMinutes' => WorkScheduleForm::MAX_GRACE_MINUTES,
-            'arrivalDeadlineLabel' => $this->form->arrivalDeadlineLabel(),
+        return [
             'employees' => $employees,
             'allPageSelected' => count($pageIds) > 0 && count(array_diff($pageIds, $selected)) === 0,
             'selectedCount' => count($selected),
             'incomingCount' => count($incoming),
             'outgoingCount' => count($outgoing),
             'fromOtherCount' => $fromOther,
-            'effectiveDateLabel' => CarbonImmutable::today('Asia/Jakarta')
-                ->addDay()
-                ->locale('id')
-                ->translatedFormat('d F Y'),
-        ]);
+        ];
     }
 }

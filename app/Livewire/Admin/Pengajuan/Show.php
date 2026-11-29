@@ -7,6 +7,8 @@ use App\Actions\Submissions\Admin\RejectSubmissionAction;
 use App\Actions\Submissions\FindSubmissionAction;
 use App\Enums\JenisPengajuan;
 use App\Exceptions\SubmissionAlreadyProcessedException;
+use App\Exceptions\SubmissionSelfDecisionException;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -107,7 +109,7 @@ class Show extends Component
         ApproveSubmissionAction $approve,
         RejectSubmissionAction $reject,
     ): void {
-        // DIUBAH: setujui cuti/izin/lembur tidak punya input untuk divalidasi,
+        // Setujui cuti/izin/lembur tidak punya input untuk divalidasi,
         // sedangkan validate() melempar MissingRulesException bila aturan kosong.
         if ($this->rules() !== []) {
             $this->validate();
@@ -117,16 +119,25 @@ class Show extends Component
 
         try {
             if ($this->decisionMode === self::MODE_REJECT) {
-                $reject->execute($type, $this->submissionId, $this->rejectionReason);
+                $reject->execute(
+                    $type,
+                    $this->submissionId,
+                    Auth::user(),
+                    $this->rejectionReason,
+                );
             } else {
                 $approve->execute(
                     $type,
                     $this->submissionId,
+                    Auth::user(),
                     $this->transferProof,
                     $this->approvalNote,
                 );
             }
-        } catch (SubmissionAlreadyProcessedException $exception) {
+        } catch (
+            SubmissionAlreadyProcessedException
+            | SubmissionSelfDecisionException $exception
+        ) {
             // Tutup modal dan tampilkan banner error. Halaman akan
             // dirender ulang sehingga status terbaru langsung terlihat.
             $this->closeDecisionModal();
@@ -142,15 +153,11 @@ class Show extends Component
 
     public function render(): View
     {
-        $submission = app(FindSubmissionAction::class)->execute(
-            $this->type(),
-            $this->submissionId,
-        );
-
-        abort_if($submission === null, 404);
+        $submission = $this->findSubmission();
 
         return view('livewire.admin.pengajuan.show', [
             'submission' => $submission,
+            'isOwnSubmission' => $this->isOwnSubmission($submission),
         ]);
     }
 
@@ -197,8 +204,42 @@ class Show extends Component
         return JenisPengajuan::from($this->submissionType);
     }
 
+    /**
+     * Ambil data pengajuan, atau 404 bila sudah tidak ada.
+     *
+     * @return array<string, mixed>
+     */
+    private function findSubmission(): array
+    {
+        $submission = app(FindSubmissionAction::class)->execute(
+            $this->type(),
+            $this->submissionId,
+        );
+
+        abort_if($submission === null, 404);
+
+        return $submission;
+    }
+
+    // Pengajuan milik admin yang sedang login tidak boleh ia proses sendiri.
+    private function isOwnSubmission(array $submission): bool
+    {
+        return $submission['user_id'] === Auth::id();
+    }
+
     private function openDecisionModal(string $mode): void
     {
+        // Tombol memang disembunyikan di view, tetapi method Livewire tetap
+        // bisa dipanggil manual, jadi guard ini wajib ada di sisi server.
+        if ($this->isOwnSubmission($this->findSubmission())) {
+            $this->notify(
+                SubmissionSelfDecisionException::make()->getMessage(),
+                'error',
+            );
+
+            return;
+        }
+
         $this->resetDecisionForm();
 
         $this->decisionMode = $mode;

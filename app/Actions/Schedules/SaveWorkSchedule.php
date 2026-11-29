@@ -17,10 +17,6 @@ final class SaveWorkSchedule
         private readonly ScheduleOverview $overview,
     ) {}
 
-    /**
-     * @param  array<string, mixed>  $attributes  Kolom jadwal. "peruntukan" hanya dibaca saat jadwal baru dibuat.
-     * @param  list<int|string>  $employeeIds
-     */
     public function handle(
         ?JadwalKerja $schedule,
         array $attributes,
@@ -31,10 +27,6 @@ final class SaveWorkSchedule
             $root = $schedule === null
                 ? $this->createRoot($attributes)
                 : $schedule->root();
-
-            if ($root->is_default && ! $actor?->canAccessOwnerPanel()) {
-                throw new InvalidArgumentException('Jadwal default hanya dapat diubah oleh Owner.');
-            }
 
             if ($schedule !== null) {
                 $this->saveVersion($root, $attributes);
@@ -54,6 +46,7 @@ final class SaveWorkSchedule
         return JadwalKerja::create([
             ...$this->scheduleColumns($attributes),
             'induk_jadwal_id' => null,
+            'is_default' => false,
             'peruntukan' => $attributes['peruntukan'] ?? Peruntukan::Karyawan,
             'berlaku_mulai' => null,
         ]);
@@ -64,6 +57,7 @@ final class SaveWorkSchedule
         return JadwalKerja::create([
             ...$this->scheduleColumns($attributes),
             'induk_jadwal_id' => $root->id,
+            'is_default' => $root->is_default,
             'peruntukan' => $root->peruntukan,
             'berlaku_mulai' => $startsOn->toDateString(),
         ]);
@@ -77,7 +71,6 @@ final class SaveWorkSchedule
             'jam_masuk' => $attributes['jam_masuk'],
             'jam_pulang' => $attributes['jam_pulang'],
             'toleransi_terlambat' => $attributes['toleransi_terlambat'],
-            'is_default' => false,
             'is_active' => true,
             'hari_kerja' => $attributes['hari_kerja'] ?? JadwalKerja::HARI_KERJA_DEFAULT,
         ];
@@ -147,7 +140,7 @@ final class SaveWorkSchedule
         }
     }
 
-        private function assignToGroup(int $employeeId, int $groupId, CarbonImmutable $effectiveOn): void
+    private function assignToGroup(int $employeeId, int $groupId, CarbonImmutable $effectiveOn): void
     {
         $day = $effectiveOn->toDateString();
 
@@ -208,5 +201,4 @@ final class SaveWorkSchedule
             $assignment->update(['berlaku_sampai' => $previousDay]);
         }
     }
-    // assignToGroup(), removeFromGroup(), dropAssignments(): tidak berubah.
 }

@@ -144,7 +144,7 @@ final class FindSubmissionAction
         );
     }
 
-    private function base(
+        private function base(
         PengajuanCuti|PengajuanIzin|PengajuanLembur|PengajuanReimbursement $submission,
         JenisPengajuan $type,
         array $detail,
@@ -161,6 +161,7 @@ final class FindSubmissionAction
         return [
             'id' => (int) $submission->getKey(),
             'employee_id' => (int) $employee->getKey(),
+            'user_id' => (int) $user->getKey(), // BARU: pemilik pengajuan
             'employee_code' => $employee->employee_code,
             'name' => $name !== '' ? $name : '-',
             'photo_url' => $user->profile_photo_url,
@@ -172,7 +173,7 @@ final class FindSubmissionAction
             'status' => StatusPengajuan::fromDatabase($submission->status)
                 ?->key() ?? 'menunggu',
             'rejection_reason' => $submission->alasan_penolakan,
-            // BARU: waktu pengajuan diproses admin (null jika masih Pending)
+            // Waktu pengajuan diproses admin (null jika masih Pending)
             'processed_at' => $submission->diproses_pada?->toIso8601String(),
             'detail' => $detail,
         ];

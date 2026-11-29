@@ -3,10 +3,11 @@
 namespace App\Actions\Submissions\Admin;
 
 use App\Actions\Attendance\RebuildDailyRecap;
-use App\Actions\Notifications\NotifySubmissionDecided; // BARU
+use App\Actions\Notifications\NotifySubmissionDecided;
 use App\Actions\Submissions\Admin\Concerns\LocksPendingSubmission;
 use App\Enums\JenisPengajuan;
 use App\Enums\StatusPengajuan;
+use App\Models\User;
 use App\Support\Submissions\SubmissionAttachmentStorage;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
@@ -25,11 +26,12 @@ final class ApproveSubmissionAction
     ) {}
 
     public function execute(
-        JenisPengajuan $type,
-        int $submissionId,
-        ?UploadedFile $transferProof = null,
-        ?string $note = null,
-    ): void {
+            JenisPengajuan $type,
+            int $submissionId,
+            User $actor,
+            ?UploadedFile $transferProof = null,
+            ?string $note = null,
+        ): void {
         if ($type === JenisPengajuan::Reimbursement && $transferProof === null) {
             throw new InvalidArgumentException(
                 'Bukti transfer wajib diunggah untuk reimbursement.'
@@ -39,14 +41,15 @@ final class ApproveSubmissionAction
         $storedPath = null;
 
         try {
-            DB::transaction(function () use (
+           DB::transaction(function () use (
                 $type,
                 $submissionId,
+                $actor,
                 $transferProof,
                 $note,
                 &$storedPath,
             ): void {
-                $submission = $this->lockPending($type, $submissionId);
+                $submission = $this->lockPending($type, $submissionId, $actor);
 
                 $attributes = [
                     'status' => StatusPengajuan::Disetujui->value,

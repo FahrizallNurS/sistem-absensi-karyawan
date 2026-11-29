@@ -234,7 +234,12 @@
 
         </div>
 
-        @if ($pending)
+        @if ($pending && $isOwnSubmission)
+            <x-ui.notice tone="warning" class="mt-8">
+                Ini adalah pengajuan Anda sendiri. Pengajuan ini hanya dapat
+                disetujui atau ditolak oleh admin lain atau owner.
+            </x-ui.notice>
+        @elseif ($pending)
             <div class="mt-8 flex flex-wrap items-center justify-end gap-3">
                 <x-ui.button
                     variant="outline"
